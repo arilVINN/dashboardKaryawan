@@ -83,10 +83,16 @@ class StrukturOrganisasiController extends Controller
             $dirOpsKaryawan?->id_karyawan,
         ]);
 
-        // 2b. Node khusus sayap kiri (Personal Assistant) & sub-struktur Operasional (Kadiv Ops, Legal, Administrator)
-        $paKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
-            && str_contains(strtolower((string) $k->jabatanLabel()), 'personal assistant'));
-        $paStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'personal assistant'));
+        // 2b. Node khusus sayap kiri (Personal Assistant jika belum jadi divisi PA) & sub-struktur Operasional
+        $hasPaDivision = $allDivisi->contains(fn (Divisi $d) => strtoupper((string) $d->kode_divisi) === 'PA'
+            || strtolower(trim((string) $d->nama_divisi)) === 'personal assistant');
+        $paKaryawan = ! $hasPaDivision
+            ? $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+                && str_contains(strtolower((string) $k->jabatanLabel()), 'personal assistant'))
+            : null;
+        $paStruktur = ! $hasPaDivision
+            ? $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'personal assistant'))
+            : null;
         $personalAssistant = $paKaryawan
             ? $this->formatKaryawanNode($paKaryawan)
             : ($paStruktur ? $this->formatStrukturNode($paStruktur) : null);
@@ -110,6 +116,21 @@ class StrukturOrganisasiController extends Controller
             ? $this->formatKaryawanNode($legalKaryawan)
             : ($legalStruktur ? $this->formatStrukturNode($legalStruktur) : null);
 
+        $hrdGaKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+            && $k->id_karyawan !== $kadivOpsKaryawan?->id_karyawan
+            && $k->id_karyawan !== $legalKaryawan?->id_karyawan
+            && (str_contains(strtolower((string) $k->jabatanLabel()), 'hr & ga')
+                || str_contains(strtolower((string) $k->jabatanLabel()), 'hr&ga')))
+            ?? $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+                && $k->id_karyawan !== $kadivOpsKaryawan?->id_karyawan
+                && $k->id_karyawan !== $legalKaryawan?->id_karyawan
+                && str_contains(strtolower((string) $k->jabatanLabel()), 'hrd'));
+        $hrdGaStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'hr & ga')
+            || str_contains(strtolower((string) $n->divisi), 'hr & ga'));
+        $hrdGaNode = $hrdGaKaryawan
+            ? $this->formatKaryawanNode($hrdGaKaryawan)
+            : ($hrdGaStruktur ? $this->formatStrukturNode($hrdGaStruktur) : null);
+
         $adminKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
             && str_contains(strtolower((string) $k->jabatanLabel()), 'administrator'));
         $adminStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'administrator'));
@@ -121,20 +142,23 @@ class StrukturOrganisasiController extends Controller
             $paKaryawan?->id_karyawan,
             $kadivOpsKaryawan?->id_karyawan,
             $legalKaryawan?->id_karyawan,
+            $hrdGaKaryawan?->id_karyawan,
             $adminKaryawan?->id_karyawan,
         ]));
 
         // 3. Kelompokkan Divisi Aktif (tipe = divisi) & isi anggotanya dari tabel karyawans
-        $unitDivisions = $allDivisi->where('tipe', Divisi::TIPE_DIVISI)->values();
+        $unitDivisions = $allDivisi
+            ->where('tipe', Divisi::TIPE_DIVISI)
+            ->reject(function (Divisi $divisi) use ($allKaryawan, $execKaryawanIds) {
+                $members = $allKaryawan->where('divisi_id_divisi', $divisi->id_divisi);
 
-        $dirutDivisions = collect();
-        $diropsDivisions = collect();
-        $operasionalDivisions = collect();
-        $operasionalDivision = null;
-        $hrdGaDivision = null;
-        $legalDivision = null;
-        $financeDivision = null;
+                return $members->isNotEmpty()
+                    && $members->every(fn (Karyawan $k) => in_array($k->id_karyawan, $execKaryawanIds, true));
+            })
+            ->values();
+        $unitDivisionIds = $unitDivisions->pluck('id_divisi')->all();
 
+        $divBoxesById = [];
         foreach ($unitDivisions as $divisi) {
             $members = $allKaryawan
                 ->filter(function (Karyawan $k) use ($divisi, $specialKaryawanIds) {
@@ -163,45 +187,55 @@ class StrukturOrganisasiController extends Controller
             $kodeUpper = strtoupper((string) $divisi->kode_divisi);
             $namaUpper = strtoupper(trim((string) $divisi->nama_divisi));
             $isMarkomDiv = $kodeUpper === 'MARKOM' || str_contains(strtolower((string) $divisi->nama_divisi), 'markom');
+            $isOpsDiv = $kodeUpper === 'OPS' || $namaUpper === 'OPERASIONAL';
 
-            $divBox = (object) [
+            if ($isOpsDiv && $members->isEmpty() && $kadivOperasional) {
+                $members = collect([$kadivOperasional]);
+            }
+            if ($kodeUpper === Divisi::KODE_HR && $members->isEmpty() && $hrdGaNode) {
+                $members = collect([$hrdGaNode]);
+            }
+            if (($kodeUpper === 'LG12' || $kodeUpper === 'LEGAL' || $namaUpper === 'LEGAL') && $members->isEmpty() && $legalNode) {
+                $members = collect([$legalNode]);
+            }
+
+            $divBoxesById[$divisi->id_divisi] = (object) [
                 'id_divisi' => $divisi->id_divisi,
+                'parent_id' => $divisi->parent_id,
                 'kode_divisi' => $divisi->kode_divisi,
                 'nama_divisi' => $divisi->nama_divisi,
                 'posisi_bagan' => $divisi->posisi_bagan ?: Divisi::POSISI_OPERASIONAL,
                 'urutan' => (int) $divisi->urutan,
                 'members' => $members,
                 'is_markom' => $isMarkomDiv,
+                'is_ops' => $isOpsDiv,
+                'show_administrator' => $isOpsDiv && $administratorNode !== null,
+                'children' => collect(),
             ];
+        }
 
-            if (($kodeUpper === 'OPS' || $namaUpper === 'OPERASIONAL') && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
-                $operasionalDivision = $divBox;
-                continue;
-            }
-
-            if ($kodeUpper === Divisi::KODE_HR && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
-                $hrdGaDivision = $divBox;
-                continue;
-            }
-
-            if (($kodeUpper === 'LG12' || $kodeUpper === 'LEGAL' || $namaUpper === 'LEGAL') && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
-                $legalDivision = $divBox;
-                continue;
-            }
-
-            if ($kodeUpper === Divisi::KODE_FINANCE && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
-                $financeDivision = $divBox;
-                continue;
-            }
-
-            if ($divBox->posisi_bagan === Divisi::POSISI_DIRUT_PENDUKUNG) {
-                $dirutDivisions->push($divBox);
-            } elseif ($divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
-                $diropsDivisions->push($divBox);
+        // Hubungkan sub-divisi yang parent_id-nya menunjuk ke divisi lain
+        $topLevelDivisions = collect();
+        foreach ($divBoxesById as $divBox) {
+            if ($divBox->parent_id && $divBox->parent_id !== $divBox->id_divisi && isset($divBoxesById[$divBox->parent_id])) {
+                $divBoxesById[$divBox->parent_id]->children->push($divBox);
             } else {
-                $operasionalDivisions->push($divBox);
+                $topLevelDivisions->push($divBox);
             }
         }
+
+        // Urutkan anak-anak divisi sesuai urutan lalu id_divisi
+        foreach ($divBoxesById as $divBox) {
+            if ($divBox->children->isNotEmpty()) {
+                $divBox->children = $divBox->children
+                    ->sortBy(fn ($c) => sprintf('%05d_%s', $c->urutan, $c->id_divisi))
+                    ->values();
+            }
+        }
+
+        $dirutDivisions = $topLevelDivisions->filter(fn ($d) => $d->posisi_bagan === Divisi::POSISI_DIRUT_PENDUKUNG)->values();
+        $diropsDivisions = $topLevelDivisions->filter(fn ($d) => $d->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG)->values();
+        $operasionalDivisions = $topLevelDivisions->filter(fn ($d) => ! in_array($d->posisi_bagan, [Divisi::POSISI_DIRUT_PENDUKUNG, Divisi::POSISI_DIROPS_PENDUKUNG], true))->values();
 
         $daftarDivisiObj = $unitDivisions;
         $daftarDivisi = $unitDivisions->pluck('nama_divisi')->values();
@@ -218,13 +252,7 @@ class StrukturOrganisasiController extends Controller
             'dirUtama',
             'dirOps',
             'personalAssistant',
-            'kadivOperasional',
-            'operasionalDivision',
-            'hrdGaDivision',
-            'legalDivision',
-            'legalNode',
             'administratorNode',
-            'financeDivision',
             'dirutDivisions',
             'diropsDivisions',
             'operasionalDivisions',
@@ -308,7 +336,9 @@ class StrukturOrganisasiController extends Controller
     }
 
     /**
-     * Atur posisi divisi di bagan (di bawah Dirut, di bawah Dir Ops, atau Operasional) & urutannya.
+     * Atur posisi divisi di bagan:
+     * - Terhadap area utama (__dirut__, __dirops__, __operasional__)
+     * - Atau relatif terhadap divisi lain (below = sub-divisi/anakan, beside = sejajar di sampingnya).
      */
     public function updateDivisiLayout(Request $request): JsonResponse
     {
@@ -316,37 +346,156 @@ class StrukturOrganisasiController extends Controller
 
         $validated = $request->validate([
             'id_divisi' => 'required|string|exists:divisis,id_divisi',
-            'posisi_bagan' => 'required|string|in:dirut_pendukung,dirops_pendukung,operasional',
+            'target' => 'nullable|string|max:50',
+            'placement' => 'nullable|string|in:below,beside',
+            'posisi_bagan' => 'nullable|string|in:dirut_pendukung,dirops_pendukung,operasional',
             'urutan' => 'nullable|integer|min:1|max:999',
         ]);
 
         $divisi = Divisi::where('id_divisi', $validated['id_divisi'])->firstOrFail();
-        $divisi->posisi_bagan = $validated['posisi_bagan'];
+        $oldParentId = $divisi->parent_id;
+        $oldPosition = $divisi->posisi_bagan ?: Divisi::POSISI_OPERASIONAL;
+        $oldOrder = (int) $divisi->urutan;
+        $target = trim((string) ($validated['target'] ?? ''));
+        $placement = $validated['placement'] ?? 'below';
+        $isAreaTarget = $target === '' || in_array($target, ['__dirut__', '__dirops__', '__operasional__'], true);
 
-        if (! empty($validated['urutan'])) {
-            $divisi->urutan = (int) $validated['urutan'];
-        }
+        $dirutId = Divisi::where('tipe', Divisi::TIPE_DIREKTUR)->value('id_divisi');
+        $mgtId = Divisi::where('tipe', Divisi::TIPE_MANAJEMEN)->value('id_divisi');
 
-        // Sinkronkan parent_id agar tetap konsisten dengan hierarki Divisi
-        if ($validated['posisi_bagan'] === Divisi::POSISI_DIRUT_PENDUKUNG) {
-            $dirutId = Divisi::where('tipe', Divisi::TIPE_DIREKTUR)->value('id_divisi');
-            if ($dirutId) {
-                $divisi->parent_id = $dirutId;
+        if ($target !== '' && ! in_array($target, ['__dirut__', '__dirops__', '__operasional__'], true)) {
+            if ($target === $divisi->id_divisi) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Divisi tidak dapat ditempatkan terhadap dirinya sendiri.',
+                ], 422);
+            }
+
+            $targetDiv = Divisi::where('id_divisi', $target)
+                ->where('tipe', Divisi::TIPE_DIVISI)
+                ->first();
+
+            if (! $targetDiv) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Divisi tujuan tidak ditemukan.',
+                ], 422);
+            }
+
+            if ($placement === 'below') {
+                // Cek siklus hierarki: pastikan divisi yang dipindah bukan leluhur dari targetDiv
+                $cursor = $targetDiv;
+                $visited = [$divisi->id_divisi];
+                while ($cursor && $cursor->parent_id) {
+                    if (in_array($cursor->parent_id, $visited, true)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Tidak dapat menempatkan divisi di bawah sub-divisinya sendiri.',
+                        ], 422);
+                    }
+                    $visited[] = $cursor->parent_id;
+                    $cursor = Divisi::where('id_divisi', $cursor->parent_id)->first();
+                }
+
+                $divisi->parent_id = $targetDiv->id_divisi;
+                $divisi->posisi_bagan = $targetDiv->posisi_bagan ?: Divisi::POSISI_OPERASIONAL;
+                $divisi->urutan = ! empty($validated['urutan'])
+                    ? (int) $validated['urutan']
+                    : ((int) Divisi::where('parent_id', $targetDiv->id_divisi)->max('urutan') + 1);
+            } else {
+                // Sejajar di samping divisi patokan
+                $divisi->parent_id = $targetDiv->parent_id;
+                $divisi->posisi_bagan = $targetDiv->posisi_bagan ?: Divisi::POSISI_OPERASIONAL;
+                $divisi->urutan = ! empty($validated['urutan'])
+                    ? (int) $validated['urutan']
+                    : ((int) $targetDiv->urutan + 1);
             }
         } else {
-            $mgtId = Divisi::where('tipe', Divisi::TIPE_MANAJEMEN)->value('id_divisi');
-            if ($mgtId) {
-                $divisi->parent_id = $mgtId;
+            $posisi = match ($target) {
+                '__dirut__' => Divisi::POSISI_DIRUT_PENDUKUNG,
+                '__dirops__' => Divisi::POSISI_DIROPS_PENDUKUNG,
+                '__operasional__' => Divisi::POSISI_OPERASIONAL,
+                default => $validated['posisi_bagan'] ?? Divisi::POSISI_OPERASIONAL,
+            };
+
+            $divisi->posisi_bagan = $posisi;
+            if ($posisi === Divisi::POSISI_DIRUT_PENDUKUNG) {
+                $divisi->parent_id = $dirutId ?: $divisi->parent_id;
+            } else {
+                $divisi->parent_id = $mgtId ?: $dirutId ?: $divisi->parent_id;
+            }
+
+            if (! empty($validated['urutan'])) {
+                $divisi->urutan = (int) $validated['urutan'];
             }
         }
 
-        $divisi->save();
+        return DB::transaction(function () use ($divisi, $isAreaTarget, $oldParentId, $oldPosition, $oldOrder) {
+            $parentIsDivision = $divisi->parent_id
+                && Divisi::whereKey($divisi->parent_id)->value('tipe') === Divisi::TIPE_DIVISI;
 
-        return response()->json([
-            'success' => true,
-            'message' => "Posisi divisi '{$divisi->nama_divisi}' berhasil diperbarui.",
-            'data' => $divisi,
-        ]);
+            if (! $parentIsDivision) {
+                $collisionQuery = Divisi::query()
+                    ->where('tipe', Divisi::TIPE_DIVISI)
+                    ->where('id_divisi', '!=', $divisi->id_divisi)
+                    ->where('posisi_bagan', $divisi->posisi_bagan)
+                    ->where('urutan', $divisi->urutan);
+
+                if ($isAreaTarget) {
+                    $unitIds = Divisi::query()
+                        ->where('tipe', Divisi::TIPE_DIVISI)
+                        ->select('id_divisi');
+
+                    $collisionQuery->where(function ($query) use ($unitIds) {
+                        $query->whereNull('parent_id')
+                            ->orWhereNotIn('parent_id', $unitIds);
+                    });
+                } elseif ($divisi->parent_id === null) {
+                    $collisionQuery->whereNull('parent_id');
+                } else {
+                    $collisionQuery->where('parent_id', $divisi->parent_id);
+                }
+
+                $occupied = $collisionQuery->lockForUpdate()->first();
+
+                if ($occupied) {
+                    $oldParentIsUnit = $oldParentId
+                        && Divisi::whereKey($oldParentId)->value('tipe') === Divisi::TIPE_DIVISI;
+                    $sameOrderGroup = $isAreaTarget
+                        ? ! $oldParentIsUnit && $oldPosition === $divisi->posisi_bagan
+                        : $oldParentId === $divisi->parent_id && $oldPosition === $divisi->posisi_bagan;
+
+                    if ($sameOrderGroup) {
+                        $occupied->urutan = $oldOrder;
+                    } else {
+                        $cursor = $oldParentId ? Divisi::find($oldParentId) : null;
+                        while ($cursor) {
+                            if ($cursor->id_divisi === $occupied->id_divisi) {
+                                return response()->json([
+                                    'success' => false,
+                                    'message' => 'Pertukaran posisi akan membentuk siklus pada hierarki divisi.',
+                                ], 422);
+                            }
+                            $cursor = $cursor->parent;
+                        }
+
+                        $occupied->parent_id = $oldParentId;
+                        $occupied->posisi_bagan = $oldPosition;
+                        $occupied->urutan = $oldOrder;
+                    }
+
+                    $occupied->save();
+                }
+            }
+
+            $divisi->save();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Posisi divisi '{$divisi->nama_divisi}' berhasil diperbarui.",
+                'data' => $divisi,
+            ]);
+        });
     }
 
     /**

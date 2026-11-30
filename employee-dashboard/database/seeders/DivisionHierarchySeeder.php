@@ -112,16 +112,6 @@ class DivisionHierarchySeeder extends Seeder
                 'parent_id' => 'DV005',
             ],
             [
-                'id_divisi' => 'DV010',
-                'kode_divisi' => 'KD',
-                'nama_divisi' => 'Kreatif Digital',
-                'tipe' => Divisi::TIPE_DIVISI,
-                'level' => 3,
-                'kapasitas' => null,
-                'urutan' => 9,
-                'parent_id' => 'DV005',
-            ],
-            [
                 'id_divisi' => 'DV001',
                 'kode_divisi' => Divisi::KODE_IT,
                 'nama_divisi' => 'IT',
@@ -140,6 +130,17 @@ class DivisionHierarchySeeder extends Seeder
                 'kapasitas' => null,
                 'urutan' => 11,
                 'parent_id' => 'DV005',
+            ],
+            [
+                'id_divisi' => 'DV014',
+                'kode_divisi' => 'PA',
+                'nama_divisi' => 'Personal Assistant',
+                'tipe' => Divisi::TIPE_DIVISI,
+                'level' => 2,
+                'kapasitas' => 1,
+                'urutan' => 1,
+                'posisi_bagan' => Divisi::POSISI_DIRUT_PENDUKUNG,
+                'parent_id' => 'DV004',
             ],
         ];
 

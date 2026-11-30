@@ -455,8 +455,8 @@
                         {{-- LEVEL 3: SAYAP KIRI (PA & Pendukung Dirut) | TENGAH (Dir Ops) | SAYAP KANAN (Operasional & Finance) --}}
                         {{-- ============================================================ --}}
                         <div class="grid items-stretch justify-center" style="grid-template-columns: 1fr 280px 1fr; min-width: max-content;">
-                            {{-- SAYAP KIRI: Personal Assistant + Divisi di bawah Direktur Utama --}}
-                            <div class="flex justify-end items-start" style="padding-top: 12px;">
+                            {{-- SAYAP KIRI: Personal Assistant + Divisi di bawah Direktur Utama (sejajar sisi kiri Dir. Ops) --}}
+                            <div class="flex justify-end items-start" style="padding-top: {{ $dirOps ? '82px' : '12px' }};">
                                 @if ($personalAssistant || $dirutDivisions->isNotEmpty())
                                     <div class="wing-left">
                                         @if ($personalAssistant)
@@ -470,36 +470,13 @@
                                         @endif
 
                                         @foreach ($dirutDivisions as $divBox)
-                                            <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                                <div class="org-division-header group">
-                                                    <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                    @if ($canManage)
-                                                        <button type="button"
-                                                            onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                            title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                            class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                        </button>
-                                                    @endif
-                                                </div>
-
-                                                @if ($divBox->members->isNotEmpty())
-                                                    <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                    <div class="flex flex-col items-center w-full">
-                                                        @foreach ($divBox->members as $index => $member)
-                                                            @if ($index > 0)
-                                                                <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @endforeach
-                                                    </div>
-                                                @else
-                                                    <div class="v-line" style="height: 12px;"></div>
-                                                    <div class="w-full p-2.5 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                        <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                    </div>
-                                                @endif
-                                            </div>
+                                            @include('hrd.partials.org_division_node', [
+                                                'divBox' => $divBox,
+                                                'canManage' => $canManage,
+                                                'role' => $role,
+                                                'administratorNode' => $administratorNode ?? null,
+                                                'customWidth' => '168px',
+                                            ])
                                         @endforeach
                                     </div>
                                 @endif
@@ -515,264 +492,17 @@
                                 @endif
                             </div>
 
-                            {{-- SAYAP KANAN: Operasional (Kadiv Ops -> HRD & GA + Legal -> Administrator) & Finance --}}
+                            {{-- SAYAP KANAN: Divisi di bawah Direktur Operasional (Rekursif) --}}
                             <div class="flex justify-start items-start" style="padding-top: {{ $dirOps ? '132px' : '24px' }};">
                                 <div class="wing-right">
-                                    {{-- Cabang 1: OPERASIONAL (hanya membungkus HRD & GA + LEGAL jika divisi OPS berada di Sayap Kanan) --}}
-                                    @php
-                                        $opsMembers = $operasionalDivision ? $operasionalDivision->members : collect();
-                                        $hasLegalBranch = (bool) ($legalDivision || $legalNode);
-                                    @endphp
-                                    @if ($operasionalDivision)
-                                        <div class="org-tree-col dept-column" data-dept="{{ $operasionalDivision->nama_divisi }}" style="width: 370px;">
-                                            <div class="org-division-header group">
-                                                <span class="truncate">{{ $operasionalDivision->nama_divisi }}</span>
-                                                @if ($canManage)
-                                                    <button type="button"
-                                                        onclick="openLayoutModalFor('{{ $operasionalDivision->id_divisi }}', '{{ $operasionalDivision->posisi_bagan }}', {{ $operasionalDivision->urutan }})"
-                                                        title="Atur Posisi Divisi {{ $operasionalDivision->nama_divisi }}"
-                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                    </button>
-                                                @endif
-                                            </div>
-
-                                            @if ($opsMembers->isNotEmpty())
-                                                <div class="v-line" style="height: 14px;"></div>
-                                                <div class="flex flex-col items-center w-[240px]">
-                                                    @foreach ($opsMembers as $idx => $m)
-                                                        @if ($idx > 0)
-                                                            <div class="v-line" style="height: 8px;"></div>
-                                                        @endif
-                                                        @include('hrd.partials.org_card_item', ['member' => $m, 'canManage' => $canManage])
-                                                    @endforeach
-                                                </div>
-                                            @elseif ($kadivOperasional)
-                                                <div class="v-line" style="height: 14px;"></div>
-                                                <div class="w-[240px]">
-                                                    @include('hrd.partials.org_card_item', ['member' => $kadivOperasional, 'canManage' => $canManage])
-                                                </div>
-                                            @endif
-
-                                            @if ($hrdGaDivision || $hasLegalBranch)
-                                                <div class="v-line" style="height: 16px;"></div>
-                                                <div class="org-tree-row w-full" style="align-items: stretch;">
-                                                    @if ($hrdGaDivision)
-                                                        <div class="org-tree-col dept-column" data-dept="HRD & GA" style="width: 178px;">
-                                                            <div class="org-division-header group">
-                                                                <span class="truncate">HRD &amp; GA</span>
-                                                                @if ($canManage)
-                                                                    <button type="button"
-                                                                        onclick="openLayoutModalFor('{{ $hrdGaDivision->id_divisi }}', '{{ $hrdGaDivision->posisi_bagan }}', {{ $hrdGaDivision->urutan }})"
-                                                                        title="Atur Posisi Divisi {{ $hrdGaDivision->nama_divisi }}"
-                                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                                    </button>
-                                                                @endif
-                                                            </div>
-                                                            <div class="v-line" style="height: 10px;"></div>
-                                                            @forelse ($hrdGaDivision->members as $idx => $m)
-                                                                @if ($idx > 0)
-                                                                    <div class="v-line" style="height: 8px;"></div>
-                                                                @endif
-                                                                @include('hrd.partials.org_card_item', ['member' => $m, 'canManage' => $canManage])
-                                                            @empty
-                                                                <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                                    <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                                </div>
-                                                            @endforelse
-                                                            @if ($administratorNode && $hasLegalBranch)
-                                                                <div class="v-line flex-1 min-h-[12px]"></div>
-                                                            @endif
-                                                        </div>
-                                                    @endif
-
-                                                    @if ($legalDivision)
-                                                        <div class="org-tree-col dept-column" data-dept="{{ $legalDivision->nama_divisi }}" style="width: 178px;">
-                                                            <div class="org-division-header group">
-                                                                <span class="truncate">{{ $legalDivision->nama_divisi }}</span>
-                                                                @if ($canManage)
-                                                                    <button type="button"
-                                                                        onclick="openLayoutModalFor('{{ $legalDivision->id_divisi }}', '{{ $legalDivision->posisi_bagan }}', {{ $legalDivision->urutan }})"
-                                                                        title="Atur Posisi Divisi {{ $legalDivision->nama_divisi }}"
-                                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                                    </button>
-                                                                @endif
-                                                            </div>
-                                                            <div class="v-line" style="height: 10px;"></div>
-                                                            @forelse ($legalDivision->members as $idx => $m)
-                                                                @if ($idx > 0)
-                                                                    <div class="v-line" style="height: 8px;"></div>
-                                                                @endif
-                                                                @include('hrd.partials.org_card_item', ['member' => $m, 'canManage' => $canManage])
-                                                            @empty
-                                                                <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                                    <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                                </div>
-                                                            @endforelse
-                                                            @if ($administratorNode && $hrdGaDivision)
-                                                                <div class="v-line flex-1 min-h-[12px]"></div>
-                                                            @endif
-                                                        </div>
-                                                    @elseif ($legalNode)
-                                                        <div class="org-tree-col dept-column" data-dept="Legal" style="width: 178px;">
-                                                            <div class="org-division-header">
-                                                                <span class="truncate">LEGAL</span>
-                                                            </div>
-                                                            <div class="v-line" style="height: 10px;"></div>
-                                                            @include('hrd.partials.org_card_item', ['member' => $legalNode, 'canManage' => $canManage])
-                                                            @if ($administratorNode && $hrdGaDivision)
-                                                                <div class="v-line flex-1 min-h-[12px]"></div>
-                                                            @endif
-                                                        </div>
-                                                    @endif
-                                                </div>
-
-                                                @if ($administratorNode)
-                                                    @if ($hrdGaDivision && $hasLegalBranch)
-                                                        <div class="org-merge-bracket" style="width: 356px;">
-                                                            <div class="org-merge-leg-left"></div>
-                                                            <div class="org-merge-leg-right"></div>
-                                                        </div>
-                                                        <div class="v-line" style="height: 14px;"></div>
-                                                    @else
-                                                        <div class="v-line" style="height: 16px;"></div>
-                                                    @endif
-                                                    <div class="w-[240px]">
-                                                        @include('hrd.partials.org_card_item', ['member' => $administratorNode, 'canManage' => $canManage])
-                                                    </div>
-                                                @endif
-                                            @elseif ($administratorNode)
-                                                <div class="v-line" style="height: 14px;"></div>
-                                                <div class="w-[240px]">
-                                                    @include('hrd.partials.org_card_item', ['member' => $administratorNode, 'canManage' => $canManage])
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @else
-                                        {{-- Jika divisi OPERASIONAL dipindahkan ke posisi lain, HRD & GA dan LEGAL tampil langsung di Sayap Kanan --}}
-                                        @if ($hrdGaDivision)
-                                            <div class="org-tree-col dept-column" data-dept="HRD & GA" style="width: 178px;">
-                                                <div class="org-division-header group">
-                                                    <span class="truncate">HRD &amp; GA</span>
-                                                    @if ($canManage)
-                                                        <button type="button"
-                                                            onclick="openLayoutModalFor('{{ $hrdGaDivision->id_divisi }}', '{{ $hrdGaDivision->posisi_bagan }}', {{ $hrdGaDivision->urutan }})"
-                                                            title="Atur Posisi Divisi {{ $hrdGaDivision->nama_divisi }}"
-                                                            class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                        </button>
-                                                    @endif
-                                                </div>
-                                                <div class="v-line" style="height: 10px;"></div>
-                                                @forelse ($hrdGaDivision->members as $idx => $m)
-                                                    @if ($idx > 0)
-                                                        <div class="v-line" style="height: 8px;"></div>
-                                                    @endif
-                                                    @include('hrd.partials.org_card_item', ['member' => $m, 'canManage' => $canManage])
-                                                @empty
-                                                    <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                        <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                    </div>
-                                                @endforelse
-                                            </div>
-                                        @endif
-
-                                        @if ($legalDivision)
-                                            <div class="org-tree-col dept-column" data-dept="{{ $legalDivision->nama_divisi }}" style="width: 178px;">
-                                                <div class="org-division-header group">
-                                                    <span class="truncate">{{ $legalDivision->nama_divisi }}</span>
-                                                    @if ($canManage)
-                                                        <button type="button"
-                                                            onclick="openLayoutModalFor('{{ $legalDivision->id_divisi }}', '{{ $legalDivision->posisi_bagan }}', {{ $legalDivision->urutan }})"
-                                                            title="Atur Posisi Divisi {{ $legalDivision->nama_divisi }}"
-                                                            class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                        </button>
-                                                    @endif
-                                                </div>
-                                                <div class="v-line" style="height: 10px;"></div>
-                                                @forelse ($legalDivision->members as $idx => $m)
-                                                    @if ($idx > 0)
-                                                        <div class="v-line" style="height: 8px;"></div>
-                                                    @endif
-                                                    @include('hrd.partials.org_card_item', ['member' => $m, 'canManage' => $canManage])
-                                                @empty
-                                                    <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                        <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                    </div>
-                                                @endforelse
-                                            </div>
-                                        @endif
-                                    @endif
-
-                                    {{-- Cabang 2: FINANCE --}}
-                                    @if ($financeDivision)
-                                        <div class="org-tree-col dept-column" data-dept="{{ $financeDivision->nama_divisi }}" style="width: 190px;">
-                                            <div class="org-division-header group">
-                                                <span class="truncate">FINANCE</span>
-                                                @if ($canManage)
-                                                    <button type="button"
-                                                        onclick="openLayoutModalFor('{{ $financeDivision->id_divisi }}', '{{ $financeDivision->posisi_bagan }}', {{ $financeDivision->urutan }})"
-                                                        title="Atur Posisi Divisi {{ $financeDivision->nama_divisi }}"
-                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                    </button>
-                                                @endif
-                                            </div>
-
-                                            @if ($financeDivision->members->isNotEmpty())
-                                                <div class="v-line {{ $financeDivision->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                <div class="flex flex-col items-center w-full">
-                                                    @foreach ($financeDivision->members as $index => $member)
-                                                        @if ($index > 0)
-                                                            <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                        @endif
-                                                        @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                <div class="v-line" style="height: 12px;"></div>
-                                                <div class="w-full p-2.5 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                    <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endif
-
-                                    {{-- Divisi tambahan lain di sayap kanan --}}
                                     @foreach ($diropsDivisions as $divBox)
-                                        <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                            <div class="org-division-header group">
-                                                <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                @if ($canManage)
-                                                    <button type="button"
-                                                        onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                        title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                    </button>
-                                                @endif
-                                            </div>
-
-                                            @if ($divBox->members->isNotEmpty())
-                                                <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                <div class="flex flex-col items-center w-full">
-                                                    @foreach ($divBox->members as $index => $member)
-                                                        @if ($index > 0)
-                                                            <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                        @endif
-                                                        @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                <div class="v-line" style="height: 12px;"></div>
-                                                <div class="w-full p-2.5 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                    <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                </div>
-                                            @endif
-                                        </div>
+                                        @include('hrd.partials.org_division_node', [
+                                            'divBox' => $divBox,
+                                            'canManage' => $canManage,
+                                            'role' => $role,
+                                            'administratorNode' => $administratorNode ?? null,
+                                            'customWidth' => '184px',
+                                        ])
                                     @endforeach
                                 </div>
                             </div>
@@ -787,126 +517,13 @@
 
                             <div class="org-tree-row" id="deptGrid">
                                 @foreach ($operasionalDivisions as $divBox)
-                                    @if (!empty($divBox->is_markom))
-                                        @php
-                                            $markomKadivs = $divBox->members->filter(fn ($m) => !empty($m->is_kadiv))->values();
-                                            $markomNonKadivs = $divBox->members->reject(fn ($m) => !empty($m->is_kadiv))->values();
-                                            $markomMagangs = $markomNonKadivs->filter(fn ($m) => in_array($m->status_kerja ?? '', ['magang', 'probation'], true))->values();
-                                            $markomStaffs = $markomNonKadivs->reject(fn ($m) => in_array($m->status_kerja ?? '', ['magang', 'probation'], true))->values();
-                                        @endphp
-                                        <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}" style="width: 356px;">
-                                            <div class="org-division-header group">
-                                                <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                @if ($canManage)
-                                                    <button type="button"
-                                                        onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                        title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                    </button>
-                                                @endif
-                                            </div>
-
-                                            @if ($divBox->members->isEmpty())
-                                                <div class="v-line" style="height: 12px;"></div>
-                                                <div class="p-3 text-center border border-dashed border-slate-300 rounded-xl bg-white/70 w-full">
-                                                    <p class="text-[10px] text-slate-400">Belum ada karyawan</p>
-                                                    @if ($canManage && $role === 'hrd')
-                                                        <a href="{{ route('hrd.daftarKaryawan') }}"
-                                                            class="mt-1 inline-block text-[10px] font-bold text-sky-600 hover:underline">
-                                                            + Kelola Karyawan
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            @else
-                                                @if ($markomKadivs->isNotEmpty())
-                                                    <div class="v-line" style="height: 12px;"></div>
-                                                    <div class="flex flex-col items-center w-[210px]">
-                                                        @foreach ($markomKadivs as $idx => $member)
-                                                            @if ($idx > 0)
-                                                                <div class="v-line" style="height: 10px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @endforeach
-                                                    </div>
-                                                @endif
-
-                                                <div class="v-line" style="height: 14px;"></div>
-                                                <div class="org-tree-row w-full">
-                                                    {{-- Sub-kolom kiri: STAFF MARKOM --}}
-                                                    <div class="org-tree-col" style="width: 170px; padding: 16px 4px 0 4px;">
-                                                        <div class="org-sub-header">STAFF MARKOM</div>
-                                                        <div class="v-line" style="height: 10px;"></div>
-                                                        @forelse ($markomStaffs as $idx => $member)
-                                                            @if ($idx > 0)
-                                                                <div class="v-line" style="height: 8px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @empty
-                                                            <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                                <p class="text-[10px] text-slate-400">Belum ada staff</p>
-                                                            </div>
-                                                        @endforelse
-                                                    </div>
-
-                                                    {{-- Sub-kolom kanan: ANAK MAGANG --}}
-                                                    <div class="org-tree-col" style="width: 170px; padding: 16px 4px 0 4px;">
-                                                        <div class="org-sub-header">ANAK MAGANG</div>
-                                                        <div class="v-line is-dashed" style="height: 10px;"></div>
-                                                        @forelse ($markomMagangs as $idx => $member)
-                                                            @if ($idx > 0)
-                                                                <div class="v-line is-dashed" style="height: 8px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @empty
-                                                            <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                                <p class="text-[10px] text-slate-400">Belum ada magang</p>
-                                                            </div>
-                                                        @endforelse
-                                                    </div>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @else
-                                        <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                            {{-- HEADER DIVISI --}}
-                                            <div class="org-division-header group">
-                                                <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                @if ($canManage)
-                                                    <button type="button"
-                                                        onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                        title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                        class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                    </button>
-                                                @endif
-                                            </div>
-
-                                            {{-- STAF-STAF DI BAWAH DIVISI TERSEBUT (Otomatis dari Karyawan) --}}
-                                            @if ($divBox->members->isNotEmpty())
-                                                <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                <div class="flex flex-col items-center w-full">
-                                                    @foreach ($divBox->members as $index => $member)
-                                                        @if ($index > 0)
-                                                            <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                        @endif
-                                                        @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                    @endforeach
-                                                </div>
-                                            @else
-                                                <div class="v-line" style="height: 12px;"></div>
-                                                <div class="p-3 text-center border border-dashed border-slate-300 rounded-xl bg-white/70 w-full">
-                                                    <p class="text-[10px] text-slate-400">Belum ada karyawan</p>
-                                                    @if ($canManage && $role === 'hrd')
-                                                        <a href="{{ route('hrd.daftarKaryawan') }}"
-                                                            class="mt-1 inline-block text-[10px] font-bold text-sky-600 hover:underline">
-                                                            + Kelola Karyawan
-                                                        </a>
-                                                    @endif
-                                                </div>
-                                            @endif
-                                        </div>
-                                    @endif
+                                    @include('hrd.partials.org_division_node', [
+                                        'divBox' => $divBox,
+                                        'canManage' => $canManage,
+                                        'role' => $role,
+                                        'administratorNode' => $administratorNode ?? null,
+                                        'customWidth' => '184px',
+                                    ])
                                 @endforeach
                             </div>
                         @endif
@@ -984,7 +601,9 @@
         {{-- ============================================================== --}}
         {{-- MODAL ATUR POSISI DIVISI DI BAGAN (MUDAH & INSTAN)             --}}
         {{-- ============================================================== --}}
-        <div id="modalLayoutDivisi" class="modal-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] hidden p-4">
+        <div id="modalLayoutDivisi"
+            onclick="if (event.target === this) closeModal('modalLayoutDivisi')"
+            class="modal-overlay-in fixed inset-0 z-50 hidden items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
             <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
@@ -1015,7 +634,9 @@
                             class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
                             @foreach ($daftarDivisiObj as $d)
                                 <option value="{{ $d->id_divisi }}"
+                                    data-nama="{{ $d->nama_divisi }}"
                                     data-posisi="{{ $d->posisi_bagan ?: 'operasional' }}"
+                                    data-parent="{{ $d->parent_id ?? '' }}"
                                     data-urutan="{{ $d->urutan }}">
                                     {{ $d->nama_divisi }} ({{ $d->kode_divisi }})
                                 </option>
@@ -1024,31 +645,43 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">
-                            Ditaruh Di Bawah Siapa? <span class="text-rose-500">*</span>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                            Patokan / Posisi Terhadap <span class="text-rose-500">*</span>
                         </label>
-                        <div class="space-y-2.5">
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_dirut_pendukung" value="dirut_pendukung" class="mt-0.5 text-sky-600 focus:ring-sky-500">
+                        <select name="target" id="layout_target" onchange="onLayoutTargetChange()" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
+                            <optgroup label="Area Utama Bagan">
+                                <option value="__dirut__">Direktur Utama (Sayap Kiri)</option>
+                                <option value="__dirops__">Direktur Operasional (Sayap Kanan)</option>
+                                <option value="__operasional__">Baris Operasional (Bagian Bawah)</option>
+                            </optgroup>
+                            <optgroup label="Relatif Terhadap Divisi Lain">
+                                @foreach ($daftarDivisiObj as $d)
+                                    <option value="{{ $d->id_divisi }}" data-nama="{{ $d->nama_divisi }}">
+                                        {{ $d->nama_divisi }} ({{ $d->kode_divisi }})
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div id="layoutPlacementWrap" class="hidden space-y-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase">
+                            Penempatan <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
+                                <input type="radio" name="placement" id="placement_below" value="below" onchange="updateLayoutPreview()" class="mt-0.5 text-sky-600 focus:ring-sky-500">
                                 <div>
-                                    <p class="text-xs font-bold text-slate-800">Sayap Kiri — Di Bawah Direktur Utama</p>
-                                    <p class="text-[11px] text-slate-400">Sejajar dengan Personal Assistant</p>
+                                    <p class="text-xs font-bold text-slate-800">Di Bawahnya</p>
+                                    <p class="text-[11px] text-slate-400">Jadi sub-divisi / anakan</p>
                                 </div>
                             </label>
-
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_dirops_pendukung" value="dirops_pendukung" class="mt-0.5 text-sky-600 focus:ring-sky-500">
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
+                                <input type="radio" name="placement" id="placement_beside" value="beside" onchange="updateLayoutPreview()" class="mt-0.5 text-sky-600 focus:ring-sky-500">
                                 <div>
-                                    <p class="text-xs font-bold text-slate-800">Sayap Kanan — Di Bawah Direktur Operasional</p>
-                                    <p class="text-[11px] text-slate-400">Area Operasional (HRD &amp; GA) dan Finance</p>
-                                </div>
-                            </label>
-
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_operasional" value="operasional" class="mt-0.5 text-sky-600 focus:ring-sky-500">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-800">Baris Divisi Operasional (Baris 4 Bawah)</p>
-                                    <p class="text-[11px] text-slate-400">Baris utama divisi di bagian bawah bagan</p>
+                                    <p class="text-xs font-bold text-slate-800">Di Sampingnya</p>
+                                    <p class="text-[11px] text-slate-400">Sejajar kiri-kanan</p>
                                 </div>
                             </label>
                         </div>
@@ -1058,6 +691,13 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Urutan Tampil (Kiri ke Kanan)</label>
                         <input type="number" name="urutan" id="layout_urutan" min="1" value="1"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <p class="mt-1 text-[11px] text-slate-400">
+                            Pertukaran urutan hanya berlaku untuk divisi pada baris utama, bukan divisi turunan.
+                        </p>
+                    </div>
+
+                    <div id="layoutPreviewBox" class="rounded-xl bg-sky-50/80 border border-sky-200 px-3.5 py-2.5 text-xs text-sky-900">
+                        <span class="font-semibold">Pratinjau:</span> <span id="layoutPreviewText">-</span>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
@@ -1212,19 +852,30 @@
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         let currentZoom = 1;
 
-        function openModal(modalId) {
+        window.openModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
             m.classList.remove('hidden');
+            m.classList.add('flex');
+            m.style.display = 'flex';
             document.body.classList.add('overflow-hidden');
-        }
+        };
 
-        function closeModal(modalId) {
+        window.closeModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
             m.classList.add('hidden');
+            m.classList.remove('flex');
+            m.style.display = 'none';
             document.body.classList.remove('overflow-hidden');
-        }
+            if (modalId === 'modalLayoutDivisi') {
+                const btn = document.getElementById('btnSubmitLayout');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Simpan Posisi';
+                }
+            }
+        };
 
         // =========================================================================
         // PROFIL ANGGOTA
@@ -1316,29 +967,104 @@
             openModal('modalLayoutDivisi');
         }
 
-        function openLayoutModalFor(idDivisi, posisiBagan, urutan) {
+        function openLayoutModalFor(idDivisi, posisiBagan, urutan, parentId) {
             closeProfileModal();
             closeModal('modalEditNode');
             const select = document.getElementById('layout_id_divisi');
             if (select) {
                 select.value = idDivisi;
+                const opt = select.options[select.selectedIndex];
+                if (opt) {
+                    if (posisiBagan) opt.dataset.posisi = posisiBagan;
+                    if (urutan) opt.dataset.urutan = urutan;
+                    if (typeof parentId !== 'undefined') opt.dataset.parent = parentId;
+                }
+                onLayoutDivisiChange(select);
             }
-            const radio = document.getElementById('posisi_' + (posisiBagan || 'operasional'));
-            if (radio) radio.checked = true;
-            const urutanEl = document.getElementById('layout_urutan');
-            if (urutanEl) urutanEl.value = urutan || 1;
             openModal('modalLayoutDivisi');
         }
 
         function onLayoutDivisiChange(selectEl) {
             const opt = selectEl.options[selectEl.selectedIndex];
             if (!opt) return;
+            const currentId = opt.value;
             const posisi = opt.dataset.posisi || 'operasional';
+            const parentId = opt.dataset.parent || '';
             const urutan = opt.dataset.urutan || 1;
-            const radio = document.getElementById('posisi_' + posisi);
-            if (radio) radio.checked = true;
+
+            const targetEl = document.getElementById('layout_target');
+            let matchedDivParent = false;
+            if (targetEl) {
+                Array.from(targetEl.options).forEach((tOpt) => {
+                    tOpt.disabled = (tOpt.value === currentId);
+                    if (parentId && tOpt.value === parentId && tOpt.value !== currentId) {
+                        matchedDivParent = true;
+                    }
+                });
+
+                if (matchedDivParent) {
+                    targetEl.value = parentId;
+                } else if (posisi === 'dirut_pendukung') {
+                    targetEl.value = '__dirut__';
+                } else if (posisi === 'dirops_pendukung') {
+                    targetEl.value = '__dirops__';
+                } else {
+                    targetEl.value = '__operasional__';
+                }
+            }
+
+            const belowRadio = document.getElementById('placement_below');
+            if (belowRadio) belowRadio.checked = true;
+
             const urutanEl = document.getElementById('layout_urutan');
             if (urutanEl) urutanEl.value = urutan;
+
+            onLayoutTargetChange();
+        }
+
+        function onLayoutTargetChange() {
+            const targetEl = document.getElementById('layout_target');
+            const wrap = document.getElementById('layoutPlacementWrap');
+            if (!targetEl || !wrap) return;
+
+            const val = targetEl.value;
+            const isAreaUtama = ['__dirut__', '__dirops__', '__operasional__'].includes(val);
+            if (isAreaUtama) {
+                wrap.classList.add('hidden');
+            } else {
+                wrap.classList.remove('hidden');
+                const belowRadio = document.getElementById('placement_below');
+                const besideRadio = document.getElementById('placement_beside');
+                if (belowRadio && besideRadio && !belowRadio.checked && !besideRadio.checked) {
+                    belowRadio.checked = true;
+                }
+            }
+            updateLayoutPreview();
+        }
+
+        function updateLayoutPreview() {
+            const divSelect = document.getElementById('layout_id_divisi');
+            const targetSelect = document.getElementById('layout_target');
+            const previewEl = document.getElementById('layoutPreviewText');
+            if (!divSelect || !targetSelect || !previewEl) return;
+
+            const divName = divSelect.options[divSelect.selectedIndex]?.dataset.nama || divSelect.options[divSelect.selectedIndex]?.text || 'Divisi';
+            const targetVal = targetSelect.value;
+            const targetOpt = targetSelect.options[targetSelect.selectedIndex];
+
+            if (targetVal === '__dirut__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Sayap Kiri (di bawah Direktur Utama).`;
+            } else if (targetVal === '__dirops__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Sayap Kanan (di bawah Direktur Operasional).`;
+            } else if (targetVal === '__operasional__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Baris Operasional (bagian bawah bagan).`;
+            } else {
+                const targetName = targetOpt?.dataset.nama || targetOpt?.text || 'divisi tersebut';
+                const isBeside = document.getElementById('placement_beside')?.checked;
+                previewEl.textContent = isBeside
+                    ? `${divName} akan ditempatkan sejajar di samping ${targetName}.`
+                    : `${divName} akan ditempatkan di bawah ${targetName} (sebagai sub-divisi).`;
+            }
         }
 
         async function submitDivisiLayout(e) {
