@@ -240,9 +240,13 @@
                                     <label class="{{ $label }}" for="kf-status">Status</label>
                                     <select id="kf-status" wire:model.live="statusAktif" class="{{ $field }}">
                                         @foreach (\App\Models\Karyawan::STATUS_OPTIONS as $option)
+                                            @continue($option === 'Tidak Aktif' && $this->statusTerkunci && $statusAktif !== 'Tidak Aktif')
                                             <option value="{{ $option }}">{{ $option }}</option>
                                         @endforeach
                                     </select>
+                                    @if ($this->statusTerkunci)
+                                        <p class="{{ $hint }}">Akun ini tidak dapat dinonaktifkan: ini akun Anda sendiri atau HRD aktif terakhir.</p>
+                                    @endif
                                     @error('statusAktif') <p data-error class="{{ $errorText }}">{{ $message }}</p> @enderror
                                 </div>
                             </div>

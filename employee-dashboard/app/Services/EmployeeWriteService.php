@@ -127,6 +127,15 @@ final class EmployeeWriteService
             ]);
         }
 
+        // Softlock guard: setting an account to inactive cuts off its sessions
+        // and tokens, so an HRD must never be able to deactivate themselves or
+        // the last active HRD (otherwise nobody could add users again).
+        if (($validated['status_aktif'] ?? null) === 'Tidak Aktif') {
+            if ($error = HrdProtectionService::validateDeactivation($actor, $karyawan)) {
+                throw ValidationException::withMessages(['status_aktif' => [$error]]);
+            }
+        }
+
         $storedPaths = [];
         $deletedPaths = [];
 
