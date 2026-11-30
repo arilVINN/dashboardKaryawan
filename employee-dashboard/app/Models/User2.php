@@ -27,6 +27,8 @@ class User2 extends Authenticatable
         'role_id_role',
         'karyawan_id_karyawan',
         'last_login_at',
+        'pesan_seen_at',
+        'tugas_seen_at',
     ];
 
     protected $hidden = [
@@ -37,6 +39,8 @@ class User2 extends Authenticatable
     // Hapus method casts() dan gunakan properti $casts ini
     protected $casts = [
         'last_login_at' => 'datetime',
+        'pesan_seen_at' => 'datetime',
+        'tugas_seen_at' => 'datetime',
         'must_change_password' => 'boolean',
     ];
 

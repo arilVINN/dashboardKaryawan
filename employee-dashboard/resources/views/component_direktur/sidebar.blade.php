@@ -29,6 +29,10 @@
     </div>
 
     @php
+        $sidebarUser = auth()->user();
+        $hasPesanBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewPesan($sidebarUser) : false;
+        $hasTugasBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewTugas($sidebarUser) : false;
+
         $activeClass = 'bg-white/40 text-white font-medium';
         $idleClass = 'text-slate-300 hover:bg-white/20 hover:text-white';
         $groupActiveClass = 'text-white font-medium';
@@ -211,14 +215,20 @@
                         d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                 </svg>
                 <span class="sidebar-text whitespace-nowrap transition-all duration-150">Workspace</span>
+                @if ($hasPesanBaru || $hasTugasBaru)
+                    <span class="sidebar-text w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+                @endif
                 <svg class="chev sidebar-text w-4 h-4 ml-auto transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                 </svg>
             </summary>
             <div class="sidebar-submenu mt-1 ml-5 space-y-1 border-l border-white/15 pl-3">
                 <a href="{{ url('/tugas') }}"
-                    class="block px-3.5 py-2 rounded-lg transition {{ request()->is('tugas*') ? $activeClass : $idleClass }}">
-                    Tugas Saya
+                    class="flex items-center justify-between px-3.5 py-2 rounded-lg transition {{ request()->is('tugas*') ? $activeClass : $idleClass }}">
+                    <span>Tugas Saya</span>
+                    @if ($hasTugasBaru)
+                        <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+                    @endif
                 </a>
                 <a href="{{ url('/kalender') }}"
                     class="block px-3.5 py-2 rounded-lg transition {{ request()->is('kalender') ? $activeClass : $idleClass }}">
@@ -235,8 +245,11 @@
                     </a>
                 @endif
                 <a href="{{ url('/pesan') }}"
-                    class="block px-3.5 py-2 rounded-lg transition {{ request()->is('pesan*') ? $activeClass : $idleClass }}">
-                    Pesan & Informasi
+                    class="flex items-center justify-between px-3.5 py-2 rounded-lg transition {{ request()->is('pesan*') ? $activeClass : $idleClass }}">
+                    <span>Pesan & Informasi</span>
+                    @if ($hasPesanBaru)
+                        <span class="w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+                    @endif
                 </a>
                 <a href="{{ url('/pusat-data') }}"
                     class="block px-3.5 py-2 rounded-lg transition {{ request()->is('pusat-data*') ? $activeClass : $idleClass }}">

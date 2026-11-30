@@ -43,7 +43,18 @@
         options: {{ $optionsJson }},
         init() {
             this.syncFromVal('{{ (string) $value }}');
-            this.$watch('$wire.{{ $name }}', (val) => {
+            this.$watch(() => {
+                try {
+                    let cur = $wire;
+                    for (const p of '{{ $name }}'.split('.')) {
+                        if (cur == null) return '';
+                        cur = cur[p];
+                    }
+                    return cur;
+                } catch(e) {
+                    return '';
+                }
+            }, (val) => {
                 this.syncFromVal(val);
             });
         },
@@ -107,7 +118,6 @@
             this.close();
             if (this.$refs.hiddenSelect) {
                 this.$refs.hiddenSelect.value = val;
-                this.$refs.hiddenSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
             $wire.set('{{ $name }}', val);
         },
@@ -155,11 +165,11 @@
      @scroll.window.capture="open && position()"
      @resize.window="open && position()">
 
-    {{-- Native select for Livewire test assertions & standard form sync --}}
-    <select x-ref="hiddenSelect" wire:model.live="{{ $name }}" class="sr-only" tabindex="-1" aria-hidden="true">
+    {{-- Native select for Livewire test assertions & HTML fallback --}}
+    <select x-ref="hiddenSelect" class="sr-only" tabindex="-1" aria-hidden="true">
         <option value="">{{ $placeholder }}</option>
         @foreach ($divisions as $divisi)
-            <option value="{{ $divisi->id }}">{{ $divisi->nama }} ({{ $divisi->kode }})</option>
+            <option value="{{ $divisi->id }}" @selected((string) $value === (string) $divisi->id)>{{ $divisi->nama }} ({{ $divisi->kode }})</option>
         @endforeach
     </select>
 

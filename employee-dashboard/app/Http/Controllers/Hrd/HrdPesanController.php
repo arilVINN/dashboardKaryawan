@@ -22,6 +22,8 @@ class HrdPesanController extends Controller
     {
         $user = $request->user();
 
+        \App\Support\UnreadBadge::markPesanSeen($user);
+
         return view('hrd.pesan', [
             'totalPesan' => Pesan::count(),
             'pesanMasuk' => Pesan::where('penerima_id_user', $user->id_user)->count(),

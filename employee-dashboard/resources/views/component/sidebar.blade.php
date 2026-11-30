@@ -30,6 +30,11 @@
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Dashboard</span>
         </a>
 
+@php
+    $sidebarUser = auth()->user();
+    $hasPesanBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewPesan($sidebarUser) : false;
+    $hasTugasBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewTugas($sidebarUser) : false;
+@endphp
         <a href="{{ url('/tugas') }}"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tugas*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -37,6 +42,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4"></path>
             </svg>
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Tugas</span>
+            @if ($hasTugasBaru)
+                <span class="ml-auto w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+            @endif
         </a>
 
         <a href="{{ url('/kalender') }}"
@@ -72,6 +80,9 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"></path>
             </svg>
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Pesan & Informasi</span>
+            @if ($hasPesanBaru)
+                <span class="ml-auto w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+            @endif
         </a>
 
         <a href="{{ url('/staff/suratIzin') }}"

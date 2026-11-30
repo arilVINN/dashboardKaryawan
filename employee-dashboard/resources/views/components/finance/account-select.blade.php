@@ -42,12 +42,24 @@
         selectedVal: '{{ (string) $value }}',
         selectedLabel: '{{ addslashes($initialLabel) }}',
         isSearching: false,
+        highlightedIndex: -1,
         placeholder: '{{ $placeholder }}',
         options: {{ $optionsJson }},
         groups: {{ $groupsJson }},
         init() {
             this.syncFromVal('{{ (string) $value }}');
-            this.$watch('$wire.{{ $name }}', (val) => {
+            this.$watch(() => {
+                try {
+                    let cur = $wire;
+                    for (const p of '{{ $name }}'.split('.')) {
+                        if (cur == null) return '';
+                        cur = cur[p];
+                    }
+                    return cur;
+                } catch(e) {
+                    return '';
+                }
+            }, (val) => {
                 this.syncFromVal(val);
             });
         },
@@ -89,10 +101,12 @@
         close() {
             this.open = false;
             this.isSearching = false;
+            this.highlightedIndex = -1;
             this.search = this.selectedLabel;
         },
         onInput() {
             this.isSearching = true;
+            this.highlightedIndex = 0;
             if (!this.open) {
                 this.openList();
                 this.isSearching = true;
@@ -110,7 +124,6 @@
             this.close();
             if (this.$refs.hiddenSelect) {
                 this.$refs.hiddenSelect.value = val;
-                this.$refs.hiddenSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
             $wire.set('{{ $name }}', val);
         },
@@ -131,19 +144,40 @@
             this.top = (below >= height || below >= above)
                 ? rect.bottom + gap
                 : Math.max(8, rect.top - height - gap);
+        },
+        move(delta) {
+            const list = this.filteredOptions;
+            if (!list.length) return;
+            if (!this.open) {
+                this.openList();
+                return;
+            }
+            this.highlightedIndex = (this.highlightedIndex + delta + list.length) % list.length;
+            this.$nextTick(() => {
+                const el = this.$refs.list?.querySelector(`[data-index='${this.highlightedIndex}']`);
+                el?.scrollIntoView({ block: 'nearest' });
+            });
+        },
+        selectHighlighted() {
+            const list = this.filteredOptions;
+            if (this.open && list.length && this.highlightedIndex >= 0 && this.highlightedIndex < list.length) {
+                this.choose(list[this.highlightedIndex]);
+            } else if (!this.open) {
+                this.openList();
+            }
         }
      }"
      @click.outside="close()"
      @scroll.window.capture="open && position()"
      @resize.window="open && position()">
 
-    {{-- Native select for Livewire test assertions & standard form sync --}}
-    <select x-ref="hiddenSelect" wire:model.live="{{ $name }}" class="sr-only" tabindex="-1" aria-hidden="true">
+    {{-- Native select for Livewire test assertions & HTML fallback --}}
+    <select x-ref="hiddenSelect" class="sr-only" tabindex="-1" aria-hidden="true">
         <option value="">{{ $placeholder }}</option>
         @foreach ($groupedAccounts as $kelompok => $accounts)
             <optgroup label="{{ $kelompok }}">
                 @foreach ($accounts as $akun)
-                    <option value="{{ $akun->id }}">{{ $akun->kode }} {{ $akun->nama }}</option>
+                    <option value="{{ $akun->id }}" @selected((string) $value === (string) $akun->id)>{{ $akun->kode }} {{ $akun->nama }}</option>
                 @endforeach
             </optgroup>
         @endforeach
@@ -157,6 +191,9 @@
                @focus="openList()"
                @click="openList()"
                @input="onInput()"
+               @keydown.arrow-down.prevent="move(1)"
+               @keydown.arrow-up.prevent="move(-1)"
+               @keydown.enter.prevent="selectHighlighted()"
                @keydown.escape.prevent="close()"
                placeholder="{{ $placeholder }}"
                class="{{ $class }} pr-8 bg-white text-[#172B36] placeholder:text-[#94A3B8] border border-[#D5DEE3] focus:border-[#146C94] focus:outline-none transition cursor-pointer"
@@ -203,8 +240,14 @@
                 </div>
                 <template x-for="opt in groupItems(grp)" :key="opt.id">
                     <button type="button"
+                            :data-index="filteredOptions.indexOf(opt)"
                             @click="choose(opt)"
-                            :class="selectedVal === opt.id ? 'bg-[#EAF4F8] text-[#146C94] font-medium' : 'text-[#172B36] hover:bg-[#F1F5F9]'"
+                            @mouseenter="highlightedIndex = filteredOptions.indexOf(opt)"
+                            :class="{
+                                'bg-[#EAF4F8] text-[#146C94] font-medium': selectedVal === opt.id,
+                                'bg-[#F1F5F9]': highlightedIndex === filteredOptions.indexOf(opt) && selectedVal !== opt.id,
+                                'text-[#172B36]': selectedVal !== opt.id && highlightedIndex !== filteredOptions.indexOf(opt)
+                            }"
                             class="flex w-full items-center justify-between px-4 py-1.5 text-left transition">
                         <div class="flex items-center gap-2">
                             <span class="font-mono text-[#4B5563] text-[11.5px]" x-text="opt.kode"></span>

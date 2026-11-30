@@ -1,6 +1,10 @@
 @if (auth()->user()?->isDirektur())
     @include('component_direktur.sidebar')
 @else
+@php
+    $sidebarUser = auth()->user();
+    $hasPesanBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewPesan($sidebarUser) : false;
+@endphp
 <aside id="sidebar"
     class="w-64 flex flex-col h-screen shrink-0 bg-gradient-to-b from-[#044564] from-50% to-[#19A7CE] transition-all duration-150 ease-in-out">
 
@@ -91,6 +95,9 @@
                 </path>
             </svg>
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Pesan & Informasi</span>
+            @if ($hasPesanBaru)
+                <span class="ml-auto w-2 h-2 rounded-full bg-red-500 shrink-0"></span>
+            @endif
         </a>
 
         <a href="{{ url('/hrd/pusat-data') }}"
