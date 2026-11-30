@@ -7,6 +7,7 @@ use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Services\EmployeeValidation;
 use App\Services\EmployeeWriteService;
+use App\Services\HrdProtectionService;
 use App\Support\EmployeeAccess;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -341,6 +342,26 @@ class KaryawanForm extends Component
             ->orderBy('nama')
             ->get()
             ->map(fn (Jabatan $j) => ['id' => $j->id, 'label' => $j->label(), 'aktif' => $j->aktif]);
+    }
+
+    /**
+     * Deactivating this account would lock the office out: it is either the
+     * signed-in HRD themselves or the last active HRD account.
+     */
+    #[Computed]
+    public function statusTerkunci(): bool
+    {
+        if ($this->mode !== 'edit' || ! $this->karyawanId) {
+            return false;
+        }
+
+        $karyawan = Karyawan::with('user.role')->find($this->karyawanId);
+        if (! $karyawan?->user) {
+            return false;
+        }
+
+        return $karyawan->user->id_user === auth()->user()?->id_user
+            || ($karyawan->user->hasRole('hrd') && HrdProtectionService::countActiveHrd() <= 1);
     }
 
     #[Computed]
