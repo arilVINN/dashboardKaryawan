@@ -83,17 +83,62 @@ class StrukturOrganisasiController extends Controller
             $dirOpsKaryawan?->id_karyawan,
         ]);
 
+        // 2b. Node khusus sayap kiri (Personal Assistant) & sub-struktur Operasional (Kadiv Ops, Legal, Administrator)
+        $paKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+            && str_contains(strtolower((string) $k->jabatanLabel()), 'personal assistant'));
+        $paStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'personal assistant'));
+        $personalAssistant = $paKaryawan
+            ? $this->formatKaryawanNode($paKaryawan)
+            : ($paStruktur ? $this->formatStrukturNode($paStruktur) : null);
+
+        $kadivOpsKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+            && (str_contains(strtolower((string) $k->jabatanLabel()), 'kadiv operasional')
+                || str_contains(strtolower((string) $k->jabatanLabel()), 'kepala divisi operasional')));
+        $kadivOpsStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'kadiv operasional')
+            || str_contains(strtolower((string) $n->jabatan), 'kepala divisi operasional')
+            || strtolower(trim((string) $n->divisi)) === 'legal & compliance');
+        $kadivOperasional = $kadivOpsKaryawan
+            ? $this->formatKaryawanNode($kadivOpsKaryawan)
+            : ($kadivOpsStruktur ? $this->formatStrukturNode($kadivOpsStruktur) : null);
+
+        $legalKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+            && $k->id_karyawan !== $kadivOpsKaryawan?->id_karyawan
+            && str_contains(strtolower((string) $k->jabatanLabel()), 'legal'));
+        $legalStruktur = $strukturNodes->first(fn ($n) => $n->id !== $kadivOpsStruktur?->id
+            && (str_contains(strtolower((string) $n->jabatan), 'legal') || str_contains(strtolower((string) $n->divisi), 'legal')));
+        $legalNode = $legalKaryawan
+            ? $this->formatKaryawanNode($legalKaryawan)
+            : ($legalStruktur ? $this->formatStrukturNode($legalStruktur) : null);
+
+        $adminKaryawan = $allKaryawan->first(fn (Karyawan $k) => ! in_array($k->id_karyawan, $execKaryawanIds, true)
+            && str_contains(strtolower((string) $k->jabatanLabel()), 'administrator'));
+        $adminStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'administrator'));
+        $administratorNode = $adminKaryawan
+            ? $this->formatKaryawanNode($adminKaryawan)
+            : ($adminStruktur ? $this->formatStrukturNode($adminStruktur) : null);
+
+        $specialKaryawanIds = array_filter(array_merge($execKaryawanIds, [
+            $paKaryawan?->id_karyawan,
+            $kadivOpsKaryawan?->id_karyawan,
+            $legalKaryawan?->id_karyawan,
+            $adminKaryawan?->id_karyawan,
+        ]));
+
         // 3. Kelompokkan Divisi Aktif (tipe = divisi) & isi anggotanya dari tabel karyawans
         $unitDivisions = $allDivisi->where('tipe', Divisi::TIPE_DIVISI)->values();
 
         $dirutDivisions = collect();
         $diropsDivisions = collect();
         $operasionalDivisions = collect();
+        $operasionalDivision = null;
+        $hrdGaDivision = null;
+        $legalDivision = null;
+        $financeDivision = null;
 
         foreach ($unitDivisions as $divisi) {
             $members = $allKaryawan
-                ->filter(function (Karyawan $k) use ($divisi, $execKaryawanIds) {
-                    if (in_array($k->id_karyawan, $execKaryawanIds, true)) {
+                ->filter(function (Karyawan $k) use ($divisi, $specialKaryawanIds) {
+                    if (in_array($k->id_karyawan, $specialKaryawanIds, true)) {
                         return false;
                     }
                     // Abaikan akun sistem Superadmin agar tidak mengotori bagan
@@ -115,6 +160,10 @@ class StrukturOrganisasiController extends Controller
                 ->map(fn (Karyawan $k) => $this->formatKaryawanNode($k, $divisi))
                 ->values();
 
+            $kodeUpper = strtoupper((string) $divisi->kode_divisi);
+            $namaUpper = strtoupper(trim((string) $divisi->nama_divisi));
+            $isMarkomDiv = $kodeUpper === 'MARKOM' || str_contains(strtolower((string) $divisi->nama_divisi), 'markom');
+
             $divBox = (object) [
                 'id_divisi' => $divisi->id_divisi,
                 'kode_divisi' => $divisi->kode_divisi,
@@ -122,7 +171,28 @@ class StrukturOrganisasiController extends Controller
                 'posisi_bagan' => $divisi->posisi_bagan ?: Divisi::POSISI_OPERASIONAL,
                 'urutan' => (int) $divisi->urutan,
                 'members' => $members,
+                'is_markom' => $isMarkomDiv,
             ];
+
+            if (($kodeUpper === 'OPS' || $namaUpper === 'OPERASIONAL') && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
+                $operasionalDivision = $divBox;
+                continue;
+            }
+
+            if ($kodeUpper === Divisi::KODE_HR && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
+                $hrdGaDivision = $divBox;
+                continue;
+            }
+
+            if (($kodeUpper === 'LG12' || $kodeUpper === 'LEGAL' || $namaUpper === 'LEGAL') && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
+                $legalDivision = $divBox;
+                continue;
+            }
+
+            if ($kodeUpper === Divisi::KODE_FINANCE && $divBox->posisi_bagan === Divisi::POSISI_DIROPS_PENDUKUNG) {
+                $financeDivision = $divBox;
+                continue;
+            }
 
             if ($divBox->posisi_bagan === Divisi::POSISI_DIRUT_PENDUKUNG) {
                 $dirutDivisions->push($divBox);
@@ -147,6 +217,14 @@ class StrukturOrganisasiController extends Controller
             'pengawas',
             'dirUtama',
             'dirOps',
+            'personalAssistant',
+            'kadivOperasional',
+            'operasionalDivision',
+            'hrdGaDivision',
+            'legalDivision',
+            'legalNode',
+            'administratorNode',
+            'financeDivision',
             'dirutDivisions',
             'diropsDivisions',
             'operasionalDivisions',
