@@ -34,14 +34,14 @@ class KaryawanTerbaruSeeder extends Seeder
         [
             'nama' => 'Jeffry',
             'role' => 'superadmin',
-            'divisi' => 'DIRUT',
+            'divisi' => 'DIROP',
             'jabatan' => 'Direktur Operasional',
             'jenis_kelamin' => 'Laki-laki',
         ],
         [
             'nama' => 'Setianingsih',
             'role' => 'staff',
-            'divisi' => 'DIRUT',
+            'divisi' => 'PA',
             'jabatan' => 'Personal Assistant',
             'jenis_kelamin' => 'Perempuan',
         ],
@@ -156,6 +156,42 @@ class KaryawanTerbaruSeeder extends Seeder
             'jenis_kelamin' => 'Laki-laki',
         ],
         [
+            'nama' => 'Jeremy',
+            'role' => 'staff',
+            'divisi' => 'MARKOM',
+            'jabatan' => 'Anak Magang',
+            'job_level' => 'Magang',
+            'status_karyawan' => 'magang',
+            'jenis_kelamin' => 'Laki-laki',
+        ],
+        [
+            'nama' => 'Samuel',
+            'role' => 'staff',
+            'divisi' => 'MARKOM',
+            'jabatan' => 'Anak Magang',
+            'job_level' => 'Magang',
+            'status_karyawan' => 'magang',
+            'jenis_kelamin' => 'Laki-laki',
+        ],
+        [
+            'nama' => 'Ariel',
+            'role' => 'staff',
+            'divisi' => 'MARKOM',
+            'jabatan' => 'Anak Magang',
+            'job_level' => 'Magang',
+            'status_karyawan' => 'magang',
+            'jenis_kelamin' => 'Laki-laki',
+        ],
+        [
+            'nama' => 'Fitri',
+            'role' => 'staff',
+            'divisi' => 'MARKOM',
+            'jabatan' => 'Anak Magang',
+            'job_level' => 'Magang',
+            'status_karyawan' => 'magang',
+            'jenis_kelamin' => 'Perempuan',
+        ],
+        [
             'nama' => 'Wardi',
             'role' => 'kadiv',
             'divisi' => 'IT',
@@ -206,7 +242,7 @@ class KaryawanTerbaruSeeder extends Seeder
             $passSeq++;
 
             $jabatan = trim((string) ($row['jabatan'] ?? $this->defaultJabatanForRole($roleName)));
-            $jobLevel = $this->resolveJobLevel($roleName, $jabatan);
+            $jobLevel = $row['job_level'] ?? $this->resolveJobLevel($roleName, $jabatan);
 
             $existingUser = User2::where('username', $username)->first();
             $idUser = $existingUser?->id_user ?? 'US' . str_pad((string) $nextUser++, 3, '0', STR_PAD_LEFT);
@@ -225,7 +261,7 @@ class KaryawanTerbaruSeeder extends Seeder
                     'jabatan' => $jabatan,
                     'job_level' => $jobLevel,
                     'divisi_id_divisi' => $divisi->id_divisi,
-                    'status_karyawan' => 'tetap',
+                    'status_karyawan' => $row['status_karyawan'] ?? 'tetap',
                     'aktif' => true,
                 ]
             );
@@ -290,24 +326,75 @@ class KaryawanTerbaruSeeder extends Seeder
 
     private function ensureOperasionalDivision(): void
     {
-        if (Divisi::where('kode_divisi', 'OPS')->exists()) {
-            return;
+        $dirut = Divisi::where('kode_divisi', 'DIRUT')->first();
+        if (! Divisi::where('kode_divisi', 'PA')->exists()) {
+            $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
+            Divisi::create([
+                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'parent_id' => $dirut?->id_divisi,
+                'kode_divisi' => 'PA',
+                'nama_divisi' => 'Personal Assistant',
+                'tipe' => Divisi::TIPE_DIVISI,
+                'level' => 2,
+                'kapasitas' => 1,
+                'urutan' => 1,
+                'posisi_bagan' => Divisi::POSISI_DIRUT_PENDUKUNG,
+                'status_aktif' => 'Aktif',
+            ]);
         }
 
-        $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
-        $dirut = Divisi::where('kode_divisi', 'DIRUT')->first();
+        $ops = Divisi::where('kode_divisi', 'OPS')->first();
 
-        Divisi::create([
-            'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+        if (! $ops) {
+            $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
+            $ops = Divisi::create([
+                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'parent_id' => $dirut?->id_divisi,
+                'kode_divisi' => 'OPS',
+                'nama_divisi' => 'Operasional',
+                'tipe' => Divisi::TIPE_DIVISI,
+                'level' => 2,
+                'urutan' => 1,
+                'posisi_bagan' => Divisi::POSISI_DIROPS_PENDUKUNG,
+                'status_aktif' => 'Aktif',
+            ]);
+        }
+
+        Divisi::where('kode_divisi', Divisi::KODE_HR)->update([
+            'parent_id' => $ops->id_divisi,
+            'posisi_bagan' => Divisi::POSISI_DIROPS_PENDUKUNG,
+            'urutan' => 1,
+        ]);
+
+        $dirop = Divisi::firstOrNew(['kode_divisi' => 'DIROP']);
+        if (! $dirop->exists) {
+            $dirop->id_divisi = 'DV' . str_pad((string) $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV'), 3, '0', STR_PAD_LEFT);
+        }
+        $dirop->fill([
             'parent_id' => $dirut?->id_divisi,
-            'kode_divisi' => 'OPS',
-            'nama_divisi' => 'Operasional',
+            'nama_divisi' => 'Direktur Operasional',
             'tipe' => Divisi::TIPE_DIVISI,
             'level' => 2,
-            'urutan' => 2,
-            'posisi_bagan' => Divisi::POSISI_OPERASIONAL,
+            'kapasitas' => 1,
+            'urutan' => 1,
+            'posisi_bagan' => Divisi::POSISI_DIROPS_PENDUKUNG,
             'status_aktif' => 'Aktif',
-        ]);
+        ])->save();
+
+        if (! Divisi::whereIn('kode_divisi', ['LG12', 'LEGAL'])->exists()) {
+            $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
+            Divisi::create([
+                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'parent_id' => $ops->id_divisi,
+                'kode_divisi' => 'LG12',
+                'nama_divisi' => 'Legal',
+                'tipe' => Divisi::TIPE_DIVISI,
+                'level' => 3,
+                'urutan' => 2,
+                'posisi_bagan' => Divisi::POSISI_DIROPS_PENDUKUNG,
+                'status_aktif' => 'Aktif',
+            ]);
+        }
     }
 
     private function linkSuperiors(array $resolved): void

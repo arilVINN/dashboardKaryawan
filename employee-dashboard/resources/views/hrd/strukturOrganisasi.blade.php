@@ -188,18 +188,18 @@
             position: relative;
         }
 
-        .wing-left .org-tree-col {
+        .wing-left > .org-tree-col {
             width: 168px;
             padding: 20px 6px 0 6px;
         }
 
-        .wing-left .org-tree-col:last-child::before {
+        .wing-left > .org-tree-col:last-child::before {
             left: 0;
             right: -156px;
             display: block;
         }
 
-        .wing-left .org-tree-col:only-child::before {
+        .wing-left > .org-tree-col:only-child::before {
             left: 50%;
             right: -156px;
             display: block;
@@ -214,21 +214,71 @@
             position: relative;
         }
 
-        .wing-right .org-tree-col {
+        .wing-right > .org-tree-col {
             width: 176px;
             padding: 20px 6px 0 6px;
         }
 
-        .wing-right .org-tree-col:first-child::before {
+        .wing-right > .org-tree-col:first-child::before {
             left: -156px;
             right: 0;
             display: block;
         }
 
-        .wing-right .org-tree-col:only-child::before {
+        .wing-right > .org-tree-col:only-child::before {
             left: -156px;
             right: 50%;
             display: block;
+        }
+
+        /* Merge bracket (└─┬─┘) untuk HRD & GA + LEGAL -> Administrator */
+        .org-merge-bracket {
+            position: relative;
+            width: 100%;
+            height: 18px;
+        }
+        .org-merge-bracket::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            right: 25%;
+            height: 1.5px;
+            background: #475569;
+        }
+        .org-merge-bracket::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1.5px;
+            height: 14px;
+            background: #475569;
+        }
+        .org-merge-leg-left,
+        .org-merge-leg-right {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1.5px;
+            background: #475569;
+        }
+        .org-merge-leg-left { left: 25%; }
+        .org-merge-leg-right { right: 25%; }
+
+        /* Sub-header kecil (STAFF MARKOM / ANAK MAGANG) */
+        .org-sub-header {
+            background: #02527a;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 5px 8px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            width: 100%;
         }
 
         /* Search highlighting */
@@ -386,49 +436,9 @@
                         {{-- ============================================================ --}}
                         @if ($pengawas)
                             <div class="flex justify-center">
-                                <div class="org-card group {{ ($pengawas->garis_putus ?? null) ? 'is-dashed' : '' }}" style="width: 290px;"
-                                    id="org-card-{{ ($pengawas->id ?? null) }}"
-                                    data-id="{{ ($pengawas->id ?? null) }}"
-                                    data-employee='{{ e(json_encode([
-                                        "id"           => ($pengawas->id ?? null),
-                                        "nama"         => ($pengawas->nama ?? null),
-                                        "jabatan"      => ($pengawas->jabatan ?? null),
-                                        "divisi"       => ($pengawas->divisi ?? null),
-                                        "status_kerja" => ($pengawas->status_kerja ?? null) ?? "tetap",
-                                        "garis_putus"  => (bool)($pengawas->garis_putus ?? null),
-                                        "email"        => ($pengawas->email ?? null) ?? "-",
-                                        "no_telepon"   => ($pengawas->no_telepon ?? null) ?? "-",
-                                        "keterangan"   => ($pengawas->keterangan ?? null) ?? "-",
-                                        "foto"         => ($pengawas->foto ?? null) ? asset("storage/" . ($pengawas->foto ?? null)) : ($fotoKaryawan($pengawas) ? asset("storage/" . $fotoKaryawan($pengawas)) : ""),
-                                        "parent_id"    => ($pengawas->parent_id ?? null),
-                                        "urutan"       => ($pengawas->urutan ?? null),
-                                    ])) }}'
-                                    onclick="openProfileModal(this)">
-                                    
-                                    {{-- Photo / Avatar --}}
-                                    @if (($pengawas->foto ?? null) || $fotoKaryawan($pengawas))
-                                        <img src="{{ asset('storage/' . (($pengawas->foto ?? null) ?: $fotoKaryawan($pengawas))) }}"
-                                            alt="{{ ($pengawas->nama ?? null) }}" class="org-card-photo object-cover">
-                                    @else
-                                        <div class="org-card-photo">{{ mb_strtoupper(mb_substr(($pengawas->nama ?? null), 0, 1)) }}</div>
-                                    @endif
-
-                                    <div class="min-w-0 flex-1">
-                                        <h4 class="text-xs font-bold text-slate-900 truncate">{{ ($pengawas->nama ?? null) }}</h4>
-                                        <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">{{ ($pengawas->jabatan ?? null) }}</p>
-                                    </div>
-
-                                    @if ($canManage)
-                                        <div class="action-btn-group absolute right-2 top-2 hidden group-hover:flex items-center gap-1 z-30" onclick="event.stopPropagation(); event.stopImmediatePropagation();">
-                                            <button type="button" onclick="openEditNodeModal(event, {{ ($pengawas->id ?? null) }})" title="Edit Posisi"
-                                                class="p-1.5 rounded-lg bg-white shadow-sm border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 active:scale-95 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                            </button>
-                                        </div>
-                                    @endif
-                                </div>
+                                @include('hrd.partials.org_exec_card', ['node' => $pengawas, 'canManage' => $canManage, 'width' => '290px'])
                             </div>
-                            <div class="v-line mx-auto {{ !empty(($dirUtama->garis_putus ?? null)) ? 'is-dashed' : '' }}" style="height: 24px;"></div>
+                            <div class="v-line mx-auto {{ !empty($dirUtama?->garis_putus) ? 'is-dashed' : '' }}" style="height: 24px;"></div>
                         @endif
 
                         {{-- ============================================================ --}}
@@ -436,90 +446,37 @@
                         {{-- ============================================================ --}}
                         @if ($dirUtama)
                             <div class="flex justify-center">
-                                <div class="org-card group {{ ($dirUtama->garis_putus ?? null) ? 'is-dashed' : '' }}" style="width: 310px;"
-                                    id="org-card-{{ ($dirUtama->id ?? null) }}"
-                                    data-id="{{ ($dirUtama->id ?? null) }}"
-                                    data-employee='{{ e(json_encode([
-                                        "id"           => ($dirUtama->id ?? null),
-                                        "nama"         => ($dirUtama->nama ?? null),
-                                        "jabatan"      => ($dirUtama->jabatan ?? null),
-                                        "divisi"       => ($dirUtama->divisi ?? null),
-                                        "status_kerja" => ($dirUtama->status_kerja ?? null) ?? "tetap",
-                                        "garis_putus"  => (bool)($dirUtama->garis_putus ?? null),
-                                        "email"        => ($dirUtama->email ?? null) ?? "-",
-                                        "no_telepon"   => ($dirUtama->no_telepon ?? null) ?? "-",
-                                        "keterangan"   => ($dirUtama->keterangan ?? null) ?? "-",
-                                        "foto"         => ($dirUtama->foto ?? null) ? asset("storage/" . ($dirUtama->foto ?? null)) : ($fotoKaryawan($dirUtama) ? asset("storage/" . $fotoKaryawan($dirUtama)) : ""),
-                                        "parent_id"    => ($dirUtama->parent_id ?? null),
-                                        "urutan"       => ($dirUtama->urutan ?? null),
-                                    ])) }}'
-                                    onclick="openProfileModal(this)">
-                                    
-                                    @if (($dirUtama->foto ?? null) || $fotoKaryawan($dirUtama))
-                                        <img src="{{ asset('storage/' . (($dirUtama->foto ?? null) ?: $fotoKaryawan($dirUtama))) }}"
-                                            alt="{{ ($dirUtama->nama ?? null) }}" class="org-card-photo object-cover">
-                                    @else
-                                        <div class="org-card-photo">{{ mb_strtoupper(mb_substr(($dirUtama->nama ?? null), 0, 1)) }}</div>
-                                    @endif
-
-                                    <div class="min-w-0 flex-1">
-                                        <h4 class="text-xs font-bold text-slate-900 truncate">{{ ($dirUtama->nama ?? null) }}</h4>
-                                        <p class="text-[11px] text-slate-500 font-medium truncate mt-0.5">{{ ($dirUtama->jabatan ?? null) }}</p>
-                                    </div>
-
-                                    @if ($canManage)
-                                        <div class="action-btn-group absolute right-2 top-2 hidden group-hover:flex items-center gap-1 z-30" onclick="event.stopPropagation(); event.stopImmediatePropagation();">
-                                            <button type="button" onclick="openEditNodeModal(event, {{ ($dirUtama->id ?? null) }})" title="Edit Posisi"
-                                                class="p-1.5 rounded-lg bg-white shadow-sm border border-slate-200 text-slate-600 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 active:scale-95 transition cursor-pointer">
-                                                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                            </button>
-                                        </div>
-                                    @endif
-                                </div>
+                                @include('hrd.partials.org_exec_card', ['node' => $dirUtama, 'canManage' => $canManage, 'width' => '310px'])
                             </div>
                             <div class="v-line mx-auto" style="height: 28px;"></div>
                         @endif
 
                         {{-- ============================================================ --}}
-                        {{-- LEVEL 3: SAYAP KIRI (Di bawah Dirut) | TENGAH 280px (Dir Ops) | SAYAP KANAN (Di bawah Dir Ops) --}}
-                        {{-- Garis bercabang otomatis mengikuti jumlah divisi di masing-masing sayap --}}
+                        {{-- LEVEL 3: SAYAP KIRI (PA & Pendukung Dirut) | TENGAH (Dir Ops) | SAYAP KANAN (Operasional & Finance) --}}
                         {{-- ============================================================ --}}
                         <div class="grid items-stretch justify-center" style="grid-template-columns: 1fr 280px 1fr; min-width: max-content;">
-                            {{-- SAYAP KIRI: Divisi di bawah Direktur Utama --}}
-                            <div class="flex justify-end items-start" style="padding-top: 12px;">
-                                @if ($dirutDivisions->isNotEmpty())
+                            {{-- SAYAP KIRI: Personal Assistant + Divisi di bawah Direktur Utama (sejajar sisi kiri Dir. Ops) --}}
+                            <div class="flex justify-end items-start" style="padding-top: {{ $dirOps ? '82px' : '12px' }};">
+                                @if ($personalAssistant || $dirutDivisions->isNotEmpty())
                                     <div class="wing-left">
-                                        @foreach ($dirutDivisions as $divBox)
-                                            <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                                <div class="org-division-header group">
-                                                    <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                    @if ($canManage)
-                                                        <button type="button"
-                                                            onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                            title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                            class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                        </button>
-                                                    @endif
+                                        @if ($personalAssistant)
+                                            <div class="org-tree-col dept-column" data-dept="Personal Assistant" style="width: 210px;">
+                                                <div class="org-division-header">
+                                                    <span class="truncate">PERSONAL ASSISTANT</span>
                                                 </div>
-
-                                                @if ($divBox->members->isNotEmpty())
-                                                    <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                    <div class="flex flex-col items-center w-full">
-                                                        @foreach ($divBox->members as $index => $member)
-                                                            @if ($index > 0)
-                                                                <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @endforeach
-                                                    </div>
-                                                @else
-                                                    <div class="v-line" style="height: 12px;"></div>
-                                                    <div class="w-full p-2.5 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                        <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                    </div>
-                                                @endif
+                                                <div class="v-line" style="height: 12px;"></div>
+                                                @include('hrd.partials.org_card_item', ['member' => $personalAssistant, 'canManage' => $canManage])
                                             </div>
+                                        @endif
+
+                                        @foreach ($dirutDivisions as $divBox)
+                                            @include('hrd.partials.org_division_node', [
+                                                'divBox' => $divBox,
+                                                'canManage' => $canManage,
+                                                'role' => $role,
+                                                'administratorNode' => $administratorNode ?? null,
+                                                'customWidth' => '168px',
+                                            ])
                                         @endforeach
                                     </div>
                                 @endif
@@ -535,44 +492,19 @@
                                 @endif
                             </div>
 
-                            {{-- SAYAP KANAN: Divisi di bawah Direktur Operasional --}}
+                            {{-- SAYAP KANAN: Divisi di bawah Direktur Operasional (Rekursif) --}}
                             <div class="flex justify-start items-start" style="padding-top: {{ $dirOps ? '132px' : '24px' }};">
-                                @if ($diropsDivisions->isNotEmpty())
-                                    <div class="wing-right">
-                                        @foreach ($diropsDivisions as $divBox)
-                                            <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                                <div class="org-division-header group">
-                                                    <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                                    @if ($canManage)
-                                                        <button type="button"
-                                                            onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                            title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                            class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                        </button>
-                                                    @endif
-                                                </div>
-
-                                                @if ($divBox->members->isNotEmpty())
-                                                    <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                                    <div class="flex flex-col items-center w-full">
-                                                        @foreach ($divBox->members as $index => $member)
-                                                            @if ($index > 0)
-                                                                <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                            @endif
-                                                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                        @endforeach
-                                                    </div>
-                                                @else
-                                                    <div class="v-line" style="height: 12px;"></div>
-                                                    <div class="w-full p-2.5 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                                                        <p class="text-[10px] text-slate-400">Belum ada anggota</p>
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                @endif
+                                <div class="wing-right">
+                                    @foreach ($diropsDivisions as $divBox)
+                                        @include('hrd.partials.org_division_node', [
+                                            'divBox' => $divBox,
+                                            'canManage' => $canManage,
+                                            'role' => $role,
+                                            'administratorNode' => $administratorNode ?? null,
+                                            'customWidth' => '184px',
+                                        ])
+                                    @endforeach
+                                </div>
                             </div>
 
                         </div>
@@ -585,44 +517,13 @@
 
                             <div class="org-tree-row" id="deptGrid">
                                 @foreach ($operasionalDivisions as $divBox)
-                                    <div class="org-tree-col dept-column" data-dept="{{ $divBox->nama_divisi }}">
-                                        {{-- HEADER DIVISI --}}
-                                        <div class="org-division-header group">
-                                            <span class="truncate">{{ $divBox->nama_divisi }}</span>
-                                            @if ($canManage)
-                                                <button type="button"
-                                                    onclick="openLayoutModalFor('{{ $divBox->id_divisi }}', '{{ $divBox->posisi_bagan }}', {{ $divBox->urutan }})"
-                                                    title="Atur Posisi Divisi {{ $divBox->nama_divisi }}"
-                                                    class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-sky-600 hover:bg-sky-50 rounded transition cursor-pointer">
-                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" /></svg>
-                                                </button>
-                                            @endif
-                                        </div>
-
-                                        {{-- STAF-STAF DI BAWAH DIVISI TERSEBUT (Otomatis dari Karyawan) --}}
-                                        @if ($divBox->members->isNotEmpty())
-                                            <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
-                                            <div class="flex flex-col items-center w-full">
-                                                @foreach ($divBox->members as $index => $member)
-                                                    @if ($index > 0)
-                                                        <div class="v-line {{ $member->garis_putus ? 'is-dashed' : '' }}" style="height: 10px;"></div>
-                                                    @endif
-                                                    @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                                                @endforeach
-                                            </div>
-                                        @else
-                                            <div class="v-line" style="height: 12px;"></div>
-                                            <div class="p-3 text-center border border-dashed border-slate-300 rounded-xl bg-white/70 w-full">
-                                                <p class="text-[10px] text-slate-400">Belum ada karyawan</p>
-                                                @if ($canManage && $role === 'hrd')
-                                                    <a href="{{ route('hrd.daftarKaryawan') }}"
-                                                        class="mt-1 inline-block text-[10px] font-bold text-sky-600 hover:underline">
-                                                        + Kelola Karyawan
-                                                    </a>
-                                                @endif
-                                            </div>
-                                        @endif
-                                    </div>
+                                    @include('hrd.partials.org_division_node', [
+                                        'divBox' => $divBox,
+                                        'canManage' => $canManage,
+                                        'role' => $role,
+                                        'administratorNode' => $administratorNode ?? null,
+                                        'customWidth' => '184px',
+                                    ])
                                 @endforeach
                             </div>
                         @endif
@@ -700,7 +601,9 @@
         {{-- ============================================================== --}}
         {{-- MODAL ATUR POSISI DIVISI DI BAGAN (MUDAH & INSTAN)             --}}
         {{-- ============================================================== --}}
-        <div id="modalLayoutDivisi" class="modal-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] hidden p-4">
+        <div id="modalLayoutDivisi"
+            onclick="if (event.target === this) closeModal('modalLayoutDivisi')"
+            class="modal-overlay-in fixed inset-0 z-50 hidden items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
             <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
@@ -731,7 +634,9 @@
                             class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
                             @foreach ($daftarDivisiObj as $d)
                                 <option value="{{ $d->id_divisi }}"
+                                    data-nama="{{ $d->nama_divisi }}"
                                     data-posisi="{{ $d->posisi_bagan ?: 'operasional' }}"
+                                    data-parent="{{ $d->parent_id ?? '' }}"
                                     data-urutan="{{ $d->urutan }}">
                                     {{ $d->nama_divisi }} ({{ $d->kode_divisi }})
                                 </option>
@@ -740,28 +645,43 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-2">
-                            Ditaruh Di Bawah Siapa? <span class="text-rose-500">*</span>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                            Patokan / Posisi Terhadap <span class="text-rose-500">*</span>
                         </label>
-                        <div class="space-y-2.5">
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_dirut_pendukung" value="dirut_pendukung" class="mt-0.5 text-sky-600 focus:ring-sky-500">
+                        <select name="target" id="layout_target" onchange="onLayoutTargetChange()" required
+                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white">
+                            <optgroup label="Area Utama Bagan">
+                                <option value="__dirut__">Direktur Utama (Sayap Kiri)</option>
+                                <option value="__dirops__">Direktur Operasional (Sayap Kanan)</option>
+                                <option value="__operasional__">Baris Operasional (Bagian Bawah)</option>
+                            </optgroup>
+                            <optgroup label="Relatif Terhadap Divisi Lain">
+                                @foreach ($daftarDivisiObj as $d)
+                                    <option value="{{ $d->id_divisi }}" data-nama="{{ $d->nama_divisi }}">
+                                        {{ $d->nama_divisi }} ({{ $d->kode_divisi }})
+                                    </option>
+                                @endforeach
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div id="layoutPlacementWrap" class="hidden space-y-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase">
+                            Penempatan <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
+                                <input type="radio" name="placement" id="placement_below" value="below" onchange="updateLayoutPreview()" class="mt-0.5 text-sky-600 focus:ring-sky-500">
                                 <div>
-                                    <p class="text-xs font-bold text-slate-800">Di Bawah Direktur Utama (Baris 3 Kiri)</p>
+                                    <p class="text-xs font-bold text-slate-800">Di Bawahnya</p>
+                                    <p class="text-[11px] text-slate-400">Jadi sub-divisi / anakan</p>
                                 </div>
                             </label>
-
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_dirops_pendukung" value="dirops_pendukung" class="mt-0.5 text-sky-600 focus:ring-sky-500">
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
+                                <input type="radio" name="placement" id="placement_beside" value="beside" onchange="updateLayoutPreview()" class="mt-0.5 text-sky-600 focus:ring-sky-500">
                                 <div>
-                                    <p class="text-xs font-bold text-slate-800">Di Bawah Direktur Operasional (Baris 3 Kanan)</p>
-                                </div>
-                            </label>
-
-                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 cursor-pointer transition">
-                                <input type="radio" name="posisi_bagan" id="posisi_operasional" value="operasional" class="mt-0.5 text-sky-600 focus:ring-sky-500">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-800">Departemen Operasional (Baris 4 Bawah)</p>
+                                    <p class="text-xs font-bold text-slate-800">Di Sampingnya</p>
+                                    <p class="text-[11px] text-slate-400">Sejajar kiri-kanan</p>
                                 </div>
                             </label>
                         </div>
@@ -771,6 +691,13 @@
                         <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Urutan Tampil (Kiri ke Kanan)</label>
                         <input type="number" name="urutan" id="layout_urutan" min="1" value="1"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <p class="mt-1 text-[11px] text-slate-400">
+                            Pertukaran urutan hanya berlaku untuk divisi pada baris utama, bukan divisi turunan.
+                        </p>
+                    </div>
+
+                    <div id="layoutPreviewBox" class="rounded-xl bg-sky-50/80 border border-sky-200 px-3.5 py-2.5 text-xs text-sky-900">
+                        <span class="font-semibold">Pratinjau:</span> <span id="layoutPreviewText">-</span>
                     </div>
 
                     <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
@@ -925,19 +852,30 @@
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         let currentZoom = 1;
 
-        function openModal(modalId) {
+        window.openModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
             m.classList.remove('hidden');
+            m.classList.add('flex');
+            m.style.display = 'flex';
             document.body.classList.add('overflow-hidden');
-        }
+        };
 
-        function closeModal(modalId) {
+        window.closeModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
             m.classList.add('hidden');
+            m.classList.remove('flex');
+            m.style.display = 'none';
             document.body.classList.remove('overflow-hidden');
-        }
+            if (modalId === 'modalLayoutDivisi') {
+                const btn = document.getElementById('btnSubmitLayout');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Simpan Posisi';
+                }
+            }
+        };
 
         // =========================================================================
         // PROFIL ANGGOTA
@@ -1029,29 +967,104 @@
             openModal('modalLayoutDivisi');
         }
 
-        function openLayoutModalFor(idDivisi, posisiBagan, urutan) {
+        function openLayoutModalFor(idDivisi, posisiBagan, urutan, parentId) {
             closeProfileModal();
             closeModal('modalEditNode');
             const select = document.getElementById('layout_id_divisi');
             if (select) {
                 select.value = idDivisi;
+                const opt = select.options[select.selectedIndex];
+                if (opt) {
+                    if (posisiBagan) opt.dataset.posisi = posisiBagan;
+                    if (urutan) opt.dataset.urutan = urutan;
+                    if (typeof parentId !== 'undefined') opt.dataset.parent = parentId;
+                }
+                onLayoutDivisiChange(select);
             }
-            const radio = document.getElementById('posisi_' + (posisiBagan || 'operasional'));
-            if (radio) radio.checked = true;
-            const urutanEl = document.getElementById('layout_urutan');
-            if (urutanEl) urutanEl.value = urutan || 1;
             openModal('modalLayoutDivisi');
         }
 
         function onLayoutDivisiChange(selectEl) {
             const opt = selectEl.options[selectEl.selectedIndex];
             if (!opt) return;
+            const currentId = opt.value;
             const posisi = opt.dataset.posisi || 'operasional';
+            const parentId = opt.dataset.parent || '';
             const urutan = opt.dataset.urutan || 1;
-            const radio = document.getElementById('posisi_' + posisi);
-            if (radio) radio.checked = true;
+
+            const targetEl = document.getElementById('layout_target');
+            let matchedDivParent = false;
+            if (targetEl) {
+                Array.from(targetEl.options).forEach((tOpt) => {
+                    tOpt.disabled = (tOpt.value === currentId);
+                    if (parentId && tOpt.value === parentId && tOpt.value !== currentId) {
+                        matchedDivParent = true;
+                    }
+                });
+
+                if (matchedDivParent) {
+                    targetEl.value = parentId;
+                } else if (posisi === 'dirut_pendukung') {
+                    targetEl.value = '__dirut__';
+                } else if (posisi === 'dirops_pendukung') {
+                    targetEl.value = '__dirops__';
+                } else {
+                    targetEl.value = '__operasional__';
+                }
+            }
+
+            const belowRadio = document.getElementById('placement_below');
+            if (belowRadio) belowRadio.checked = true;
+
             const urutanEl = document.getElementById('layout_urutan');
             if (urutanEl) urutanEl.value = urutan;
+
+            onLayoutTargetChange();
+        }
+
+        function onLayoutTargetChange() {
+            const targetEl = document.getElementById('layout_target');
+            const wrap = document.getElementById('layoutPlacementWrap');
+            if (!targetEl || !wrap) return;
+
+            const val = targetEl.value;
+            const isAreaUtama = ['__dirut__', '__dirops__', '__operasional__'].includes(val);
+            if (isAreaUtama) {
+                wrap.classList.add('hidden');
+            } else {
+                wrap.classList.remove('hidden');
+                const belowRadio = document.getElementById('placement_below');
+                const besideRadio = document.getElementById('placement_beside');
+                if (belowRadio && besideRadio && !belowRadio.checked && !besideRadio.checked) {
+                    belowRadio.checked = true;
+                }
+            }
+            updateLayoutPreview();
+        }
+
+        function updateLayoutPreview() {
+            const divSelect = document.getElementById('layout_id_divisi');
+            const targetSelect = document.getElementById('layout_target');
+            const previewEl = document.getElementById('layoutPreviewText');
+            if (!divSelect || !targetSelect || !previewEl) return;
+
+            const divName = divSelect.options[divSelect.selectedIndex]?.dataset.nama || divSelect.options[divSelect.selectedIndex]?.text || 'Divisi';
+            const targetVal = targetSelect.value;
+            const targetOpt = targetSelect.options[targetSelect.selectedIndex];
+
+            if (targetVal === '__dirut__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Sayap Kiri (di bawah Direktur Utama).`;
+            } else if (targetVal === '__dirops__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Sayap Kanan (di bawah Direktur Operasional).`;
+            } else if (targetVal === '__operasional__') {
+                previewEl.textContent = `${divName} akan ditempatkan di Baris Operasional (bagian bawah bagan).`;
+            } else {
+                const targetName = targetOpt?.dataset.nama || targetOpt?.text || 'divisi tersebut';
+                const isBeside = document.getElementById('placement_beside')?.checked;
+                previewEl.textContent = isBeside
+                    ? `${divName} akan ditempatkan sejajar di samping ${targetName}.`
+                    : `${divName} akan ditempatkan di bawah ${targetName} (sebagai sub-divisi).`;
+            }
         }
 
         async function submitDivisiLayout(e) {
