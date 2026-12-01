@@ -27,14 +27,14 @@ class DivisionHierarchyTest extends TestCase
     {
         $this->seedCompany();
 
-        $this->assertSame(11, Divisi::count());
+        $this->assertSame(14, Divisi::count());
 
         $direktur = Divisi::where('tipe', Divisi::TIPE_DIREKTUR)->firstOrFail();
         $this->assertSame('Direktur Utama', $direktur->nama_divisi);
         $this->assertNull($direktur->parent_id);
         $this->assertSame(1, $direktur->level);
         $this->assertTrue($direktur->isSinglePerson());
-        $this->assertSame('Hendra Wijaya', $direktur->penanggungJawab()?->nama);
+        $this->assertSame('Meida', $direktur->penanggungJawab()?->nama);
 
         $manajemen = Divisi::where('tipe', Divisi::TIPE_MANAJEMEN)->firstOrFail();
         $this->assertSame('Manajemen', $manajemen->nama_divisi);
@@ -43,23 +43,49 @@ class DivisionHierarchyTest extends TestCase
         $this->assertTrue($manajemen->isGrouping());
         $this->assertFalse($manajemen->canAcceptMember());
 
-        $hr = Divisi::where('kode_divisi', Divisi::KODE_HR)->firstOrFail();
-        $finance = Divisi::where('kode_divisi', Divisi::KODE_FINANCE)->firstOrFail();
+        $ops = Divisi::where('kode_divisi', 'OPS')->firstOrFail();
+        $this->assertSame($direktur->id_divisi, $ops->parent_id);
+        $this->assertSame(2, $ops->level);
+        $this->assertTrue($ops->canAcceptMember());
 
-        foreach ([$hr, $finance] as $singleUnit) {
-            $this->assertSame($manajemen->id_divisi, $singleUnit->parent_id);
-            $this->assertSame(3, $singleUnit->level);
-            $this->assertTrue($singleUnit->isSinglePerson());
-            $this->assertSame(1, $singleUnit->karyawans()->count());
-            $this->assertFalse($singleUnit->canAcceptMember());
+        // HR sits under Operasional and currently has no employees of its own
+        // (the HRD accounts live in OPS), so it can still take a member.
+        $hr = Divisi::where('kode_divisi', Divisi::KODE_HR)->firstOrFail();
+        $this->assertSame($ops->id_divisi, $hr->parent_id);
+        $this->assertSame(3, $hr->level);
+        $this->assertTrue($hr->isSinglePerson());
+        $this->assertSame(0, $hr->karyawans()->count());
+        $this->assertTrue($hr->canAcceptMember());
+        $this->assertNull($hr->penanggungJawab());
+
+        // Finance is a single-person unit and already over capacity.
+        $finance = Divisi::where('kode_divisi', Divisi::KODE_FINANCE)->firstOrFail();
+        $this->assertSame($manajemen->id_divisi, $finance->parent_id);
+        $this->assertSame(3, $finance->level);
+        $this->assertTrue($finance->isSinglePerson());
+        $this->assertSame(2, $finance->karyawans()->count());
+        $this->assertFalse($finance->canAcceptMember());
+        $this->assertNotNull($finance->penanggungJawab());
+
+        // PA and DIROP are structural units directly under the main director.
+        foreach (['PA', 'DIROP'] as $code) {
+            $unit = Divisi::where('kode_divisi', $code)->firstOrFail();
+            $this->assertSame($direktur->id_divisi, $unit->parent_id);
+            $this->assertSame(2, $unit->level);
+            $this->assertTrue($unit->isSinglePerson());
+            $this->assertNotNull($unit->penanggungJawab());
         }
+
+        $legal = Divisi::where('kode_divisi', 'LG12')->firstOrFail();
+        $this->assertSame($ops->id_divisi, $legal->parent_id);
+        $this->assertSame(3, $legal->level);
+        $this->assertTrue($legal->canAcceptMember());
 
         $expectedDivisions = [
             'Kelas Kerjasama',
             'Publikasi Buku',
             'Publikasi Jurnal',
             'Academic Event',
-            'Kreatif Digital',
             'IT',
             'MARKOM',
         ];
@@ -74,29 +100,36 @@ class DivisionHierarchyTest extends TestCase
 
         // Only the divisions that currently have a kadiv in the seeder can
         // resolve a penanggung jawab.
-        foreach (['Publikasi Buku', 'Publikasi Jurnal'] as $name) {
+        foreach (['Kelas Kerjasama', 'Publikasi Buku', 'Academic Event', 'IT', 'MARKOM'] as $name) {
             $division = Divisi::where('nama_divisi', $name)->firstOrFail();
             $this->assertNotNull($division->penanggungJawab());
             $this->assertTrue($division->penanggungJawab()->isKadiv());
         }
 
+        $this->assertNull(
+            Divisi::where('nama_divisi', 'Publikasi Jurnal')->firstOrFail()->penanggungJawab()
+        );
+
         $this->assertSame([
             'Direktur Utama',
+            'Personal Assistant',
+            'Operasional',
+            'Direktur Operasional',
             'Manajemen',
             'HR',
+            'Legal',
             'Finance & Accounting',
             'Kelas Kerjasama',
             'Publikasi Buku',
             'Publikasi Jurnal',
             'Academic Event',
-            'Kreatif Digital',
             'IT',
             'MARKOM',
         ], Divisi::query()->ordered()->pluck('nama_divisi')->all());
 
         // The structural nodes are not part of the operating divisions used by
         // finance's per-division budget pages.
-        $this->assertSame(8, Divisi::query()->unitNonFinance()->count());
+        $this->assertSame(11, Divisi::query()->unitNonFinance()->count());
     }
 
     public function test_seeder_is_idempotent(): void
@@ -115,12 +148,12 @@ class DivisionHierarchyTest extends TestCase
 
         $this->actingAs($hrd)
             ->postJson('/hrd/staff', [
-                'nama' => 'Karyawan HR Kedua',
+                'nama' => 'Karyawan PA Kedua',
                 'jenis_kelamin' => 'Perempuan',
                 'jabatan' => 'Staff',
-                'username' => 'hrkedua',
+                'username' => 'pakedua',
                 'password' => 'password',
-                'divisi_id_divisi' => 'DV002',
+                'divisi_id_divisi' => 'DV014',
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('divisi_id_divisi');
@@ -160,7 +193,7 @@ class DivisionHierarchyTest extends TestCase
         $this->seedCompany();
 
         $financeHead = User2::where('username', 'sarifin')->firstOrFail();
-        $nonFinanceHead = User2::where('username', 'durotur')->firstOrFail();
+        $nonFinanceHead = User2::where('username', 'wardi')->firstOrFail();
 
         $this->assertTrue($financeHead->isKadivFinance());
         $this->assertFalse($nonFinanceHead->isKadivFinance());
@@ -182,7 +215,7 @@ class DivisionHierarchyTest extends TestCase
 
         $this->actingAs($hrd)
             ->postJson('/hrd/divisi', [
-                'kode_divisi' => 'OPS',
+                'kode_divisi' => 'OPS2',
                 'nama_divisi' => 'Operasional Baru',
                 'tipe' => Divisi::TIPE_DIVISI,
                 'parent_id' => 'DV005',
