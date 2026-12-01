@@ -145,7 +145,7 @@ class FinanceManajemenDanaUiTest extends TestCase
         $this->actingAs($this->finance)
             ->get('/kadiv/keuangan/manajemen-dana?tab=laporan&periode=bogus')
             ->assertOk()
-            ->assertSee('November 2026');
+            ->assertSee(now()->locale('id')->translatedFormat('F Y'));
 
         Livewire::actingAs($this->finance)
             ->test(ManajemenDana::class, ['periode' => '2026-11'])

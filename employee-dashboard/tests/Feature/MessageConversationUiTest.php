@@ -78,7 +78,7 @@ class MessageConversationUiTest extends TestCase
         $this->assertStringContainsString('data-message-conversation', $html);
         $this->assertStringContainsString('max-w-[760px]', $html);
         $this->assertStringContainsString('Anda', $html);
-        $this->assertMatchesRegularExpression('/\d{2} Nov 2026, \d{2}:\d{2}/', $html);
+        $this->assertMatchesRegularExpression('/\d{1,2} \w{3} \d{4}, \d{2}:\d{2}/', $html);
     }
 
     public function test_staff_detail_without_a_valid_message_returns_404(): void

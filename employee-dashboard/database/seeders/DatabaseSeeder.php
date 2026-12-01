@@ -8,7 +8,6 @@ use App\Models\Pesan;
 use App\Models\Role;
 use App\Models\User2;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder

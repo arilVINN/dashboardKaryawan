@@ -65,7 +65,11 @@ class StrukturOrganisasiController extends Controller
             ? $this->formatKaryawanNode($pengawasKaryawan)
             : ($pengawasStruktur ? $this->formatStrukturNode($pengawasStruktur) : null);
 
-        $dirUtamaKaryawan = $allKaryawan->first(fn (Karyawan $k) => $k->isDirekturUtama() || $k->divisi?->isDirekturUtama());
+        // Prefer an explicit "Direktur Utama" jabatan; a division-level match is
+        // only a fallback, otherwise any employee placed in the DIRUT division
+        // (e.g. the HRD manager) could be shown as the executive.
+        $dirUtamaKaryawan = $allKaryawan->first(fn (Karyawan $k) => $k->isDirekturUtama())
+            ?? $allKaryawan->first(fn (Karyawan $k) => $k->divisi?->isDirekturUtama());
         $dirUtamaStruktur = $strukturNodes->first(fn ($n) => str_contains(strtolower((string) $n->jabatan), 'direktur utama'));
         $dirUtama = $dirUtamaKaryawan
             ? $this->formatKaryawanNode($dirUtamaKaryawan)

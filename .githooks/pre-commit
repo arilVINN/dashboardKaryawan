@@ -1,0 +1,30 @@
+#!/bin/sh
+# Formats staged PHP files with Pint before each commit.
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+
+set -e
+
+root=$(git rev-parse --show-toplevel)
+app="$root/employee-dashboard"
+
+[ -d "$app" ] || exit 0
+
+if [ ! -x "$app/vendor/bin/pint" ]; then
+    echo "pre-commit: vendor/bin/pint not found. Run 'composer install' in employee-dashboard." >&2
+    exit 1
+fi
+
+cd "$app"
+
+staged=$(git diff --cached --name-only --diff-filter=ACM --relative | grep -E '\.php$' || true)
+
+[ -z "$staged" ] && exit 0
+
+printf '%s\n' "$staged" | while IFS= read -r file; do
+    vendor/bin/pint "$file" >/dev/null
+    git add "$file"
+done
+
+echo "pre-commit: Pint formatted staged PHP files."

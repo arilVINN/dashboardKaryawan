@@ -6,8 +6,8 @@ use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\Role;
 use App\Models\User2;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 

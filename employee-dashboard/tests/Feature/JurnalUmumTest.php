@@ -363,6 +363,7 @@ class JurnalUmumTest extends TestCase
 
         Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
+            ->set('periode', '2026-11')
             ->assertSeeHtml('Menampilkan 1-10 dari 12 transaksi')
             ->assertSeeHtml(number_format(1200000, 0, ',', '.'))
             ->assertSee('Seimbang');
@@ -493,6 +494,7 @@ class JurnalUmumTest extends TestCase
 
         $component = Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
+            ->set('periode', '2026-11')
             ->assertSee('1101')
             ->assertSee('4101')
             ->assertSee('Manual tanpa ref');
@@ -523,6 +525,7 @@ class JurnalUmumTest extends TestCase
 
         Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
+            ->set('periode', '2026-11')
             ->assertSee('Uang masuk dari klien')
             ->assertSee('Pendapatan jasa klien');
     }
