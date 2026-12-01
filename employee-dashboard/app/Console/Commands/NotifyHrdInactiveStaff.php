@@ -6,6 +6,8 @@ use App\Models\Pesan;
 use App\Models\User2;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class NotifyHrdInactiveStaff extends Command
@@ -36,7 +38,7 @@ class NotifyHrdInactiveStaff extends Command
         $inactiveUsers = User2::query()
             ->with(['karyawan.divisi', 'role'])
             ->whereHas('role', function ($q) use ($roles) {
-                $q->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(nama_role)'), $roles);
+                $q->whereIn(DB::raw('LOWER(nama_role)'), $roles);
             })
             ->whereHas('karyawan', function ($q) {
                 $q->whereNull('tanggal_keluar')
@@ -58,7 +60,7 @@ class NotifyHrdInactiveStaff extends Command
             ->get();
 
         if ($inactiveUsers->isEmpty()) {
-            $this->info("Tidak ada karyawan dengan role (" . implode(', ', $roles) . ") yang tidak login >= {$days} hari.");
+            $this->info('Tidak ada karyawan dengan role ('.implode(', ', $roles).") yang tidak login >= {$days} hari.");
 
             return self::SUCCESS;
         }
@@ -97,7 +99,7 @@ class NotifyHrdInactiveStaff extends Command
             }
 
             Pesan::create([
-                'id_pesan' => 'PSN' . strtoupper(Str::random(10)),
+                'id_pesan' => 'PSN'.strtoupper(Str::random(10)),
                 'judul_pesan' => $judul,
                 'deskripsi' => $deskripsi,
                 'tipe' => 'pesan',
@@ -120,7 +122,7 @@ class NotifyHrdInactiveStaff extends Command
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, User2>  $inactiveUsers
+     * @param  Collection<int, User2>  $inactiveUsers
      */
     private function buildDescription($inactiveUsers, int $days): string
     {

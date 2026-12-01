@@ -217,7 +217,8 @@ class KaryawanTerbaruSeeder extends Seeder
             $roleInput = strtolower(trim((string) ($row['role'] ?? 'staff')));
 
             if ($nama === '') {
-                $this->command?->warn('Baris #' . ($index + 1) . ' dilewati: nama kosong.');
+                $this->command?->warn('Baris #'.($index + 1).' dilewati: nama kosong.');
+
                 continue;
             }
 
@@ -225,6 +226,7 @@ class KaryawanTerbaruSeeder extends Seeder
             $role = Role::whereRaw('LOWER(nama_role) = ?', [$roleName])->first();
             if (! $role) {
                 $this->command?->warn("  [{$nama}] dilewati: role '{$roleName}' tidak ditemukan.");
+
                 continue;
             }
 
@@ -232,22 +234,23 @@ class KaryawanTerbaruSeeder extends Seeder
             $divisi = Divisi::where('kode_divisi', $divisiKode)->first();
             if (! $divisi) {
                 $this->command?->warn("  [{$nama}] dilewati: divisi '{$divisiKode}' tidak ditemukan.");
+
                 continue;
             }
 
             $username = $this->resolveUsername($row['username'] ?? null, $nama, $usedUsernames);
             $usedUsernames[] = $username;
 
-            $plainPassword = $row['password'] ?? ('pass' . str_pad((string) $passSeq, 3, '0', STR_PAD_LEFT));
+            $plainPassword = $row['password'] ?? ('pass'.str_pad((string) $passSeq, 3, '0', STR_PAD_LEFT));
             $passSeq++;
 
             $jabatan = trim((string) ($row['jabatan'] ?? $this->defaultJabatanForRole($roleName)));
             $jobLevel = $row['job_level'] ?? $this->resolveJobLevel($roleName, $jabatan);
 
             $existingUser = User2::where('username', $username)->first();
-            $idUser = $existingUser?->id_user ?? 'US' . str_pad((string) $nextUser++, 3, '0', STR_PAD_LEFT);
+            $idUser = $existingUser?->id_user ?? 'US'.str_pad((string) $nextUser++, 3, '0', STR_PAD_LEFT);
             $idKaryawan = $existingUser?->karyawan_id_karyawan
-                ?? 'KR' . str_pad((string) $nextKaryawan++, 3, '0', STR_PAD_LEFT);
+                ?? 'KR'.str_pad((string) $nextKaryawan++, 3, '0', STR_PAD_LEFT);
 
             Karyawan::updateOrCreate(
                 ['id_karyawan' => $idKaryawan],
@@ -256,7 +259,7 @@ class KaryawanTerbaruSeeder extends Seeder
                     'jenis_kelamin' => $row['jenis_kelamin'] ?? 'Laki-laki',
                     'tanggal_masuk' => $row['tanggal_masuk'] ?? now()->subMonths(6)->toDateString(),
                     'status_aktif' => 'Aktif',
-                    'email' => $row['email'] ?? ($username . '@silindo.co.id'),
+                    'email' => $row['email'] ?? ($username.'@silindo.co.id'),
                     'no_telepon' => $row['no_telepon'] ?? null,
                     'jabatan' => $jabatan,
                     'job_level' => $jobLevel,
@@ -293,7 +296,7 @@ class KaryawanTerbaruSeeder extends Seeder
         // Pass 2: Hubungkan atasan_id otomatis
         $this->linkSuperiors($resolved);
 
-        $this->command?->info('KaryawanTerbaruSeeder selesai (' . count($resolved) . ' akun):');
+        $this->command?->info('KaryawanTerbaruSeeder selesai ('.count($resolved).' akun):');
         foreach ($resolved as $item) {
             $this->command?->line(sprintf(
                 '  [%s] %s | %s | pass: %s | role: %s | divisi: %s | %s (%s)',
@@ -330,7 +333,7 @@ class KaryawanTerbaruSeeder extends Seeder
         if (! Divisi::where('kode_divisi', 'PA')->exists()) {
             $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
             Divisi::create([
-                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'id_divisi' => 'DV'.str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
                 'parent_id' => $dirut?->id_divisi,
                 'kode_divisi' => 'PA',
                 'nama_divisi' => 'Personal Assistant',
@@ -348,7 +351,7 @@ class KaryawanTerbaruSeeder extends Seeder
         if (! $ops) {
             $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
             $ops = Divisi::create([
-                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'id_divisi' => 'DV'.str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
                 'parent_id' => $dirut?->id_divisi,
                 'kode_divisi' => 'OPS',
                 'nama_divisi' => 'Operasional',
@@ -368,7 +371,7 @@ class KaryawanTerbaruSeeder extends Seeder
 
         $dirop = Divisi::firstOrNew(['kode_divisi' => 'DIROP']);
         if (! $dirop->exists) {
-            $dirop->id_divisi = 'DV' . str_pad((string) $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV'), 3, '0', STR_PAD_LEFT);
+            $dirop->id_divisi = 'DV'.str_pad((string) $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV'), 3, '0', STR_PAD_LEFT);
         }
         $dirop->fill([
             'parent_id' => $dirut?->id_divisi,
@@ -384,7 +387,7 @@ class KaryawanTerbaruSeeder extends Seeder
         if (! Divisi::whereIn('kode_divisi', ['LG12', 'LEGAL'])->exists()) {
             $nextDv = $this->nextSequence(Divisi::query()->pluck('id_divisi'), 'DV');
             Divisi::create([
-                'id_divisi' => 'DV' . str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
+                'id_divisi' => 'DV'.str_pad((string) $nextDv, 3, '0', STR_PAD_LEFT),
                 'parent_id' => $ops->id_divisi,
                 'kode_divisi' => 'LG12',
                 'nama_divisi' => 'Legal',
@@ -501,7 +504,7 @@ class KaryawanTerbaruSeeder extends Seeder
         $candidate = $base;
         $suffix = 2;
         while (in_array($candidate, $usedUsernames, true)) {
-            $candidate = $base . $suffix++;
+            $candidate = $base.$suffix++;
         }
 
         return $candidate;
@@ -511,7 +514,7 @@ class KaryawanTerbaruSeeder extends Seeder
     {
         $max = 0;
         foreach ($ids as $id) {
-            if (preg_match('/^' . preg_quote($prefix, '/') . '(\d+)$/', (string) $id, $matches)) {
+            if (preg_match('/^'.preg_quote($prefix, '/').'(\d+)$/', (string) $id, $matches)) {
                 $max = max($max, (int) $matches[1]);
             }
         }
