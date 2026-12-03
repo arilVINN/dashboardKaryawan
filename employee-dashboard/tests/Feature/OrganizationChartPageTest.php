@@ -56,6 +56,64 @@ class OrganizationChartPageTest extends TestCase
         $this->get('/hrd/strukturOrganisasi')->assertRedirect('/login');
     }
 
+    public function test_markom_child_division_remains_editable_in_the_organization_chart(): void
+    {
+        Role::create(['id_role' => 'ROLE-HRD', 'nama_role' => 'HRD']);
+
+        $management = Divisi::create([
+            'id_divisi' => 'DIV-MGT',
+            'kode_divisi' => 'MGT',
+            'nama_divisi' => 'Manajemen',
+            'tipe' => Divisi::TIPE_MANAJEMEN,
+            'status_aktif' => 'Aktif',
+        ]);
+        $markom = Divisi::create([
+            'id_divisi' => 'DIV-MARKOM',
+            'kode_divisi' => 'MARKOM',
+            'nama_divisi' => 'Markom',
+            'tipe' => Divisi::TIPE_DIVISI,
+            'parent_id' => $management->id_divisi,
+            'status_aktif' => 'Aktif',
+        ]);
+        Divisi::create([
+            'id_divisi' => 'DIV-MAGANG',
+            'kode_divisi' => 'MAGANG',
+            'nama_divisi' => 'Magang',
+            'tipe' => Divisi::TIPE_DIVISI,
+            'parent_id' => $markom->id_divisi,
+            'status_aktif' => 'Aktif',
+        ]);
+
+        Karyawan::create([
+            'id_karyawan' => 'EMP-HRD',
+            'nama' => 'HRD User',
+            'jenis_kelamin' => 'Perempuan',
+            'jabatan' => 'HRD Manager',
+            'divisi_id_divisi' => $management->id_divisi,
+        ]);
+        Karyawan::create([
+            'id_karyawan' => 'EMP-MARKOM',
+            'nama' => 'Markom Head',
+            'jenis_kelamin' => 'Laki-laki',
+            'jabatan' => 'Kadiv Markom',
+            'divisi_id_divisi' => $markom->id_divisi,
+        ]);
+        $hrd = User2::create([
+            'id_user' => 'USR-HRD',
+            'username' => 'hrd',
+            'password' => Hash::make('password'),
+            'role_id_role' => 'ROLE-HRD',
+            'karyawan_id_karyawan' => 'EMP-HRD',
+        ]);
+
+        $this->actingAs($hrd)
+            ->get('/hrd/strukturOrganisasi')
+            ->assertOk()
+            ->assertSee('data-dept="Magang"', false)
+            ->assertSee("openLayoutModalFor('DIV-MAGANG'", false)
+            ->assertDontSee('Belum ada magang');
+    }
+
     public function test_executive_division_is_used_for_profile_without_rendering_a_duplicate_card(): void
     {
         Role::create(['id_role' => 'ROLE-HRD', 'nama_role' => 'HRD']);

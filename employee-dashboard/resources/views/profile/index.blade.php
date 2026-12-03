@@ -579,7 +579,11 @@
                     const data = await res.json().catch(() => ({}));
 
                     if (!res.ok) {
-                        const pesan = data.message || 'Gagal memperbarui profil.';
+                        const fieldErrors = data.errors || data.data;
+                        const detail = fieldErrors && typeof fieldErrors === 'object'
+                            ? Object.values(fieldErrors).flat().join('\n')
+                            : '';
+                        const pesan = detail || data.message || 'Gagal memperbarui profil.';
                         if (window.appToast) window.appToast(pesan, 'error');
                         else alert(pesan);
                         submitEditProfile.disabled = false;
