@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\StoreKaryawanFoto;
 use App\Models\Divisi;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
@@ -526,10 +527,7 @@ class StrukturOrganisasiController extends Controller
         }
 
         if ($request->hasFile('foto')) {
-            if ($karyawan->foto) {
-                Storage::disk('public')->delete($karyawan->foto);
-            }
-            $karyawan->foto = $request->file('foto')->store('karyawan', 'public');
+            StoreKaryawanFoto::handle($karyawan, $request->file('foto'));
         }
 
         $statusKerja = $validated['status_karyawan'] ?? $karyawan->status_karyawan ?? 'tetap';

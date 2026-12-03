@@ -369,40 +369,6 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])->prefix('kadiv')->gro
         ->name('carousel.destroy');
 });
 
-// 1. Route untuk proses form login
-Route::post('/login-proses', function (Request $request) {
-    $userDummy = [
-        'nama' => 'Samuel Sigalingging',
-        'inisial' => 'S',
-        'email' => 'staff@silindo.co.id',
-        'telepon' => '081234567890',
-        'tingkatan' => 'Staff',
-        'divisi' => 'Content Writer',
-        'tanggal_masuk' => '12 Januari 2025',
-        'alamat' => 'Salatiga, Jawa Tengah',
-        'tanggal_dibuat' => '10 Januari 2025',
-    ];
-
-    session(['user_session' => $userDummy]);
-
-    return redirect('/');
-})->middleware('throttle:submit-form')->name('login.proses'); // + throttle
-
-// 2. Route untuk menyimpan profil
-Route::post('/profile', function (Request $request) {
-    $validated = $request->validate([
-        'nama' => ['required', 'string', 'max:255'],
-        'email' => ['required', 'email', 'max:255'],
-        'telepon' => ['required', 'string', 'max:30'],
-        'alamat' => ['required', 'string', 'max:1000'],
-    ]);
-
-    $pegawai = session('user_session', []);
-    session(['user_session' => array_merge($pegawai, $validated)]);
-
-    return redirect()->route('profile')->with('success', 'Profil berhasil diperbarui.');
-})->middleware('throttle:submit-form')->name('profile.update'); // + throttle
-
 // route hrd
 Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(function () {
     Route::get('/dashboard', [HrdDashboardController::class, 'index'])->name('hrd.dashboard');

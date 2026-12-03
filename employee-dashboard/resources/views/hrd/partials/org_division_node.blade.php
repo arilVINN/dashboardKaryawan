@@ -2,6 +2,7 @@
     $hasChildren = isset($divBox->children) && $divBox->children->isNotEmpty();
     $showAdmin = !empty($divBox->show_administrator) && !empty($administratorNode);
     $isTwoChildMerge = $showAdmin && $hasChildren && $divBox->children->count() === 2;
+    $renderChildrenInline = !empty($divBox->is_markom) && $hasChildren && $divBox->members->isNotEmpty();
     $colWidth = !empty($divBox->is_markom) && $divBox->members->isNotEmpty()
         ? '356px'
         : ($hasChildren ? 'auto' : ($customWidth ?? '184px'));
@@ -29,56 +30,59 @@
         @php
             $markomKadivs = $divBox->members->filter(fn ($m) => !empty($m->is_kadiv))->values();
             $markomNonKadivs = $divBox->members->reject(fn ($m) => !empty($m->is_kadiv))->values();
-            $markomMagangs = $markomNonKadivs->filter(fn ($m) => in_array($m->status_kerja ?? '', ['magang', 'probation'], true))->values();
-            $markomStaffs = $markomNonKadivs->reject(fn ($m) => in_array($m->status_kerja ?? '', ['magang', 'probation'], true))->values();
+            $markomStaffs = $markomNonKadivs;
+            $markomKadivIds = $markomKadivs->pluck('id')->filter()->map(fn ($id) => (string) $id);
+            $markomDirectStaffs = $markomStaffs->filter(
+                fn ($m) => $markomKadivIds->contains((string) ($m->atasan_id ?? ''))
+            )->values();
+            $markomOtherStaffs = $markomStaffs->reject(
+                fn ($m) => $markomKadivIds->contains((string) ($m->atasan_id ?? ''))
+            )->values();
         @endphp
 
         @if ($markomKadivs->isNotEmpty())
             <div class="v-line" style="height: 12px;"></div>
-            <div class="flex flex-col items-center w-[210px]">
-                @foreach ($markomKadivs as $idx => $member)
-                    @if ($idx > 0)
+            @foreach ($markomKadivs as $kadivIndex => $kadiv)
+                @if ($kadivIndex > 0)
+                    <div class="v-line" style="height: 10px;"></div>
+                @endif
+                <div class="flex flex-col items-center w-[210px]">
+                    @include('hrd.partials.org_card_item', ['member' => $kadiv, 'canManage' => $canManage])
+
+                    @foreach ($markomDirectStaffs->filter(fn ($m) => (string) ($m->atasan_id ?? '') === (string) $kadiv->id) as $staffIndex => $staff)
                         <div class="v-line" style="height: 10px;"></div>
-                    @endif
-                    @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                @endforeach
-            </div>
+                        @include('hrd.partials.org_card_item', ['member' => $staff, 'canManage' => $canManage])
+                    @endforeach
+                </div>
+            @endforeach
         @endif
 
-        <div class="v-line" style="height: 14px;"></div>
-        <div class="org-tree-row w-full">
-            {{-- Sub-kolom kiri: STAFF MARKOM --}}
-            <div class="org-tree-col" style="width: 170px; padding: 16px 4px 0 4px;">
-                <div class="org-sub-header">STAFF MARKOM</div>
-                <div class="v-line" style="height: 10px;"></div>
-                @forelse ($markomStaffs as $idx => $member)
-                    @if ($idx > 0)
-                        <div class="v-line" style="height: 8px;"></div>
-                    @endif
-                    @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                @empty
-                    <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                        <p class="text-[10px] text-slate-400">Belum ada staff</p>
+        @if ($markomOtherStaffs->isNotEmpty() || $renderChildrenInline)
+            <div class="v-line" style="height: 14px;"></div>
+            <div class="org-tree-row w-full">
+                @if ($markomOtherStaffs->isNotEmpty())
+                    <div class="org-tree-col" style="width: 170px; padding: 16px 4px 0 4px;">
+                        @foreach ($markomOtherStaffs as $idx => $member)
+                            @if ($idx > 0)
+                                <div class="v-line" style="height: 8px;"></div>
+                            @endif
+                            @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
+                        @endforeach
                     </div>
-                @endforelse
+                @endif
+                @if ($renderChildrenInline)
+                    @foreach ($divBox->children as $childBox)
+                        @include('hrd.partials.org_division_node', [
+                            'divBox' => $childBox,
+                            'canManage' => $canManage,
+                            'role' => $role,
+                            'administratorNode' => $administratorNode ?? null,
+                            'customWidth' => '178px',
+                        ])
+                    @endforeach
+                @endif
             </div>
-
-            {{-- Sub-kolom kanan: ANAK MAGANG --}}
-            <div class="org-tree-col" style="width: 170px; padding: 16px 4px 0 4px;">
-                <div class="org-sub-header">ANAK MAGANG</div>
-                <div class="v-line is-dashed" style="height: 10px;"></div>
-                @forelse ($markomMagangs as $idx => $member)
-                    @if ($idx > 0)
-                        <div class="v-line is-dashed" style="height: 8px;"></div>
-                    @endif
-                    @include('hrd.partials.org_card_item', ['member' => $member, 'canManage' => $canManage])
-                @empty
-                    <div class="w-full p-2 text-center border border-dashed border-slate-300 rounded-xl bg-white/70">
-                        <p class="text-[10px] text-slate-400">Belum ada magang</p>
-                    </div>
-                @endforelse
-            </div>
-        </div>
+        @endif
     @elseif ($divBox->members->isNotEmpty())
         <div class="v-line {{ $divBox->members->first()?->garis_putus ? 'is-dashed' : '' }}" style="height: 12px;"></div>
         <div class="flex flex-col items-center w-full" style="max-width: 240px;">
@@ -103,7 +107,7 @@
     @endif
 
     {{-- Sub-Divisi / Anakan (Rekursif) --}}
-    @if ($hasChildren)
+    @if ($hasChildren && ! $renderChildrenInline)
         <div class="v-line" style="height: 16px;"></div>
         <div class="org-tree-row w-full" @if ($isTwoChildMerge) style="align-items: stretch;" @endif>
             @foreach ($divBox->children as $childBox)
