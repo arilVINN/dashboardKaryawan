@@ -18,8 +18,11 @@ class HrdSoftlockTest extends TestCase
     use RefreshDatabase;
 
     private User2 $hrd;
+
     private User2 $superadmin;
+
     private Karyawan $karyawanHrd;
+
     private Jabatan $jabatanHrd;
 
     protected function setUp(): void

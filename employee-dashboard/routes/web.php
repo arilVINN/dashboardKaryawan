@@ -42,6 +42,7 @@ use App\Models\BookingRequest;
 use App\Models\Carousel;
 use App\Models\Divisi;
 use App\Services\BirthdayNotificationService;
+use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -143,13 +144,14 @@ Route::middleware(['auth', 'role:staff', 'throttle:umum'])->group(function () {
     })->name('dashboard');
 
     Route::get('/tugas', function () {
-        \App\Support\UnreadBadge::markTugasSeen(auth()->user());
+        UnreadBadge::markTugasSeen(auth()->user());
+
         return view('staff.tugas');
     })->name('tugas');
 
     Route::get('/pesan', function () {
         $user = auth()->user();
-        \App\Support\UnreadBadge::markPesanSeen($user);
+        UnreadBadge::markPesanSeen($user);
         $bookingStatus = BookingRequest::query()
             ->where('pemohon_id_user', $user->id_user)
             ->latest()
@@ -259,7 +261,8 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])->prefix('kadiv')->gro
 
     // Tugas
     Route::get('/tugas', function () {
-        \App\Support\UnreadBadge::markTugasSeen(auth()->user());
+        UnreadBadge::markTugasSeen(auth()->user());
+
         return view('kadiv.tugas');
     })->name('kadiv.tugas');
 
@@ -298,7 +301,7 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])->prefix('kadiv')->gro
     // Pesan
     Route::get('/pesan', function () {
         $user = auth()->user();
-        \App\Support\UnreadBadge::markPesanSeen($user);
+        UnreadBadge::markPesanSeen($user);
         $bookingStatus = BookingRequest::query()
             ->where('pemohon_id_user', $user->id_user)
             ->latest()

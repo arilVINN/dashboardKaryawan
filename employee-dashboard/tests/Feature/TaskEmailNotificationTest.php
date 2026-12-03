@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Livewire\Kadiv\TugasTable;
 use App\Mail\TugasMail;
-use App\Models\Karyawan;
 use App\Models\Tugas;
 use App\Models\User2;
 use Database\Seeders\DatabaseSeeder;
@@ -28,8 +27,8 @@ class TaskEmailNotificationTest extends TestCase
     {
         Mail::fake();
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
 
         $this->actingAs($kadiv, 'sanctum')
             ->postJson('/api/kadiv/tugas', [
@@ -51,8 +50,8 @@ class TaskEmailNotificationTest extends TestCase
         config(['mail.queue_notifications' => true]);
         Mail::fake();
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
 
         $this->actingAs($kadiv, 'sanctum')
             ->postJson('/api/kadiv/tugas', [
@@ -73,8 +72,8 @@ class TaskEmailNotificationTest extends TestCase
     {
         Mail::fake();
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
         $staffUser = User2::where('karyawan_id_karyawan', $staff->id_karyawan)->firstOrFail();
 
         $this->actingAs($kadiv, 'sanctum')
@@ -97,13 +96,14 @@ class TaskEmailNotificationTest extends TestCase
     {
         Mail::fake();
 
-        Karyawan::where('id_karyawan', 'KR001')->update(['email' => null]);
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
+        $staff->update(['email' => null]);
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
 
         $this->actingAs($kadiv, 'sanctum')
             ->postJson('/api/kadiv/tugas', [
-                'karyawan_id_karyawan' => 'KR001',
+                'karyawan_id_karyawan' => $staff->id_karyawan,
                 'judul_tugas' => 'Tanpa Email',
                 'deskripsi' => 'Karyawan ini tidak punya email.',
                 'deadline' => now()->addDay()->format('Y-m-d\TH:i'),
@@ -117,8 +117,8 @@ class TaskEmailNotificationTest extends TestCase
     {
         Mail::fake();
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
 
         Livewire::actingAs($kadiv)
             ->test(TugasTable::class)
@@ -145,7 +145,7 @@ class TaskEmailNotificationTest extends TestCase
         // Legacy rows use opaque "TGS-*" task IDs. The old generator sorted
         // IDs as strings, picked TGS-*, and produced TG001 again, which
         // collided with the existing primary key and returned a 500.
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
 
         Tugas::withoutEvents(fn () => Tugas::create([
             'id_tugas' => 'TGS-LEGACY',
@@ -166,11 +166,11 @@ class TaskEmailNotificationTest extends TestCase
 
         Mail::fake();
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
 
         $this->actingAs($kadiv, 'sanctum')
             ->postJson('/api/kadiv/tugas', [
-                'karyawan_id_karyawan' => 'KR001',
+                'karyawan_id_karyawan' => $staff->id_karyawan,
                 'judul_tugas' => 'Setelah ID Legacy',
                 'deskripsi' => 'Harus tetap bisa dibuat.',
                 'deadline' => now()->addDay()->format('Y-m-d\TH:i'),
@@ -183,7 +183,7 @@ class TaskEmailNotificationTest extends TestCase
 
     public function test_the_email_renders_the_task_details_and_task_link(): void
     {
-        $staff = Karyawan::where('id_karyawan', 'KR001')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail()->karyawan;
 
         $tugas = Tugas::withoutEvents(fn () => Tugas::create([
             'id_tugas' => 'TG900',

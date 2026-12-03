@@ -10,6 +10,7 @@ use App\Models\Pesan;
 use App\Models\SuratIzin;
 use App\Models\User2;
 use App\Support\FileStorage;
+use App\Support\UnreadBadge;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +23,7 @@ class HrdPesanController extends Controller
     {
         $user = $request->user();
 
-        \App\Support\UnreadBadge::markPesanSeen($user);
+        UnreadBadge::markPesanSeen($user);
 
         return view('hrd.pesan', [
             'totalPesan' => Pesan::count(),

@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -29,7 +30,8 @@ class TugasApiTest extends TestCase
         // migrate first), so depending on it makes this test order-dependent.
         $this->seed(DatabaseSeeder::class);
 
-        $staff = User2::where('username', 'yovita')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail();
+        $staff->update(['password' => Hash::make('pass123')]);
 
         Tugas::withoutEvents(fn () => Tugas::create([
             'id_tugas' => 'TG001',
@@ -48,8 +50,8 @@ class TugasApiTest extends TestCase
     public function staff_bisa_login_menggunakan_username()
     {
         $response = $this->postJson('/api/login', [
-            'username' => 'yovita',
-            'password' => 'pass001',
+            'username' => 'cindy',
+            'password' => 'pass123',
         ]);
 
         $response->assertStatus(200)
@@ -59,7 +61,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_bisa_melihat_daftar_tugas()
     {
-        $user = User2::where('username', 'yovita')->first();
+        $user = User2::where('username', 'cindy')->first();
 
         $response = $this->actingAs($user, 'sanctum')
             ->getJson('/api/staff/tugas');
@@ -71,7 +73,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_bisa_submit_tugas()
     {
-        $user = User2::where('username', 'yovita')->first();
+        $user = User2::where('username', 'cindy')->first();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)->first();
 
         Storage::fake('public');
@@ -109,8 +111,8 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_submit_creates_kadiv_notification()
     {
-        $user = User2::where('username', 'yovita')->firstOrFail();
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $user = User2::where('username', 'cindy')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)
             ->where('status', '!=', Tugas::STATUS_SUDAH_ACC)
             ->firstOrFail();
@@ -135,8 +137,8 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_revision_submit_creates_revision_notification()
     {
-        $user = User2::where('username', 'yovita')->firstOrFail();
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $user = User2::where('username', 'cindy')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)
             ->where('status', '!=', Tugas::STATUS_SUDAH_ACC)
             ->firstOrFail();
@@ -177,7 +179,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_submit_membuat_id_unik_walau_ada_id_legacy()
     {
-        $user = User2::where('username', 'yovita')->firstOrFail();
+        $user = User2::where('username', 'cindy')->firstOrFail();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)->firstOrFail();
 
         $base = [
@@ -217,7 +219,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function submit_id_generation_handles_four_digit_suffixes(): void
     {
-        $user = User2::where('username', 'yovita')->firstOrFail();
+        $user = User2::where('username', 'cindy')->firstOrFail();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)->firstOrFail();
 
         foreach (['SB999', 'SB1000'] as $id) {
@@ -252,7 +254,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function submit_selesai_setelah_deadline_memiliki_status_selesai_dan_terlambat_terpisah()
     {
-        $staff = User2::where('username', 'yovita')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail();
         $tugas = Tugas::where('karyawan_id_karyawan', $staff->karyawan_id_karyawan)->firstOrFail();
         $tugas->update(['deadline' => now()->subMinute()]);
 
@@ -283,7 +285,7 @@ class TugasApiTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id_tugas' => $tugas->id_tugas]);
 
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
         $this->actingAs($kadiv, 'sanctum')
             ->postJson("/api/kadiv/tugas/{$tugas->id_tugas}/review", ['status_review' => 'acc'])
             ->assertOk();
@@ -299,7 +301,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_tidak_bisa_submit_tugas_tanpa_file_atau_catatan()
     {
-        $user = User2::where('username', 'yovita')->first();
+        $user = User2::where('username', 'cindy')->first();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)->first();
 
         $this->actingAs($user, 'sanctum')
@@ -318,8 +320,8 @@ class TugasApiTest extends TestCase
     #[Test]
     public function kadiv_bisa_acc_tugas_dan_tidak_bisa_acc_dua_kali()
     {
-        $staff = User2::where('username', 'yovita')->first();
-        $kadiv = User2::where('username', 'vini')->first();
+        $staff = User2::where('username', 'cindy')->first();
+        $kadiv = User2::where('username', 'rohma')->first();
         $tugas = Tugas::where('karyawan_id_karyawan', $staff->karyawan_id_karyawan)->first();
 
         // Staff submit dulu agar ada yang direview
@@ -353,8 +355,8 @@ class TugasApiTest extends TestCase
     #[Test]
     public function kadiv_revisi_mengembalikan_tugas_ke_berjalan()
     {
-        $staff = User2::where('username', 'yovita')->first();
-        $kadiv = User2::where('username', 'vini')->first();
+        $staff = User2::where('username', 'cindy')->first();
+        $kadiv = User2::where('username', 'rohma')->first();
         $tugas = Tugas::where('karyawan_id_karyawan', $staff->karyawan_id_karyawan)->first();
         $deadline = now()->addDays(7)->setTime(16, 0)->format('Y-m-d\TH:i');
         $notificationsBefore = Notifikasi::where('user_id_user', $staff->id_user)->count();
@@ -424,8 +426,8 @@ class TugasApiTest extends TestCase
     #[Test]
     public function kadiv_bisa_membuat_tugas_dengan_deadline_tanggal_dan_jam()
     {
-        $staff = User2::where('username', 'yovita')->firstOrFail();
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
 
         $this->actingAs($kadiv, 'sanctum')
             ->postJson('/api/kadiv/tugas', [
@@ -443,8 +445,8 @@ class TugasApiTest extends TestCase
     {
         Storage::fake('public');
 
-        $staff = User2::where('username', 'yovita')->firstOrFail();
-        $kadiv = User2::where('username', 'vini')->firstOrFail();
+        $staff = User2::where('username', 'cindy')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
 
         $this->actingAs($kadiv, 'sanctum')
             ->post('/api/kadiv/tugas', [
@@ -461,7 +463,7 @@ class TugasApiTest extends TestCase
     #[Test]
     public function staff_bisa_submit_tugas_tanpa_mengirim_progress()
     {
-        $user = User2::where('username', 'yovita')->first();
+        $user = User2::where('username', 'cindy')->first();
         $tugas = Tugas::where('karyawan_id_karyawan', $user->karyawan_id_karyawan)->first();
         $progressAwal = $tugas->progress;
 
@@ -478,7 +480,7 @@ class TugasApiTest extends TestCase
     public function staff_hanya_bisa_melihat_tugas_sendiri()
     {
         // 1. Ambil Staff A (Budi) yang sudah punya tugas "Bikin API" dari Seeder
-        $staffA = User2::where('username', 'yovita')->first();
+        $staffA = User2::where('username', 'cindy')->first();
         $tugasA = Tugas::where('karyawan_id_karyawan', $staffA->karyawan_id_karyawan)->first();
 
         // 2. Kita buat Staff B yang SATU DIVISI dengan Budi
