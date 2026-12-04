@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * Single place that knows where sensitive uploaded files live.
@@ -150,5 +152,43 @@ final class FileStorage
         return self::isSensitive($path)
             ? url('/files/'.$path)
             : url('/storage/'.$path);
+    }
+
+    /**
+     * Store an uploaded file with a short random prefix + sanitized original filename
+     * so collisions are avoided while preserving the original name for downloads.
+     */
+    public static function storeWithOriginalName(UploadedFile $file, string $directory, string $disk = self::DISK): string|false
+    {
+        $rawName = basename((string) $file->getClientOriginalName());
+        $safeName = preg_replace('/[^A-Za-z0-9._ -]/', '_', $rawName);
+        $safeName = trim((string) $safeName);
+
+        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
+            $ext = $file->getClientOriginalExtension();
+            $safeName = 'file'.($ext !== '' ? '.'.$ext : '');
+        }
+
+        $storedName = Str::random(8).'__'.$safeName;
+
+        return $file->storeAs(trim($directory, '/'), $storedName, $disk);
+    }
+
+    /**
+     * Extract the original filename from a stored path (stripping the random
+     * prefix added by storeWithOriginalName), falling back to basename($path).
+     */
+    public static function originalFilename(?string $path): string
+    {
+        $base = basename((string) $path);
+
+        if (str_contains($base, '__')) {
+            $after = Str::after($base, '__');
+            if ($after !== '') {
+                return $after;
+            }
+        }
+
+        return $base !== '' ? $base : 'file';
     }
 }

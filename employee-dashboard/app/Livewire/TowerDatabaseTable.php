@@ -331,7 +331,7 @@ class TowerDatabaseTable extends Component
                         if ($item->file_path) {
                             FileStorage::delete($item->file_path);
                         }
-                        $storedPath = $this->formFile->store('tower_files', 'private');
+                        $storedPath = FileStorage::storeWithOriginalName($this->formFile, 'tower_files');
                         $item->file_path = $storedPath;
                         $item->file_name = $this->formFile->getClientOriginalName();
                         $item->file_ext = strtolower($this->formFile->getClientOriginalExtension());
@@ -363,7 +363,7 @@ class TowerDatabaseTable extends Component
                 ];
 
                 if ($this->formJenis === 'file' && $this->formFile) {
-                    $storedPath = $this->formFile->store('tower_files', 'private');
+                    $storedPath = FileStorage::storeWithOriginalName($this->formFile, 'tower_files');
                     $data['file_path'] = $storedPath;
                     $data['file_name'] = $this->formFile->getClientOriginalName();
                     $data['file_ext'] = strtolower($this->formFile->getClientOriginalExtension());

@@ -98,8 +98,10 @@ class LabaRugiController extends Controller
         }
 
         // Upload file bukti laporan
-        $data['bukti_laporan'] = $request->file('bukti_laporan')
-            ->store('keuangan/laporan', 'private');
+        $data['bukti_laporan'] = \App\Support\FileStorage::storeWithOriginalName(
+            $request->file('bukti_laporan'),
+            'keuangan/laporan'
+        );
 
         // Hitung pengelompokan aktivitas bisnis: Operasional & Non-Operasional
         $pendOp = (float) ($data['pendapatan_operasional'] ?? 0);

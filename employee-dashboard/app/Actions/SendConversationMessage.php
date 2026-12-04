@@ -20,7 +20,7 @@ class SendConversationMessage
 {
     public function reply(User2 $sender, Pesan $root, User2 $recipient, string $body, ?UploadedFile $file = null): Pesan
     {
-        $storedPath = $file?->store('pesan-lampiran', FileStorage::DISK) ?: null;
+        $storedPath = $file ? FileStorage::storeWithOriginalName($file, 'pesan-lampiran') : null;
 
         try {
             $reply = Pesan::create([
@@ -53,7 +53,7 @@ class SendConversationMessage
     {
         $body = trim($body);
         $subject = trim((string) $subject);
-        $storedPath = $file?->store('pesan-lampiran', FileStorage::DISK) ?: null;
+        $storedPath = $file ? FileStorage::storeWithOriginalName($file, 'pesan-lampiran') : null;
 
         $judul = $subject !== ''
             ? strip_tags($subject)

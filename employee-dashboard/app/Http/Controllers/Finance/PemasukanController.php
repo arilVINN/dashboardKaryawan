@@ -67,8 +67,10 @@ class PemasukanController extends Controller
         ]);
 
         if ($request->hasFile('bukti_dokumen')) {
-            $data['bukti_dokumen'] = $request->file('bukti_dokumen')
-                ->store('keuangan/pemasukan', 'private');
+            $data['bukti_dokumen'] = \App\Support\FileStorage::storeWithOriginalName(
+                $request->file('bukti_dokumen'),
+                'keuangan/pemasukan'
+            );
         }
 
         $count = KPemasukan::count();

@@ -50,7 +50,9 @@ class SecureFileController extends Controller
 
         abort_if($disk === null, 404);
 
-        return Storage::disk($disk)->download($path, basename($path), [
+        $downloadName = $this->downloadFilename($prefix, $record, $path);
+
+        return Storage::disk($disk)->download($path, $downloadName, [
             'Content-Type' => $this->mime($path),
             // Sensitive documents must not be cached by shared proxies or the
             // browser history of a shared workstation.
@@ -285,5 +287,24 @@ class SecureFileController extends Controller
             'zip' => 'application/zip',
             default => 'application/octet-stream',
         };
+    }
+
+    private function downloadFilename(string $prefix, Model $record, string $path): string
+    {
+        $explicit = match (true) {
+            $record instanceof Tugas => $record->file_pendukung_name,
+            $record instanceof SubmitTugas && $prefix === 'revisi' => $record->file_revisi_name,
+            $record instanceof SubmitTugas => $record->file_hasil_name,
+            $record instanceof DailyJournal => $record->file_nama_asli,
+            $record instanceof TowerDatabase => $record->file_name,
+            default => null,
+        };
+
+        $explicit = is_string($explicit) ? trim(basename($explicit)) : '';
+        if ($explicit !== '' && $explicit !== '-') {
+            return $explicit;
+        }
+
+        return FileStorage::originalFilename($path);
     }
 }

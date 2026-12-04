@@ -186,7 +186,7 @@ class TugasTable extends Component
         }
 
         try {
-            $filePath = $this->attachment ? $this->attachment->store('tugas_pendukung', 'private') : null;
+            $filePath = $this->attachment ? \App\Support\FileStorage::storeWithOriginalName($this->attachment, 'tugas_pendukung') : null;
             $deadline = Carbon::parse($this->tenggat)->format('Y-m-d H:i:s');
 
             foreach ($recipients as $karyawanId) {

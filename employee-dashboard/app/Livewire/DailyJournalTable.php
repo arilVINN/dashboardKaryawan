@@ -280,7 +280,7 @@ class DailyJournalTable extends Component
         $fileName = $this->existingFileNamaAsli;
 
         if ($this->fileBukti) {
-            $filePath = $this->fileBukti->store('daily-journals', 'private');
+            $filePath = FileStorage::storeWithOriginalName($this->fileBukti, 'daily-journals');
             $fileName = $this->fileBukti->getClientOriginalName();
         }
 
