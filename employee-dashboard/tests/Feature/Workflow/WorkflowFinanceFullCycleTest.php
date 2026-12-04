@@ -1,0 +1,220 @@
+<?php
+
+namespace Tests\Feature\Workflow;
+
+use App\Models\JurnalEntry;
+use App\Models\JurnalLine;
+use App\Models\KLabaRugi;
+use App\Models\KPengeluaran;
+use App\Models\KPermintDana;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Simulates the finance chain:
+ * division kadiv requests funds -> Finance approves -> cash is disbursed and
+ * journaled -> division submits a P/L report -> Finance verifies it.
+ */
+class WorkflowFinanceFullCycleTest extends TestCase
+{
+    use RefreshDatabase;
+    use WorkflowSetup;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('private');
+        Storage::fake('public');
+
+        $this->setUpWorkflowActors();
+    }
+
+    public function test_funds_are_requested_approved_disbursed_and_journaled(): void
+    {
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.pengajuanDana.store'), [
+                'judul_pengajuan' => 'Pengadaan Laptop Tim IT',
+                'keperluan' => 'Pembelian dua unit laptop untuk tim developer.',
+                'nominal_diajukan' => 15000000,
+            ])
+            ->assertRedirect(route('kadiv.pengajuanDana.riwayat'))
+            ->assertSessionHas('success');
+
+        $permintaan = KPermintDana::firstOrFail();
+
+        $this->assertSame(KPermintDana::STATUS_MENUNGGU, $permintaan->status);
+        $this->assertSame('DIV-IT', $permintaan->divisi_id_divisi);
+        $this->assertSame($this->kadiv->id_user, $permintaan->user_id_user);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->financeKadiv->id_user,
+            'judul_notifikasi' => 'Pengajuan Dana Baru',
+        ]);
+
+        // Finance sees the request in its inbox.
+        $this->actingAs($this->financeKadiv)
+            ->get(route('kadiv.keuangan.permintaan'))
+            ->assertOk()
+            ->assertSee('Pengadaan Laptop Tim IT');
+
+        // A non-Finance kadiv cannot open the Finance approval screen.
+        $this->actingAs($this->kadiv)
+            ->get(route('kadiv.keuangan.permintaan'))
+            ->assertRedirect(route('kadiv.dashboard'));
+
+        // Finance approves the request.
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.permintaan.approve', $permintaan->id_kpd), [
+                'catatan_finance' => 'Sesuai pagu anggaran IT.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $permintaan->refresh();
+        $this->assertSame(KPermintDana::STATUS_DISETUJUI, $permintaan->status);
+        $this->assertSame($this->financeKadiv->id_user, $permintaan->disetujui_oleh_id_user);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->kadiv->id_user,
+            'judul_notifikasi' => 'Permintaan Dana Disetujui',
+        ]);
+
+        // Finance disburses the approved funds.
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.cairkan', $permintaan->id_kpd), [
+                'tanggal_cair' => now()->toDateString(),
+                'metode_pembayaran' => 'Transfer Bank',
+                'keterangan' => 'Transfer ke rekening vendor.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $permintaan->refresh();
+        $this->assertSame(KPermintDana::STATUS_DICAIRKAN, $permintaan->status);
+
+        $pengeluaran = KPengeluaran::where('kpd_id_kpd', $permintaan->id_kpd)->firstOrFail();
+        $this->assertSame(15000000.0, (float) $pengeluaran->nominal);
+        $this->assertSame('DIV-IT', $pengeluaran->divisi_id_divisi);
+
+        // Disbursement is journaled (debit beban = credit kas).
+        $entry = JurnalEntry::where('source_type', KPengeluaran::class)
+            ->where('source_id', $pengeluaran->id_kpengeluaran)
+            ->firstOrFail();
+
+        $this->assertSame(2, $entry->lines()->count());
+        $this->assertSame(15000000, (int) JurnalLine::where('jurnal_entry_id', $entry->id)->sum('debit'));
+        $this->assertSame(15000000, (int) JurnalLine::where('jurnal_entry_id', $entry->id)->sum('credit'));
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->kadiv->id_user,
+            'judul_notifikasi' => 'Dana Dicairkan',
+        ]);
+    }
+
+    public function test_finance_can_reject_a_request_with_a_reason(): void
+    {
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.pengajuanDana.store'), [
+                'judul_pengajuan' => 'Perjalanan Dinas Luar Kota',
+                'keperluan' => 'Kunjungan klien.',
+                'nominal_diajukan' => 4000000,
+            ])
+            ->assertRedirect();
+
+        $permintaan = KPermintDana::firstOrFail();
+
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.permintaan.reject', $permintaan->id_kpd), [
+                'catatan_finance' => 'Anggaran perjalanan dinas periode ini sudah habis.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $permintaan->refresh();
+        $this->assertSame(KPermintDana::STATUS_DITOLAK, $permintaan->status);
+        $this->assertSame('Anggaran perjalanan dinas periode ini sudah habis.', $permintaan->catatan_finance);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->kadiv->id_user,
+            'judul_notifikasi' => 'Permintaan Dana Ditolak',
+        ]);
+
+        // Rejected requests can no longer be disbursed.
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.cairkan', $permintaan->id_kpd), [
+                'tanggal_cair' => now()->toDateString(),
+                'metode_pembayaran' => 'Transfer Bank',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, KPengeluaran::count());
+    }
+
+    public function test_division_pl_report_is_submitted_and_verified_by_finance(): void
+    {
+        $periode = now()->format('Y-m');
+
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.laporanLabaRugi.store'), [
+                'periode' => $periode,
+                'minggu_ke' => 1,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 5000000,
+                'pendapatan_non_operasional' => 500000,
+                'beban_operasional' => 2000000,
+                'beban_non_operasional' => 250000,
+                'bukti_laporan' => UploadedFile::fake()->create('laporan-mingguan.pdf', 120, 'application/pdf'),
+                'catatan' => 'Laporan minggu pertama.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan = KLabaRugi::firstOrFail();
+
+        $this->assertSame(KLabaRugi::STATUS_MENUNGGU, $laporan->status_verifikasi);
+        $this->assertSame(5500000.0, (float) $laporan->total_pendapatan);
+        $this->assertSame(2250000.0, (float) $laporan->total_pengeluaran);
+        $this->assertSame(3250000.0, (float) $laporan->laba_bersih);
+        Storage::disk('private')->assertExists($laporan->bukti_laporan);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->financeKadiv->id_user,
+            'judul_notifikasi' => 'Laporan L/R Baru',
+        ]);
+
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.laporan.verifikasi', $laporan->id_klr), [
+                'status_verifikasi' => 'disetujui',
+                'catatan_verifikasi' => 'Laporan sudah sesuai.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan->refresh();
+        $this->assertSame(KLabaRugi::STATUS_DISETUJUI, $laporan->status_verifikasi);
+        $this->assertSame($this->financeKadiv->id_user, $laporan->diverifikasi_oleh_id_user);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->kadiv->id_user,
+            'judul_notifikasi' => 'Laporan L/R Disetujui',
+        ]);
+
+        // A verified report cannot be verified twice.
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.laporan.verifikasi', $laporan->id_klr), [
+                'status_verifikasi' => 'perlu_revisi',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame(
+            KLabaRugi::STATUS_DISETUJUI,
+            $laporan->fresh()->status_verifikasi
+        );
+    }
+}
