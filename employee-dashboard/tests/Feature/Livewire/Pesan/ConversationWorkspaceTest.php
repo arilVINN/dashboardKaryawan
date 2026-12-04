@@ -12,8 +12,10 @@ use App\Models\Tugas;
 use App\Models\User2;
 use App\Queries\ConversationQuery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -244,6 +246,109 @@ class ConversationWorkspaceTest extends TestCase
             'deskripsi' => 'Halo pertama',
             'judul_pesan' => 'Halo pertama',
         ]);
+    }
+
+    public function test_reply_can_be_sent_with_only_an_attachment(): void
+    {
+        Storage::fake('private');
+
+        $root = $this->message('P-1', $this->kadiv, $this->staff, 'Halo');
+        $key = ConversationQuery::pairKey($this->staff->id_user, $this->kadiv->id_user);
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->call('selectConversation', $key)
+            ->set('replyAttachment', UploadedFile::fake()->create('laporan.pdf', 120, 'application/pdf'))
+            ->call('sendReply')
+            ->assertHasNoErrors()
+            ->assertSet('replyAttachment', null);
+
+        $reply = Pesan::query()->whereNotNull('file_lampiran')->firstOrFail();
+
+        $this->assertSame('', $reply->deskripsi);
+        $this->assertSame($root->id_pesan, $reply->balasan_dari_id_pesan);
+        Storage::disk('private')->assertExists($reply->file_lampiran);
+    }
+
+    public function test_new_message_can_be_sent_with_only_an_attachment(): void
+    {
+        Storage::fake('private');
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->dispatch('open-compose-message')
+            ->set('composeDivisiId', 'DIV-IT')
+            ->set('composeRecipientId', $this->kadiv->id_user)
+            ->set('composeAttachment', UploadedFile::fake()->create('laporan.pdf', 120, 'application/pdf'))
+            ->call('sendCompose')
+            ->assertHasNoErrors()
+            ->assertSet('showCompose', false);
+
+        $message = Pesan::query()->whereNotNull('file_lampiran')->firstOrFail();
+
+        $this->assertSame('', $message->deskripsi);
+        $this->assertSame('Pesan baru', $message->judul_pesan);
+        Storage::disk('private')->assertExists($message->file_lampiran);
+    }
+
+    public function test_reply_rejects_an_unsupported_attachment_type(): void
+    {
+        Storage::fake('private');
+
+        $this->message('P-1', $this->kadiv, $this->staff, 'Halo');
+        $key = ConversationQuery::pairKey($this->staff->id_user, $this->kadiv->id_user);
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->call('selectConversation', $key)
+            ->set('replyAttachment', UploadedFile::fake()->create('catatan.txt', 10, 'text/plain'))
+            ->call('sendReply')
+            ->assertHasErrors('replyAttachment');
+
+        $this->assertSame(1, Pesan::count());
+    }
+
+    public function test_reply_rejects_an_oversized_attachment(): void
+    {
+        Storage::fake('private');
+
+        $this->message('P-1', $this->kadiv, $this->staff, 'Halo');
+        $key = ConversationQuery::pairKey($this->staff->id_user, $this->kadiv->id_user);
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->call('selectConversation', $key)
+            ->set('replyAttachment', UploadedFile::fake()->create('besar.pdf', 11000, 'application/pdf'))
+            ->call('sendReply')
+            ->assertHasErrors('replyAttachment');
+
+        $this->assertSame(1, Pesan::count());
+    }
+
+    public function test_message_without_text_or_attachment_is_rejected(): void
+    {
+        $this->message('P-1', $this->kadiv, $this->staff, 'Halo');
+        $key = ConversationQuery::pairKey($this->staff->id_user, $this->kadiv->id_user);
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->call('selectConversation', $key)
+            ->call('sendReply')
+            ->assertHasErrors('body');
+
+        $this->assertSame(1, Pesan::count());
+    }
+
+    public function test_attachments_can_be_removed_before_sending(): void
+    {
+        Storage::fake('private');
+
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->dispatch('open-compose-message')
+            ->set('composeAttachment', UploadedFile::fake()->create('laporan.pdf', 120, 'application/pdf'))
+            ->call('removeComposeAttachment')
+            ->assertSet('composeAttachment', null);
     }
 
     public function test_hrd_can_monitor_conversations_between_other_users(): void

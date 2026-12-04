@@ -167,18 +167,53 @@
                 <div class="shrink-0 border-t border-[#E2E8EC] bg-white px-3 py-3">
                     @if ($active['can_reply'])
                         <form wire:submit.prevent="sendReply" class="flex items-end gap-2">
-                            <label for="conversationReplyInput" class="sr-only">Tulis pesan</label>
-                            <textarea id="conversationReplyInput" rows="1" maxlength="10000"
-                                wire:model.live="body"
-                                wire:keydown.ctrl.enter.prevent="sendReply"
-                                x-data
-                                x-init="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
-                                x-on:input="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
-                                placeholder="Tulis pesan..."
-                                class="block max-h-[132px] min-h-[40px] w-full resize-none overflow-y-auto rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
+                            <label for="replyAttachmentInput" title="Lampirkan file"
+                                wire:loading.class="opacity-50" wire:target="replyAttachment"
+                                class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#D5DEE3] text-[#475569] transition hover:bg-[#F1F5F9] focus-within:ring-2 focus-within:ring-[#146C94]">
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
+                                </svg>
+                                <input id="replyAttachmentInput" type="file" class="sr-only"
+                                    wire:model="replyAttachment"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+                            </label>
+
+                            <div class="min-w-0 flex-1">
+                                <label for="conversationReplyInput" class="sr-only">Tulis pesan</label>
+                                <textarea id="conversationReplyInput" rows="1" maxlength="10000"
+                                    wire:model.live="body"
+                                    wire:keydown.ctrl.enter.prevent="sendReply"
+                                    x-data
+                                    x-init="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
+                                    x-on:input="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
+                                    placeholder="Tulis pesan..."
+                                    class="block max-h-[132px] min-h-[40px] w-full resize-none overflow-y-auto rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
+
+                                @if ($replyAttachment)
+                                    <div class="mt-1.5 flex items-center gap-2 rounded-md border border-[#E2E8EC] bg-[#F8FAFC] px-2 py-1">
+                                        <svg class="h-3.5 w-3.5 shrink-0 text-[#146C94]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
+                                        </svg>
+                                        <span class="min-w-0 flex-1 truncate text-[11px] text-[#475569]">
+                                            {{ $replyAttachment->getClientOriginalName() }} · {{ number_format($replyAttachment->getSize() / 1024) }} KB
+                                        </span>
+                                        <button type="button" wire:click="removeReplyAttachment" aria-label="Hapus lampiran"
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#64748B] transition hover:bg-[#E2E8EC] hover:text-[#172B36]">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                @endif
+
+                                @error('replyAttachment')
+                                    <p class="mt-1 text-[11px] text-[#B91C1C]" role="alert">{{ $message }}</p>
+                                @enderror
+                                <span wire:loading wire:target="replyAttachment" class="mt-1 block text-[11px] text-[#64748B]">Mengunggah lampiran...</span>
+                            </div>
 
                             <button type="submit" aria-label="Kirim pesan"
-                                @disabled(trim($body) === '')
+                                @disabled(trim($body) === '' && ! $replyAttachment)
                                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#146C94] text-white transition hover:bg-[#0F5678] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#A9C7D6]">
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
@@ -344,6 +379,39 @@
                             @error('composeIsi')
                                 <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
                             @enderror
+
+                            <div class="mt-2 flex flex-wrap items-center gap-2">
+                                <label for="composeAttachmentInput"
+                                    wire:loading.class="opacity-50" wire:target="composeAttachment"
+                                    class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-[12px] font-medium text-[#475569] transition hover:bg-[#F1F5F9] focus-within:ring-2 focus-within:ring-[#146C94]">
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m18.375 12.739-7.693 7.693a4.5 4.5 0 0 1-6.364-6.364l10.94-10.94A3 3 0 1 1 19.5 7.372L8.552 18.32m.009-.01-.01.01m5.699-9.941-7.81 7.81a1.5 1.5 0 0 0 2.112 2.13" />
+                                    </svg>
+                                    Lampiran
+                                    <input id="composeAttachmentInput" type="file" class="sr-only"
+                                        wire:model="composeAttachment"
+                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+                                </label>
+
+                                @if ($composeAttachment)
+                                    <div class="flex min-w-0 items-center gap-2 rounded-md border border-[#E2E8EC] bg-[#F8FAFC] px-2 py-1">
+                                        <span class="max-w-[260px] truncate text-[11px] text-[#475569]">
+                                            {{ $composeAttachment->getClientOriginalName() }} · {{ number_format($composeAttachment->getSize() / 1024) }} KB
+                                        </span>
+                                        <button type="button" wire:click="removeComposeAttachment" aria-label="Hapus lampiran"
+                                            class="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#64748B] transition hover:bg-[#E2E8EC] hover:text-[#172B36]">
+                                            <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                @endif
+
+                                <span wire:loading wire:target="composeAttachment" class="text-[11px] text-[#64748B]">Mengunggah lampiran...</span>
+                            </div>
+                            @error('composeAttachment')
+                                <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
+                            @enderror
                             <p class="mt-1 text-[11px] text-[#64748B]">Ctrl + Enter untuk mengirim</p>
                         </div>
                     </div>
@@ -354,7 +422,7 @@
                             Batal
                         </button>
                         <button type="button" wire:click="sendCompose"
-                            @disabled($composeRecipientId === '' || trim($composeIsi) === '' || $sending)
+                            @disabled($composeRecipientId === '' || (trim($composeIsi) === '' && ! $composeAttachment) || $sending)
                             class="inline-flex h-9 items-center gap-2 rounded-lg bg-[#146C94] px-4 text-[13px] font-medium text-white transition hover:bg-[#0F5678] disabled:cursor-not-allowed disabled:opacity-50">
                             @if ($sending)
                                 <svg class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">

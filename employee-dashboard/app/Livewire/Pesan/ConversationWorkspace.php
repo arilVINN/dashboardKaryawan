@@ -15,9 +15,13 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 class ConversationWorkspace extends Component
 {
+    use WithFileUploads;
+
     public string $mode = 'staff';
 
     public string $search = '';
@@ -27,6 +31,9 @@ class ConversationWorkspace extends Component
     public ?string $activeKey = null;
 
     public string $body = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $replyAttachment = null;
 
     public string $composerError = '';
 
@@ -39,6 +46,9 @@ class ConversationWorkspace extends Component
     public string $composeDivisiId = '';
 
     public string $composeIsi = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $composeAttachment = null;
 
     public string $composeError = '';
 
@@ -66,6 +76,7 @@ class ConversationWorkspace extends Component
 
         $this->activeKey = $key;
         $this->body = '';
+        $this->replyAttachment = null;
         $this->composerError = '';
 
         if (! empty($conversation['reply_root_id'])) {
@@ -80,7 +91,14 @@ class ConversationWorkspace extends Component
     {
         $this->activeKey = null;
         $this->body = '';
+        $this->replyAttachment = null;
         $this->composerError = '';
+    }
+
+    public function removeReplyAttachment(): void
+    {
+        $this->replyAttachment = null;
+        $this->resetValidation('replyAttachment');
     }
 
     public function sendReply(SendConversationMessage $send): void
@@ -89,10 +107,13 @@ class ConversationWorkspace extends Component
         $this->composerError = '';
 
         $validated = $this->validate([
-            'body' => ['required', 'string', 'max:10000'],
+            'body' => ['nullable', 'string', 'max:10000', 'required_without:replyAttachment'],
+            'replyAttachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png'],
         ], [
-            'body.required' => 'Tulis pesan terlebih dahulu.',
+            'body.required_without' => 'Tulis pesan atau lampirkan file.',
             'body.max' => 'Pesan maksimal 10.000 karakter.',
+            'replyAttachment.max' => 'Ukuran lampiran maksimal 10 MB.',
+            'replyAttachment.mimes' => 'Format lampiran tidak didukung.',
         ]);
 
         if ($this->activeKey === null) {
@@ -126,9 +147,10 @@ class ConversationWorkspace extends Component
 
         try {
             RateLimiter::hit($this->rateKey($viewer), 60);
-            $send->reply($viewer, $root, $recipient, $validated['body']);
+            $send->reply($viewer, $root, $recipient, (string) ($validated['body'] ?? ''), $this->replyAttachment);
 
             $this->body = '';
+            $this->replyAttachment = null;
             $this->dispatch('app-toast', message: 'Pesan terkirim', type: 'success');
             $this->dispatch('chat-scroll');
         } catch (\Throwable $exception) {
@@ -144,6 +166,7 @@ class ConversationWorkspace extends Component
             'composeSearch',
             'composeRecipientId',
             'composeIsi',
+            'composeAttachment',
             'composeError',
         ]);
 
@@ -163,10 +186,17 @@ class ConversationWorkspace extends Component
             'composeRecipientId',
             'composeDivisiId',
             'composeIsi',
+            'composeAttachment',
             'composeError',
         ]);
         $this->resetValidation();
         $this->dispatch('compose-message-closed');
+    }
+
+    public function removeComposeAttachment(): void
+    {
+        $this->composeAttachment = null;
+        $this->resetValidation('composeAttachment');
     }
 
     public function selectComposeRecipient(string $id): void
@@ -276,10 +306,12 @@ class ConversationWorkspace extends Component
         $rules = [
             'composeRecipientId' => ['required', 'string', 'exists:users2,id_user'],
             'composeIsi' => [
-                'required',
+                'nullable',
                 'string',
                 'max:'.($this->mode === 'hrd' ? 2000 : 5000),
+                'required_without:composeAttachment',
             ],
+            'composeAttachment' => ['nullable', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png'],
         ];
 
         if ($this->mode === 'staff') {
@@ -288,8 +320,10 @@ class ConversationWorkspace extends Component
 
         $validated = $this->validate($rules, [
             'composeRecipientId.required' => 'Pilih penerima pesan.',
-            'composeIsi.required' => 'Tulis pesan terlebih dahulu.',
+            'composeIsi.required_without' => 'Tulis pesan atau lampirkan file.',
             'composeDivisiId.required' => 'Pilih divisi terlebih dahulu.',
+            'composeAttachment.max' => 'Ukuran lampiran maksimal 10 MB.',
+            'composeAttachment.mimes' => 'Format lampiran tidak didukung.',
         ]);
 
         $recipient = User2::query()->with(['karyawan.divisi', 'role'])->find($validated['composeRecipientId']);
@@ -328,9 +362,9 @@ class ConversationWorkspace extends Component
             $root = ConversationQuery::latestDirectRootBetween($viewer, $recipient->id_user);
 
             if ($root) {
-                $send->reply($viewer, $root, $recipient, $validated['composeIsi']);
+                $send->reply($viewer, $root, $recipient, (string) ($validated['composeIsi'] ?? ''), $this->composeAttachment);
             } else {
-                $send->start($viewer, $recipient, $validated['composeIsi']);
+                $send->start($viewer, $recipient, (string) ($validated['composeIsi'] ?? ''), null, $this->composeAttachment);
             }
 
             $this->activeKey = ConversationQuery::pairKey($viewer->id_user, $recipient->id_user);

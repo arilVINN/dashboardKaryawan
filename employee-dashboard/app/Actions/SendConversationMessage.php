@@ -5,6 +5,8 @@ namespace App\Actions;
 use App\Events\PesanDikirim;
 use App\Models\Pesan;
 use App\Models\User2;
+use App\Support\FileStorage;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 /**
@@ -16,44 +18,65 @@ use Illuminate\Support\Str;
  */
 class SendConversationMessage
 {
-    public function reply(User2 $sender, Pesan $root, User2 $recipient, string $body): Pesan
+    public function reply(User2 $sender, Pesan $root, User2 $recipient, string $body, ?UploadedFile $file = null): Pesan
     {
-        $reply = Pesan::create([
-            'id_pesan' => $this->generatePesanId(),
-            'judul_pesan' => $root->judul_pesan,
-            'deskripsi' => trim($body),
-            'tipe' => 'pesan',
-            'tanggal_pesan' => now()->toDateString(),
-            'tugas_id_tugas' => $root->tugas_id_tugas,
-            'tugas_karyawan_id_karyawan' => $root->tugas_karyawan_id_karyawan,
-            'pengirim_id_user' => $sender->id_user,
-            'penerima_id_user' => $recipient->id_user,
-            'balasan_dari_id_pesan' => $root->id_pesan,
-        ]);
+        $storedPath = $file?->store('pesan-lampiran', FileStorage::DISK) ?: null;
+
+        try {
+            $reply = Pesan::create([
+                'id_pesan' => $this->generatePesanId(),
+                'judul_pesan' => $root->judul_pesan,
+                'deskripsi' => trim($body),
+                'tipe' => 'pesan',
+                'file_lampiran' => $storedPath,
+                'tanggal_pesan' => now()->toDateString(),
+                'tugas_id_tugas' => $root->tugas_id_tugas,
+                'tugas_karyawan_id_karyawan' => $root->tugas_karyawan_id_karyawan,
+                'pengirim_id_user' => $sender->id_user,
+                'penerima_id_user' => $recipient->id_user,
+                'balasan_dari_id_pesan' => $root->id_pesan,
+            ]);
+        } catch (\Throwable $exception) {
+            if ($storedPath) {
+                FileStorage::delete($storedPath);
+            }
+
+            throw $exception;
+        }
 
         PesanDikirim::dispatch($reply);
 
         return $reply;
     }
 
-    public function start(User2 $sender, User2 $recipient, string $body, ?string $subject = null): Pesan
+    public function start(User2 $sender, User2 $recipient, string $body, ?string $subject = null, ?UploadedFile $file = null): Pesan
     {
         $body = trim($body);
         $subject = trim((string) $subject);
+        $storedPath = $file?->store('pesan-lampiran', FileStorage::DISK) ?: null;
 
         $judul = $subject !== ''
             ? strip_tags($subject)
             : (Str::limit($body, 150, '') ?: 'Pesan baru');
 
-        $message = Pesan::create([
-            'id_pesan' => $this->generatePesanId(),
-            'judul_pesan' => $judul,
-            'deskripsi' => $body,
-            'tipe' => 'pesan',
-            'tanggal_pesan' => now()->toDateString(),
-            'pengirim_id_user' => $sender->id_user,
-            'penerima_id_user' => $recipient->id_user,
-        ]);
+        try {
+            $message = Pesan::create([
+                'id_pesan' => $this->generatePesanId(),
+                'judul_pesan' => $judul,
+                'deskripsi' => $body,
+                'tipe' => 'pesan',
+                'file_lampiran' => $storedPath,
+                'tanggal_pesan' => now()->toDateString(),
+                'pengirim_id_user' => $sender->id_user,
+                'penerima_id_user' => $recipient->id_user,
+            ]);
+        } catch (\Throwable $exception) {
+            if ($storedPath) {
+                FileStorage::delete($storedPath);
+            }
+
+            throw $exception;
+        }
 
         PesanDikirim::dispatch($message);
 

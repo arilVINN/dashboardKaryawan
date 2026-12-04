@@ -223,6 +223,10 @@ class ConversationQuery
         $body = trim(preg_replace('/\s+/', ' ', (string) ($latest->deskripsi ?? '')));
         $preview = Str::limit($body, 90);
 
+        if ($preview === '' && $latest->file_lampiran) {
+            $preview = 'Lampiran';
+        }
+
         $lastAt = $this->carbon($latest);
         $canReply = $viewerIsParticipant
             && $root !== null
