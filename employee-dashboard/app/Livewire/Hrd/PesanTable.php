@@ -83,7 +83,8 @@ class PesanTable extends Component
 
     public function render()
     {
-        $query = Pesan::with(['pengirim.karyawan', 'penerima.karyawan']);
+        $query = Pesan::with(['pengirim.karyawan', 'penerima.karyawan'])
+            ->whereNull('balasan_dari_id_pesan');
 
         if (in_array($this->tipe, ['pesan', 'surat'], true)) {
             $query->where('tipe', $this->tipe);

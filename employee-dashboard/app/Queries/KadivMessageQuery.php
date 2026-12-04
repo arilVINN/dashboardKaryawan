@@ -19,6 +19,7 @@ class KadivMessageQuery
     {
         $query = Pesan::query()
             ->with(['pengirim.karyawan', 'penerima.karyawan', 'tugas'])
+            ->whereNull('balasan_dari_id_pesan')
             ->where(function ($q): void {
                 $q->where('pengirim_id_user', $this->kadiv->id_user)
                     ->orWhere('penerima_id_user', $this->kadiv->id_user);

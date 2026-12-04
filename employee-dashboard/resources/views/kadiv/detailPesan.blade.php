@@ -11,7 +11,7 @@
         $person = $item['pengirim'] ?? [];
         $nama = $person['nama'] ?? $person['username'] ?? 'Pengguna tidak tersedia';
         $timestamp = $item['created_at'] ?? ($item['tanggal_pesan'] ?? null);
-        $date = $timestamp ? \Carbon\Carbon::parse($timestamp) : now();
+        $date = ($timestamp ? \Carbon\Carbon::parse($timestamp) : now())->timezone(config('app.timezone'));
 
         return [
             'nama' => $nama,

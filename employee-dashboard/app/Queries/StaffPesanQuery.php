@@ -64,6 +64,7 @@ class StaffPesanQuery
     {
         return Pesan::with(['pengirim.karyawan', 'penerima.karyawan'])
             ->whereNull('tugas_id_tugas')
+            ->whereNull('balasan_dari_id_pesan')
             ->where(function ($query): void {
                 $query->where('penerima_id_user', $this->staff->id_user)
                     ->orWhere('pengirim_id_user', $this->staff->id_user);

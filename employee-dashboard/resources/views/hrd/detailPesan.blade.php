@@ -10,8 +10,12 @@
     $foto = fn ($pesanItem) => $pesanItem->pengirim?->karyawan?->foto
         ? '/storage/'.$pesanItem->pengirim->karyawan->foto
         : null;
-    $waktu = fn ($pesanItem) => \Carbon\Carbon::parse($pesanItem->created_at ?? $pesanItem->tanggal_pesan)
-        ->translatedFormat('j M Y').', '.(\Carbon\Carbon::parse($pesanItem->created_at ?? $pesanItem->tanggal_pesan)->format('H:i'));
+    $waktu = function ($pesanItem) {
+        $date = \Carbon\Carbon::parse($pesanItem->created_at ?? $pesanItem->tanggal_pesan)
+            ->timezone(config('app.timezone'));
+
+        return $date->translatedFormat('j M Y').', '.$date->format('H:i');
+    };
 
     $threadItems = $thread->map(fn ($item) => [
         'nama' => $nama($item),
