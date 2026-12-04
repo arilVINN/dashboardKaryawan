@@ -536,8 +536,8 @@ class HrdManagementApiTest extends TestCase
         $this->actingAs($this->hrd)
             ->get('/hrd/pesan')
             ->assertOk()
-            ->assertSee('Permintaan data karyawan')
-            ->assertSee('Pesan pribadi')
+            ->assertSee('Mohon data terbaru.')
+            ->assertSee('Pesan antar pengguna untuk dipantau HRD.')
             ->assertSee('Ketua Divisi');
 
         $this->actingAs($this->hrd)

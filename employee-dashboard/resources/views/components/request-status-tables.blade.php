@@ -1,4 +1,9 @@
-<div class="mt-8 space-y-6">
+@props([
+    'bookingStatus' => collect(),
+    'flush' => false,
+])
+
+<div class="{{ $flush ? '' : 'mt-8' }} space-y-6">
     <section aria-labelledby="booking-request-status-heading"
         class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-200 px-5 py-4">
