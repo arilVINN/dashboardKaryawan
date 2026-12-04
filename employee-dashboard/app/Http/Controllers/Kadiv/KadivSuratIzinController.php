@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kadiv;
 use App\Actions\NotifyHrdUsers;
 use App\Http\Controllers\Controller;
 use App\Models\Karyawan;
+use App\Models\Notifikasi;
 use App\Models\SuratIzin;
 use App\Models\User2;
 use App\Services\SignatureService;
@@ -182,6 +183,28 @@ class KadivSuratIzinController extends Controller
         );
 
         return back()->with('success', 'Surat izin ditolak.');
+    }
+
+    /**
+     * Kabari karyawan pemohon saat Kadiv menolak pengajuannya.
+     */
+    private function notifyRequester(SuratIzin $suratIzin, string $judul, string $pesan): void
+    {
+        $suratIzin->loadMissing('karyawan.user');
+
+        $penerima = $suratIzin->karyawan?->user;
+
+        if (! $penerima) {
+            return;
+        }
+
+        Notifikasi::create([
+            'id_notifikasi' => Notifikasi::generateId(),
+            'judul_notifikasi' => $judul,
+            'isi_notif' => $pesan,
+            'tanggal_notifikasi' => now()->toDateString(),
+            'user_id_user' => $penerima->id_user,
+        ]);
     }
 
     public function uploadSignature(Request $request)
