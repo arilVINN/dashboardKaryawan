@@ -78,7 +78,7 @@
 
     {{-- Reply --}}
     @if ($canReply)
-        <div class="sticky bottom-0 bg-white pb-8 pt-4" data-reply-panel>
+        <div class="sticky bottom-0 bg-white p-5 pb-8 pt-4 rounded-2xl" data-reply-panel>
             <label for="messageReplyInput" class="sr-only">Tulis balasan</label>
             <textarea id="messageReplyInput" rows="3" maxlength="2000" data-reply-input
                       placeholder="Tulis balasan..."
