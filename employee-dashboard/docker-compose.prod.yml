@@ -1,0 +1,26 @@
+# Override produksi: pastikan debug mati dan beri batas memori worker.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  app:
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+
+  web:
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+
+  queue:
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  scheduler:
+    deploy:
+      resources:
+        limits:
+          memory: 256M

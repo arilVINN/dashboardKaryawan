@@ -1,0 +1,39 @@
+.git
+.gitignore
+.github
+.ai
+
+# Jangan pernah masukkan rahasia ke image.
+.env
+.env.*
+!.env.example
+!.env.server.example
+
+# Dependency dan hasil build dibuat di dalam image.
+vendor
+node_modules
+public/build
+public/storage
+
+# Data runtime tidak ikut image.
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/*
+!storage/app/.gitignore
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
+
+# Tidak dibutuhkan di runtime.
+tests
+docs
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+
+# File deployment tidak perlu masuk image. Folder docker/ TETAP dibutuhkan
+# karena Dockerfile menyalin nginx.conf, php.ini, dan entrypoint dari sana.
+Dockerfile
+.dockerignore
+docker-compose*.yml
