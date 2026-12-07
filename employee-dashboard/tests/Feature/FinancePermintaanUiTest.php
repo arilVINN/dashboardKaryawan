@@ -10,8 +10,10 @@ use App\Models\KPermintDana;
 use App\Models\Role;
 use App\Models\User2;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -220,6 +222,8 @@ class FinancePermintaanUiTest extends TestCase
     public function test_approve_dialog_and_action_update_row_pill_and_audit_log(): void
     {
         $this->seedRequests();
+        Storage::fake('private');
+        $bukti = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
 
         Livewire::actingAs($this->finance)
             ->test(PermintaanDanaMasuk::class)
@@ -232,6 +236,7 @@ class FinancePermintaanUiTest extends TestCase
             ->assertSee('akan disetujui')
             ->assertSee('x-ref="approveCancel"', false)
             ->assertSee('background-color: rgba(15, 40, 55, 0.45)', false)
+            ->set('buktiAcc', $bukti)
             ->call('approve')
             ->assertSet('showApproveModal', false)
             ->assertDispatched('permintaan-toast', message: 'Pengajuan disetujui', type: 'success')
@@ -292,10 +297,13 @@ class FinancePermintaanUiTest extends TestCase
     public function test_stale_request_is_rejected_with_message_and_no_audit_log(): void
     {
         $this->seedRequests();
+        Storage::fake('private');
+        $bukti = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
 
         $component = Livewire::actingAs($this->finance)
             ->test(PermintaanDanaMasuk::class)
-            ->call('openApproveModal', 'DMKPD01');
+            ->call('openApproveModal', 'DMKPD01')
+            ->set('buktiAcc', $bukti);
 
         // Simulasikan proses lain yang lebih dulu menyetujui pengajuan.
         KPermintDana::whereKey('DMKPD01')->update(['status' => KPermintDana::STATUS_DISETUJUI]);
@@ -331,6 +339,8 @@ class FinancePermintaanUiTest extends TestCase
     public function test_controller_route_denies_own_request_and_writes_audit_for_others(): void
     {
         $this->seedRequests();
+        Storage::fake('private');
+        $bukti = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
 
         $own = $this->request('DMKPD06', 'DMREQ006', 'DIV-FIN', 'USR-FIN', 'Kebutuhan finance', 'Kebutuhan internal finance', 1000000, createdAt: '2026-11-11 08:00:00');
 
@@ -347,6 +357,7 @@ class FinancePermintaanUiTest extends TestCase
         $this->actingAs($this->finance)
             ->post(route('kadiv.keuangan.permintaan.approve', 'DMKPD01'), [
                 'catatan_finance' => 'Disetujui finance',
+                'bukti_acc' => $bukti,
             ])
             ->assertRedirect();
 

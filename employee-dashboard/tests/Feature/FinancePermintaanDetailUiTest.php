@@ -14,6 +14,7 @@ use App\Models\Role;
 use App\Models\User2;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -232,6 +233,8 @@ class FinancePermintaanDetailUiTest extends TestCase
     public function test_approve_with_note_updates_panel_audit_and_notification(): void
     {
         $this->seedRequests();
+        Storage::fake('private');
+        $bukti = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
 
         Livewire::actingAs($this->finance)
             ->test(DetailPermintaanDana::class, ['id' => 'DMKPD01'])
@@ -241,6 +244,7 @@ class FinancePermintaanDetailUiTest extends TestCase
             ->assertSee('Setujui pengajuan DMREQ001?')
             ->assertSee('Rp 2.500.000')
             ->assertSee('x-ref="approveCancel"', false)
+            ->set('buktiAcc', $bukti)
             ->call('approve')
             ->assertSet('showApproveModal', false)
             ->assertDispatched('permintaan-detail-toast', message: 'Pengajuan disetujui', type: 'success')
@@ -336,10 +340,13 @@ class FinancePermintaanDetailUiTest extends TestCase
     public function test_stale_request_shows_message_and_refreshes_panel(): void
     {
         $this->seedRequests();
+        Storage::fake('private');
+        $bukti = UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf');
 
         $component = Livewire::actingAs($this->finance)
             ->test(DetailPermintaanDana::class, ['id' => 'DMKPD01'])
-            ->call('openApproveModal');
+            ->call('openApproveModal')
+            ->set('buktiAcc', $bukti);
 
         KPermintDana::whereKey('DMKPD01')->update(['status' => KPermintDana::STATUS_DISETUJUI]);
 

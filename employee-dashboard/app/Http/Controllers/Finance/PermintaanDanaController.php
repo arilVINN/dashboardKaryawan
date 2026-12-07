@@ -14,6 +14,7 @@ use App\Services\Finance\PermintaanDanaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
@@ -134,6 +135,11 @@ class PermintaanDanaController extends Controller
      */
     public function approve(Request $request, string $id): RedirectResponse
     {
+        // Authorization must run before validation: a user who may not approve
+        // this request should get the policy response, not a file-upload error.
+        $permintaan = KPermintDana::findOrFail($id);
+        Gate::forUser($request->user())->authorize('approve', $permintaan);
+
         $request->validate([
             'bukti_acc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ], [
@@ -163,6 +169,9 @@ class PermintaanDanaController extends Controller
      */
     public function reject(Request $request, string $id): RedirectResponse
     {
+        $permintaan = KPermintDana::findOrFail($id);
+        Gate::forUser($request->user())->authorize('reject', $permintaan);
+
         $data = $request->validate([
             'catatan_finance' => ['required', 'string', 'max:500'],
         ], [
