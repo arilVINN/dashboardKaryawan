@@ -16,8 +16,13 @@ export COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml:docker-compose.prod.yml}
 echo "==> Menarik kode terbaru"
 git pull --ff-only
 
-echo "==> Build image"
-docker compose build app
+if [ "${PULL_IMAGE:-0}" = "1" ]; then
+    echo "==> Menarik image dari registry"
+    docker compose pull app
+else
+    echo "==> Build image"
+    docker compose build app
+fi
 
 echo "==> Menyalakan database"
 docker compose up -d --wait db

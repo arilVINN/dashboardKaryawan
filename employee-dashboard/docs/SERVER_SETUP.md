@@ -62,6 +62,91 @@ Catatan:
 
 ---
 
+## 2b. Persiapan sebelum VPS ada (bisa dilakukan sekarang)
+
+Supaya saat VPS aktif tinggal beberapa menit, siapkan tiga hal berikut lebih dulu.
+
+### a. Image siap pakai di GHCR
+
+Workflow `.github/workflows/build-image.yml` membangun image setiap push ke
+`main` dan menyimpannya di GHCR:
+
+```
+ghcr.io/arilvinn/dashboard:main
+ghcr.io/arilvinn/dashboard:<commit-sha>
+```
+
+Setelah push pertama:
+
+1. Buka **GitHub → Packages → dashboard → Settings**.
+2. Ubah visibility menjadi **Public** (repo ini publik), **atau** login di server
+   dengan token `read:packages`:
+
+   ```bash
+   echo "$GHCR_TOKEN" | docker login ghcr.io -u <username> --password-stdin
+   ```
+
+Di `.env` server, set:
+
+```dotenv
+APP_IMAGE=ghcr.io/arilvinn/dashboard:main
+```
+
+Lalu deploy dengan `PULL_IMAGE=1` (lihat langkah 5).
+
+### b. Bootstrap otomatis
+
+`deploy/bootstrap.sh` menyiapkan VPS baru dalam satu perintah: user `deploy`,
+SSH key, hardening SSH, firewall, swap, timezone, Docker, clone repo, dan `.env`
+ dengan `APP_KEY` + `DB_PASSWORD` acak.
+
+Dari VPS baru (sebagai root):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/arilVINN/dashboardKaryawan/main/deploy/bootstrap.sh \
+  -o /root/bootstrap.sh
+
+sudo ADMIN_IP="203.0.113.10" \
+     SSH_PUBLIC_KEY="ssh-ed25519 AAAA... anda@laptop" \
+     APP_URL="https://app.example.co.id" \
+     bash /root/bootstrap.sh
+```
+
+- `ADMIN_IP` membatasi SSH hanya dari IP tersebut. Jika kosong, port 22 terbuka
+  untuk semua (diberi peringatan).
+- `SSH_PUBLIC_KEY` opsional jika provider sudah memasang key Anda untuk root;
+  script akan menyalinnya ke user `deploy`.
+- Tambahkan `AUTO_DEPLOY=1` jika ingin langsung build + migrate + start.
+- **Uji login `deploy` di sesi baru sebelum menutup sesi root.**
+
+### c. Cloud-init (jika penyedia mendukung)
+
+`deploy/cloud-init.yaml` bisa ditempel sebagai *user data* saat membuat VPS.
+Ganti `__SSH_PUBLIC_KEY__` dengan public key Anda. File ini hanya memasang
+Docker, firewall, swap, dan clone repo — **tidak berisi rahasia**.
+
+Jika penyedia tidak mendukung cloud-init, lewati dan pakai bootstrap SSH.
+
+### d. Rehearsal di VM lokal (gratis)
+
+Uji seluruh proses sebelum membeli VPS memakai Multipass:
+
+```bash
+multipass launch 24.04 --name dashboard-test --memory 4G --disk 20G
+multipass transfer deploy/bootstrap.sh dashboard-test:/tmp/bootstrap.sh
+multipass exec dashboard-test -- sudo \
+  SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)" \
+  APP_URL="http://localhost:8080" \
+  bash /tmp/bootstrap.sh
+multipass shell dashboard-test
+```
+
+Di dalam VM, keluar-masuk shell sekali agar grup `docker` aktif, lalu cek
+`docker compose version` dan `~/dashboard/employee-dashboard/.env`. Hapus VM
+dengan `multipass delete --purge dashboard-test`.
+
+---
+
 ## 3. Persiapan server (sekali saja)
 
 ```bash
@@ -138,6 +223,8 @@ Salin hasilnya ke `APP_KEY=` di `.env` (formatnya `base64:...`).
 ## 5. Build dan jalankan
 
 ```bash
+# Jika memakai image GHCR, cukup tarik image (build lokal dilewati):
+# PULL_IMAGE=1 ../deploy/scripts/deploy.sh
 docker compose build
 
 # Nyalakan database dulu, lalu migrasi
