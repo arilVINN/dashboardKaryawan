@@ -351,17 +351,28 @@ class ConversationWorkspaceTest extends TestCase
             ->assertSet('composeAttachment', null);
     }
 
-    public function test_hrd_can_monitor_conversations_between_other_users(): void
+    public function test_hrd_cannot_see_other_users_conversations_and_can_message_any_active_user(): void
     {
+        \App\Models\Role::firstOrCreate(['id_role' => 'ROLE-SA'], ['nama_role' => 'superadmin']);
         $other = $this->account('KRY-O', 'Staff Lain', 'DIV-IT', 'ROLE-STAFF', 'staff.lain');
+        $superadmin = $this->account('KRY-SA', 'Jeffry Bos', 'DIV-IT', 'ROLE-SA', 'superadmin');
         $this->message('P-1', $this->kadiv, $other, 'Pesan pribadi');
+        $this->message('P-2', $this->kadiv, $superadmin, 'Pesan kadiv ke superadmin');
 
         Livewire::actingAs($this->hrd)
             ->test(ConversationWorkspace::class, ['mode' => 'hrd'])
             ->assertViewHas('conversations', function (array $conversations): bool {
-                return count($conversations) === 1
-                    && $conversations[0]['is_participant'] === false
-                    && str_contains($conversations[0]['preview'], 'Pesan pribadi');
-            });
+                return count($conversations) === 0;
+            })
+            ->dispatch('open-compose-message')
+            ->call('selectComposeRecipient', $superadmin->id_user)
+            ->set('composeIsi', 'Halo Pak Jeffry')
+            ->call('sendCompose')
+            ->assertHasNoErrors()
+            ->call('openCompose')
+            ->call('selectComposeRecipient', $this->kadiv->id_user)
+            ->set('composeIsi', 'Halo Kadiv')
+            ->call('sendCompose')
+            ->assertHasNoErrors();
     }
 }

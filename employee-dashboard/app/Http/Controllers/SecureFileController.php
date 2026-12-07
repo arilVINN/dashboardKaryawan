@@ -159,7 +159,7 @@ class SecureFileController extends Controller
             return false;
         }
 
-        if ($isExecutive || $isHrd) {
+        if ($isExecutive) {
             return true;
         }
 

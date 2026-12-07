@@ -26,7 +26,10 @@ class HrdPesanController extends Controller
         UnreadBadge::markPesanSeen($user);
 
         return view('hrd.pesan', [
-            'totalPesan' => Pesan::count(),
+            'totalPesan' => Pesan::where(function ($query) use ($user): void {
+                $query->where('pengirim_id_user', $user->id_user)
+                    ->orWhere('penerima_id_user', $user->id_user);
+            })->count(),
             'pesanMasuk' => Pesan::where('penerima_id_user', $user->id_user)->count(),
             'bookingMasuk' => BookingRequest::count(),
             'suratIzinMasuk' => SuratIzin::where('status', 'Pending')
@@ -59,6 +62,8 @@ class HrdPesanController extends Controller
         $isParticipant = $pesan->pengirim_id_user === $user->id_user
             || $pesan->penerima_id_user === $user->id_user;
 
+        abort_unless($isParticipant, 403);
+
         MarkConversationAsRead::handle($user, $id_pesan);
 
         return view('hrd.detailPesan', [
@@ -77,6 +82,10 @@ class HrdPesanController extends Controller
         $user = $request->user();
 
         $query = Pesan::with(['pengirim.karyawan', 'penerima.karyawan'])
+            ->where(function ($builder) use ($user): void {
+                $builder->where('pengirim_id_user', $user->id_user)
+                    ->orWhere('penerima_id_user', $user->id_user);
+            })
             ->orderBy('created_at', 'desc');
 
         $pesan = $query->get();
@@ -165,6 +174,10 @@ class HrdPesanController extends Controller
         $root = $message->balasanDari ?? $message;
         $isParticipant = $message->pengirim_id_user === $user->id_user
             || $message->penerima_id_user === $user->id_user;
+
+        if (! $isParticipant) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke pesan ini.'], 403);
+        }
         $thread = $root->id_pesan === $message->id_pesan ? $message : $root;
         $replies = $thread->balasan()
             ->with(['pengirim.karyawan', 'penerima.karyawan'])

@@ -301,12 +301,10 @@ class ConversationQuery
             'penerima.role',
         ]);
 
-        if ($this->mode !== 'hrd') {
-            $query->where(function ($inner): void {
-                $inner->where('pengirim_id_user', $this->viewer->id_user)
-                    ->orWhere('penerima_id_user', $this->viewer->id_user);
-            });
-        }
+        $query->where(function ($inner): void {
+            $inner->where('pengirim_id_user', $this->viewer->id_user)
+                ->orWhere('penerima_id_user', $this->viewer->id_user);
+        });
 
         return $this->messages = $query
             ->orderBy('created_at')

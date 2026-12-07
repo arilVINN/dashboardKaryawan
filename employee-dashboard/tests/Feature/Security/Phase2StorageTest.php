@@ -177,7 +177,7 @@ class Phase2StorageTest extends TestCase
 
         $this->actingAs($hrd)
             ->get('/files/pesan-lampiran/secret.pdf')
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($director)
             ->get('/files/pesan-lampiran/secret.pdf')
