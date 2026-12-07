@@ -327,6 +327,30 @@
                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]">
                     </div>
                     <div>
+                        <label for="input-gender" class="mb-1 block text-[12px] text-[#4B5563]">Jenis kelamin</label>
+                        <select id="input-gender"
+                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]">
+                            <option value="">Pilih jenis kelamin</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-tgl-lahir" class="mb-1 block text-[12px] text-[#4B5563]">Tanggal lahir</label>
+                        <input type="date" id="input-tgl-lahir" max="{{ now()->subDay()->toDateString() }}"
+                               class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]">
+                    </div>
+                    <div>
+                        <label for="input-pendidikan" class="mb-1 block text-[12px] text-[#4B5563]">Pendidikan terakhir</label>
+                        <select id="input-pendidikan"
+                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]">
+                            <option value="">Pilih pendidikan</option>
+                            @foreach (\App\Models\Karyawan::pendidikanOptions() as $option)
+                                <option value="{{ $option }}">{{ $option }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
                         <label for="input-rekening" class="mb-1 block text-[12px] text-[#4B5563]">No. rekening</label>
                         <input type="text" id="input-rekening" placeholder="Contoh: BCA 1234567890"
                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]">
@@ -405,6 +429,9 @@
                 isi('input-nama', profil.nama);
                 isi('input-email', profil.email);
                 isi('input-telepon', profil.no_telepon);
+                isi('input-gender', profil.jenis_kelamin);
+                isi('input-tgl-lahir', profil.tanggal_lahir_input);
+                isi('input-pendidikan', profil.pendidikan);
                 isi('input-rekening', profil.no_rekening);
                 isi('input-alamat', profil.alamat);
             }
@@ -572,6 +599,9 @@
                             nama: document.getElementById('input-nama').value.trim(),
                             email: document.getElementById('input-email').value.trim(),
                             no_telepon: document.getElementById('input-telepon').value.trim(),
+                            jenis_kelamin: document.getElementById('input-gender').value || null,
+                            tanggal_lahir: document.getElementById('input-tgl-lahir').value || null,
+                            pendidikan: document.getElementById('input-pendidikan').value || null,
                             no_rekening: document.getElementById('input-rekening').value.trim() || null,
                             alamat: document.getElementById('input-alamat').value.trim(),
                         })

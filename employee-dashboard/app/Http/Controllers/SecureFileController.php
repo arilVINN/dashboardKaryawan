@@ -15,6 +15,7 @@ use App\Models\Tugas;
 use App\Models\User2;
 use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -50,7 +51,10 @@ class SecureFileController extends Controller
 
         abort_if($disk === null, 404);
 
-        return Storage::disk($disk)->download($path, basename($path), [
+        /** @var FilesystemAdapter $filesystem */
+        $filesystem = Storage::disk($disk);
+
+        return $filesystem->download($path, basename($path), [
             'Content-Type' => $this->mime($path),
             // Sensitive documents must not be cached by shared proxies or the
             // browser history of a shared workstation.

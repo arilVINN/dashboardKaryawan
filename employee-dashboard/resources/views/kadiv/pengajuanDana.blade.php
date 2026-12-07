@@ -38,13 +38,14 @@
                 </div>
 
                 <a href="{{ route('kadiv.pengajuanDana.riwayat') }}"
-                    class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#D5DEE3] bg-white px-4 text-[13px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
-                    <svg class="h-4 w-4 text-[#4B5563]" fill="none" stroke="currentColor" stroke-width="1.8"
+                    class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#D5DEE3] bg-blue-500 text-white px-4 text-[13px] font-medium text-[#172B36] transition hover:bg-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.8"
                         viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
                     </svg>
-                    <span>Lihat riwayat</span>
+                        <span>Lihat riwayat</span>
+
                 </a>
             </div>
 
@@ -62,7 +63,8 @@
             @endif
 
             @if (isset($errors) && $errors->any())
-                <div class="mt-4 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#991B1B]">
+                <div
+                    class="mt-4 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#991B1B]">
                     <p class="font-medium">Gagal mengirim pengajuan:</p>
                     <ul class="mt-1 list-inside list-disc space-y-0.5 text-[12px]">
                         @foreach ($errors->all() as $error)
@@ -74,21 +76,25 @@
 
             {{-- Pagu cards --}}
             <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
+                <div
+                    class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
                     <p class="text-[13px] font-medium text-[#4B5563]">Pagu divisi bulan ini</p>
                     <p class="mt-1 text-[24px] font-semibold tabular-nums text-[#172B36]">
                         {{ \App\Helpers\FormatAkuntansi::formatRupiah($totalAlokasi) }}
                     </p>
                 </div>
-                <div class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
+                <div
+                    class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
                     <p class="text-[13px] font-medium text-[#4B5563]">Dana sudah dicairkan</p>
                     <p class="mt-1 text-[24px] font-semibold tabular-nums text-[#172B36]">
                         {{ \App\Helpers\FormatAkuntansi::formatRupiah($totalTerpakai) }}
                     </p>
                 </div>
-                <div class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
+                <div
+                    class="flex min-h-[92px] flex-col justify-center rounded-xl border border-[#E2E8EC] bg-white p-3.5 shadow-sm">
                     <p class="text-[13px] font-medium text-[#4B5563]">Sisa pagu tersedia</p>
-                    <p class="mt-1 text-[24px] font-semibold tabular-nums {{ $sisaPagu < 0 ? 'text-[#B91C1C]' : 'text-[#172B36]' }}">
+                    <p
+                        class="mt-1 text-[24px] font-semibold tabular-nums {{ $sisaPagu < 0 ? 'text-[#B91C1C]' : 'text-[#172B36]' }}">
                         {{ \App\Helpers\FormatAkuntansi::formatRupiah($sisaPagu) }}
                     </p>
                 </div>
@@ -123,8 +129,8 @@
                                 Nominal dana yang diajukan (Rp) <span class="text-[#B91C1C]">*</span>
                             </label>
                             <input type="number" id="nominal_diajukan" name="nominal_diajukan"
-                                value="{{ old('nominal_diajukan') }}" min="1" step="1" placeholder="Contoh: 1500000"
-                                required
+                                value="{{ old('nominal_diajukan') }}" min="1" step="1"
+                                placeholder="Contoh: 1500000" required
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
 
@@ -133,8 +139,7 @@
                                 Waktu tenggat (deadline divisi) <span class="text-[#B91C1C]">*</span>
                             </label>
                             <input type="date" id="waktu_tenggat" name="waktu_tenggat"
-                                value="{{ old('waktu_tenggat') }}" min="{{ now()->toDateString() }}"
-                                required
+                                value="{{ old('waktu_tenggat') }}" min="{{ now()->toDateString() }}" required
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                             <p class="mt-1 text-[11px] text-[#4B5563]">
                                 Batas waktu dana dibutuhkan oleh divisi.
