@@ -13,6 +13,7 @@ use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\View\View;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Detail pengajuan dana untuk approver (Kadiv Finance).
@@ -22,9 +23,13 @@ use Livewire\Component;
  */
 class DetailPermintaanDana extends Component
 {
+    use WithFileUploads;
+
     public string $permintaanId = '';
 
     public string $note = '';
+
+    public $buktiAcc = null;
 
     public bool $showApproveModal = false;
 
@@ -80,6 +85,7 @@ class DetailPermintaanDana extends Component
             return;
         }
 
+        $this->buktiAcc = null;
         $this->resetValidation();
         $this->showApproveModal = true;
     }
@@ -87,6 +93,7 @@ class DetailPermintaanDana extends Component
     public function closeApproveModal(): void
     {
         $this->showApproveModal = false;
+        $this->buktiAcc = null;
         $this->resetValidation();
     }
 
@@ -119,11 +126,23 @@ class DetailPermintaanDana extends Component
     {
         $this->ensureFinanceAccess();
 
+        $this->validate([
+            'buktiAcc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'buktiAcc.required' => 'Bukti persetujuan / transfer wajib diunggah.',
+            'buktiAcc.file' => 'Lampiran bukti harus berupa file yang valid.',
+            'buktiAcc.mimes' => 'Format file harus PDF, JPG, JPEG, PNG, atau WEBP.',
+            'buktiAcc.max' => 'Ukuran file bukti maksimal 5MB.',
+        ]);
+
+        $buktiPath = $this->buktiAcc->store('keuangan/bukti-acc', 'private');
+
         try {
             app(PermintaanDanaService::class)->approve(
                 $this->permintaanId,
                 auth()->user(),
-                $this->note !== '' ? $this->note : null
+                $this->note !== '' ? $this->note : null,
+                $buktiPath
             );
         } catch (PermintaanSudahDiprosesException $e) {
             $this->closeApproveModal();
@@ -242,6 +261,20 @@ class DetailPermintaanDana extends Component
             ]);
         }
 
+        $buktiAccFile = null;
+
+        if (filled($permintaan->bukti_acc) && FileStorage::exists($permintaan->bukti_acc)) {
+            $buktiPath = $permintaan->bukti_acc;
+            $buktiSize = FileStorage::size($buktiPath);
+
+            $buktiAccFile = [
+                'name' => basename($buktiPath),
+                'type' => strtoupper(pathinfo($buktiPath, PATHINFO_EXTENSION)),
+                'size' => $this->formatFileSize($buktiSize),
+                'url' => FileStorage::url($buktiPath),
+            ];
+        }
+
         return view('livewire.finance.detail-permintaan-dana', [
             'permintaan' => $permintaan,
             'totalAlokasi' => $totalAlokasi,
@@ -254,6 +287,7 @@ class DetailPermintaanDana extends Component
             'progressLabel' => $progressLabel,
             'afterPercentLabel' => $afterPercentLabel,
             'lampiranList' => $lampiranList,
+            'buktiAccFile' => $buktiAccFile,
             'periodeLabel' => self::BULAN[(int) $bulan].' '.$tahun,
             'canDecide' => $permintaan->isMenunggu() && auth()->user()?->can('approve', $permintaan),
             'status' => $this->statusMeta($permintaan->status),

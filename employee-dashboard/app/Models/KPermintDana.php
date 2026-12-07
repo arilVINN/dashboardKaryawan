@@ -31,8 +31,10 @@ class KPermintDana extends Model
         'nomor_pengajuan',
         'judul_pengajuan',
         'keperluan',
+        'waktu_tenggat',
         'nominal_diajukan',
         'lampiran_proposal',
+        'bukti_acc',
         'status',
         'catatan_finance',
         'tanggal_disetujui',
@@ -43,6 +45,7 @@ class KPermintDana extends Model
 
     protected $casts = [
         'nominal_diajukan' => 'float',
+        'waktu_tenggat' => 'date',
         'tanggal_disetujui' => 'date',
     ];
 

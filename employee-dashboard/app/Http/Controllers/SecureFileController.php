@@ -94,6 +94,9 @@ class SecureFileController extends Controller
             str_starts_with($path, 'keuangan/proposal/') => KPermintDana::query()
                 ->where('lampiran_proposal', $path)
                 ->first(),
+            str_starts_with($path, 'keuangan/bukti-acc/') => KPermintDana::query()
+                ->where('bukti_acc', $path)
+                ->first(),
             str_starts_with($path, 'keuangan/pemasukan/') => KPemasukan::query()
                 ->where('bukti_dokumen', $path)
                 ->first(),
