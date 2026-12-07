@@ -87,6 +87,9 @@
                 Diajukan oleh {{ $permintaan->diajukanOleh?->karyawan?->nama ?? $permintaan->diajukanOleh?->username ?? '-' }}
                 · {{ $permintaan->divisi?->nama_divisi }} ({{ $permintaan->divisi?->kode_divisi }})
                 · {{ $this->tanggalIndonesia($permintaan->created_at) }}
+                @if ($permintaan->waktu_tenggat)
+                    · <span class="font-medium text-[#B45309]">Tenggat: {{ \Carbon\Carbon::parse($permintaan->waktu_tenggat)->locale('id')->isoFormat('D MMM Y') }}</span>
+                @endif
             </p>
         </div>
     </div>
@@ -148,6 +151,32 @@
                     </div>
                 @endif
             </section>
+
+            @if ($buktiAccFile)
+                <hr class="my-6 border-0 border-t border-[#E2E8EC]">
+
+                <section>
+                    <h2 class="text-[14px] font-semibold text-[#172B36]">Bukti Persetujuan / Transfer</h2>
+                    <div class="mt-3 flex items-center gap-3 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D1FAE5] text-[#047857]">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"
+                                viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z">
+                                </path>
+                            </svg>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-[13px] font-medium text-[#065F46]">{{ $buktiAccFile['name'] }}</p>
+                            <p class="mt-0.5 text-[12px] text-[#047857]">{{ $buktiAccFile['type'] }} · {{ $buktiAccFile['size'] }}</p>
+                        </div>
+                        <a href="{{ $buktiAccFile['url'] }}" target="_blank" rel="noopener noreferrer"
+                            class="shrink-0 text-[12px] font-medium text-[#047857] hover:underline">
+                            Lihat / Unduh
+                        </a>
+                    </div>
+                </section>
+            @endif
         </div>
 
         {{-- Right column: decision panel --}}
@@ -279,17 +308,37 @@
                     </div>
                 @endif
 
-                <div class="mt-5 flex items-center justify-end gap-2">
-                    <button x-ref="approveCancel" type="button" wire:click="closeApproveModal"
-                        wire:loading.attr="disabled" wire:target="approve"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] disabled:cursor-wait disabled:opacity-60">
-                        Batal
-                    </button>
-                    <button type="button" wire:click="approve" wire:loading.attr="disabled" wire:target="approve"
-                        class="inline-flex h-9 items-center rounded-lg bg-[#047857] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#036847] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] disabled:cursor-wait disabled:opacity-60">
-                        {{ $sisaSetelah < 0 ? 'Tetap setujui' : 'Setujui' }}
-                    </button>
-                </div>
+                <form wire:submit="approve" class="mt-4 space-y-4">
+                    <div>
+                        <label for="detailBuktiAcc" class="mb-1 block text-[12px] font-medium text-[#172B36]">
+                            Bukti persetujuan / transfer <span class="text-[#B91C1C]">*</span>
+                        </label>
+                        <input type="file" id="detailBuktiAcc" wire:model="buktiAcc"
+                            accept=".pdf,.jpg,.jpeg,.png,.webp" required
+                            class="w-full cursor-pointer text-[12px] text-[#4B5563] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F5FAFC] file:px-3.5 file:py-2 file:text-[12px] file:font-medium file:text-[#172B36] hover:file:bg-[#EAF4F8]">
+                        <p class="mt-1 text-[11px] text-[#4B5563]">
+                            Unggah bukti transfer atau dokumen ACC (PDF, JPG, PNG, WEBP, maks. 5MB).
+                        </p>
+                        <div wire:loading wire:target="buktiAcc" class="mt-1 text-[11px] font-medium text-[#146C94]">
+                            Mengunggah file...
+                        </div>
+                        @error('buktiAcc')
+                            <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button x-ref="approveCancel" type="button" wire:click="closeApproveModal"
+                            wire:loading.attr="disabled" wire:target="approve,buktiAcc"
+                            class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] disabled:cursor-wait disabled:opacity-60">
+                            Batal
+                        </button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="approve,buktiAcc"
+                            class="inline-flex h-9 items-center rounded-lg bg-[#047857] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#036847] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] disabled:cursor-wait disabled:opacity-60">
+                            {{ $sisaSetelah < 0 ? 'Tetap setujui' : 'Setujui' }}
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif

@@ -64,12 +64,13 @@
                         <thead class="bg-[#EAF4F8] text-[#334155]">
                             <tr>
                                 <th scope="col" class="px-4 py-3 text-[12px] font-medium">No. pengajuan</th>
-                                <th scope="col" class="px-4 py-3 text-[12px] font-medium">Tanggal</th>
+                                <th scope="col" class="px-4 py-3 text-[12px] font-medium">Tanggal &amp; tenggat</th>
                                 <th scope="col" class="px-4 py-3 text-[12px] font-medium">Judul &amp; keperluan</th>
                                 <th scope="col" class="px-4 py-3 text-right text-[12px] font-medium">Nominal</th>
                                 <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Status</th>
                                 <th scope="col" class="px-4 py-3 text-[12px] font-medium">Catatan finance</th>
                                 <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Lampiran</th>
+                                <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Bukti ACC</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
@@ -79,7 +80,12 @@
                                         {{ $item->nomor_pengajuan }}
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 text-[12px] text-[#4B5563]">
-                                        {{ $item->created_at->locale('id')->isoFormat('D MMM Y') }}
+                                        <div>{{ $item->created_at->locale('id')->isoFormat('D MMM Y') }}</div>
+                                        @if ($item->waktu_tenggat)
+                                            <div class="mt-0.5 text-[11px] font-medium text-[#B45309]">
+                                                Tenggat: {{ $item->waktu_tenggat->locale('id')->isoFormat('D MMM Y') }}
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="max-w-xs px-4 py-3">
                                         <div class="truncate text-[13px] font-medium text-[#172B36]">
@@ -135,10 +141,27 @@
                                             <span class="text-[12px] text-[#B45309]">Belum ada</span>
                                         @endif
                                     </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                                        @if ($item->bukti_acc)
+                                            <a href="{{ \App\Support\FileStorage::url($item->bukti_acc) }}" target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 text-[12px] font-medium text-[#047857] transition hover:bg-[#D1FAE5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8"
+                                                    viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z">
+                                                    </path>
+                                                </svg>
+                                                Lihat bukti
+                                            </a>
+                                        @else
+                                            <span class="text-[12px] text-[#6B7280]">-</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
+                                    <td colspan="8" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
                                         Belum ada pengajuan dana untuk divisi Anda.
                                     </td>
                                 </tr>

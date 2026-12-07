@@ -261,17 +261,37 @@
                     dari <span class="font-medium text-[#172B36]">{{ $approveDivisi }}</span> akan disetujui.
                 </p>
 
-                <div class="mt-5 flex items-center justify-end gap-2">
-                    <button x-ref="approveCancel" type="button" wire:click="closeApproveModal"
-                        wire:loading.attr="disabled" wire:target="approve"
-                        class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] disabled:cursor-wait disabled:opacity-60">
-                        Batal
-                    </button>
-                    <button type="button" wire:click="approve" wire:loading.attr="disabled" wire:target="approve"
-                        class="inline-flex h-9 items-center rounded-lg bg-[#047857] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#036847] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] disabled:cursor-wait disabled:opacity-60">
-                        Setujui
-                    </button>
-                </div>
+                <form wire:submit="approve" class="mt-4 space-y-4">
+                    <div>
+                        <label for="listBuktiAcc" class="mb-1 block text-[12px] font-medium text-[#172B36]">
+                            Bukti persetujuan / transfer <span class="text-[#B91C1C]">*</span>
+                        </label>
+                        <input type="file" id="listBuktiAcc" wire:model="buktiAcc"
+                            accept=".pdf,.jpg,.jpeg,.png,.webp" required
+                            class="w-full cursor-pointer text-[12px] text-[#4B5563] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F5FAFC] file:px-3.5 file:py-2 file:text-[12px] file:font-medium file:text-[#172B36] hover:file:bg-[#EAF4F8]">
+                        <p class="mt-1 text-[11px] text-[#4B5563]">
+                            Unggah bukti transfer atau dokumen ACC (PDF, JPG, PNG, WEBP, maks. 5MB).
+                        </p>
+                        <div wire:loading wire:target="buktiAcc" class="mt-1 text-[11px] font-medium text-[#146C94]">
+                            Mengunggah file...
+                        </div>
+                        @error('buktiAcc')
+                            <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2">
+                        <button x-ref="approveCancel" type="button" wire:click="closeApproveModal"
+                            wire:loading.attr="disabled" wire:target="approve,buktiAcc"
+                            class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] disabled:cursor-wait disabled:opacity-60">
+                            Batal
+                        </button>
+                        <button type="submit" wire:loading.attr="disabled" wire:target="approve,buktiAcc"
+                            class="inline-flex h-9 items-center rounded-lg bg-[#047857] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#036847] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] disabled:cursor-wait disabled:opacity-60">
+                            Setujui
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     @endif
