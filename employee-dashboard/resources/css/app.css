@@ -25,6 +25,11 @@
 .modal-overlay-in { animation: modal-overlay-in 180ms ease-out both; }
 .modal-panel-in { animation: modal-panel-in 220ms cubic-bezier(.16, 1, .3, 1) both; }
 
+/* Hide Alpine-driven panels until Alpine has initialised. */
+[x-cloak] {
+    display: none !important;
+}
+
 /* Keep sidebar vertically scrollable without shrinking inner width when dropdowns expand */
 .sidebar-scroll {
     scrollbar-width: none;

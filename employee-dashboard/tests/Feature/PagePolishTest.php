@@ -149,7 +149,7 @@ class PagePolishTest extends TestCase
             [$this->hrd, '/hrd/manajemenDivisi', 'bukaModalDivisi()'],
             [$this->hrd, '/hrd/daftarPesan', 'bukaModalPesanHrd()'],
             [$this->kadiv, '/kadiv/tugas', 'modalTugasBaru'],
-            [$this->kadiv, '/kadiv/pesan', 'modalKirimPesan'],
+            [$this->kadiv, '/kadiv/pesan', 'open-compose-message'],
         ];
 
         foreach ($buttons as [$user, $url, $marker]) {
@@ -176,7 +176,7 @@ class PagePolishTest extends TestCase
     {
         $this->assertPagePolish(
             $this->getPage($this->staff, '/pesan'),
-            'Dashboard', 'Daftar Pesan', 'Daftar Pesan - PT Silindo', 'Daftar Pesan'
+            'Dashboard', 'Pesan &amp; Informasi', 'Pesan & Informasi - PT Silindo'
         );
     }
 
@@ -201,10 +201,10 @@ class PagePolishTest extends TestCase
         $html = $this->getPage($this->kadiv, '/kadiv/pesan');
 
         $this->assertStringContainsString('data-breadcrumb-parent="Dashboard"', $html);
-        $this->assertStringContainsString('data-breadcrumb-current="Daftar Pesan"', $html);
-        $this->assertStringContainsString('<title>Daftar Pesan - PT Silindo</title>', $html);
-        $this->assertStringContainsString('<h1 class="text-2xl', $html);
-        $this->assertStringContainsString('<span>Daftar Pesan</span>', $html);
+        $this->assertStringContainsString('data-breadcrumb-current="Pesan &amp; Informasi"', $html);
+        $this->assertStringContainsString('<title>Pesan & Informasi - PT Silindo</title>', $html);
+        $this->assertStringContainsString('Status Booking', $html);
+        $this->assertStringContainsString('Pesan baru', $html);
     }
 
     public function test_kadiv_manajemen_staff_page_polish(): void
@@ -225,10 +225,12 @@ class PagePolishTest extends TestCase
 
     public function test_hrd_pesan_page_polish(): void
     {
-        $this->assertRowHeading(
-            $this->getPage($this->hrd, '/hrd/pesan'),
-            'Dashboard', 'Daftar Pesan', 'Daftar Pesan - PT Silindo', 'Daftar Pesan', 'text-lg font-semibold text-[#172B36]'
-        );
+        $html = $this->getPage($this->hrd, '/hrd/pesan');
+
+        $this->assertStringContainsString('data-breadcrumb-parent="Dashboard"', $html);
+        $this->assertStringContainsString('data-breadcrumb-current="Pesan &amp; Informasi"', $html);
+        $this->assertStringContainsString('<title>Pesan & Informasi - PT Silindo</title>', $html);
+        $this->assertStringContainsString('Pusat Pesan & Komunikasi', $html);
     }
 
     public function test_hrd_daftar_karyawan_page_polish(): void

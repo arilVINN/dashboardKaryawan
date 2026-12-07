@@ -11,6 +11,7 @@ use App\Support\StatusPalette;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 /**
@@ -22,6 +23,7 @@ use Livewire\WithPagination;
  */
 class PermintaanDanaMasuk extends Component
 {
+    use WithFileUploads;
     use WithPagination;
 
     #[Url(as: 'status')]
@@ -43,6 +45,8 @@ class PermintaanDanaMasuk extends Component
     public string $approveDivisi = '';
 
     public string $approveNominal = '';
+
+    public $buktiAcc = null;
 
     public string $rejectId = '';
 
@@ -100,6 +104,7 @@ class PermintaanDanaMasuk extends Component
         $this->approveJudul = $permintaan->judul_pengajuan;
         $this->approveDivisi = $permintaan->divisi?->nama_divisi ?? '-';
         $this->approveNominal = (string) (int) $permintaan->nominal_diajukan;
+        $this->buktiAcc = null;
         $this->resetValidation();
         $this->showApproveModal = true;
     }
@@ -107,6 +112,7 @@ class PermintaanDanaMasuk extends Component
     public function closeApproveModal(): void
     {
         $this->showApproveModal = false;
+        $this->buktiAcc = null;
         $this->resetValidation();
     }
 
@@ -141,11 +147,23 @@ class PermintaanDanaMasuk extends Component
     {
         $this->ensureFinanceAccess();
 
+        $this->validate([
+            'buktiAcc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'buktiAcc.required' => 'Bukti persetujuan / transfer wajib diunggah.',
+            'buktiAcc.file' => 'Lampiran bukti harus berupa file yang valid.',
+            'buktiAcc.mimes' => 'Format file harus PDF, JPG, JPEG, PNG, atau WEBP.',
+            'buktiAcc.max' => 'Ukuran file bukti maksimal 5MB.',
+        ]);
+
+        $buktiPath = $this->buktiAcc->store('keuangan/bukti-acc', 'private');
+
         try {
             app(PermintaanDanaService::class)->approve(
                 $this->approveId,
                 auth()->user(),
-                null
+                null,
+                $buktiPath
             );
         } catch (PermintaanSudahDiprosesException $e) {
             $this->closeApproveModal();

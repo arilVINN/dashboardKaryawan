@@ -97,14 +97,15 @@ class StaffTugasFilterTest extends TestCase
             ->assertDontSee('Terapkan', false);
     }
 
-    public function test_staff_pesan_page_renders_sort_filter_controls(): void
+    public function test_staff_pesan_page_renders_conversation_workspace_controls(): void
     {
         $this->actingAs($this->staff)
             ->get('/pesan')
             ->assertOk()
             ->assertSee('id="staffPesanSearch"', false)
-            ->assertSee('id="staffPesanJenis"', false)
-            ->assertSee('wire:click="sortBy(\'tanggal\')"', false)
+            ->assertSee('Cari percakapan...', false)
+            ->assertSee('Pesan baru')
+            ->assertSee('Pilih percakapan')
             ->assertDontSee('setStaffPesanSort', false)
             ->assertDontSee('data-sort-indicator', false);
     }

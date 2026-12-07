@@ -134,11 +134,22 @@ class PermintaanDanaController extends Controller
      */
     public function approve(Request $request, string $id): RedirectResponse
     {
+        $request->validate([
+            'bukti_acc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'bukti_acc.required' => 'Bukti persetujuan / transfer wajib diunggah.',
+            'bukti_acc.mimes' => 'Format bukti harus PDF, JPG, JPEG, PNG, atau WEBP.',
+            'bukti_acc.max' => 'Ukuran file bukti maksimal 5MB.',
+        ]);
+
+        $buktiPath = $request->file('bukti_acc')->store('keuangan/bukti-acc', 'private');
+
         try {
             app(PermintaanDanaService::class)->approve(
                 $id,
                 $request->user(),
-                $request->input('catatan_finance')
+                $request->input('catatan_finance'),
+                $buktiPath
             );
         } catch (PermintaanSudahDiprosesException $e) {
             return back()->with('error', $e->getMessage());
@@ -207,8 +218,13 @@ class PermintaanDanaController extends Controller
         $data = $request->validate([
             'judul_pengajuan' => ['required', 'string', 'max:250'],
             'keperluan' => ['required', 'string', 'max:250'],
+            'waktu_tenggat' => ['required', 'date', 'after_or_equal:today'],
             'nominal_diajukan' => ['required', 'numeric', 'min:1'],
             'lampiran_proposal' => ['nullable', 'file', 'mimes:pdf,xlsx,xls,doc,docx', 'max:5120'],
+        ], [
+            'waktu_tenggat.required' => 'Waktu tenggat wajib diisi.',
+            'waktu_tenggat.date' => 'Format waktu tenggat tidak valid.',
+            'waktu_tenggat.after_or_equal' => 'Waktu tenggat minimal hari ini.',
         ]);
 
         if ($request->hasFile('lampiran_proposal')) {

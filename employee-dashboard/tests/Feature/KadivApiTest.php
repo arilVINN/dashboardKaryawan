@@ -381,16 +381,16 @@ class KadivApiTest extends TestCase
         $this->assertSame(['P-1'], collect($response->json('data'))->pluck('id_pesan')->all());
     }
 
-    public function test_kadiv_pesan_page_renders_sort_filter_controls(): void
+    public function test_kadiv_pesan_page_renders_conversation_workspace_controls(): void
     {
         $kadiv = $this->createAccount('KD-1', 'Kadiv IT', 'DIV-IT', 'ROLE-KADIV', 'kadiv.it');
 
         $this->actingAs($kadiv)->get('/kadiv/pesan')
             ->assertOk()
             ->assertSee('id="kadivPesanSearch"', false)
-            ->assertSee('id="kadivPesanTipe"', false)
-            ->assertSee('id="kadivPesanArah"', false)
-            ->assertSee('Kirim Pesan');
+            ->assertSee('Cari percakapan...', false)
+            ->assertSee('wire:click="setFilter(\'surat\')"', false)
+            ->assertSee('Pesan baru');
     }
 
     public function test_staff_list_sorts_by_nama_tugas_and_login(): void

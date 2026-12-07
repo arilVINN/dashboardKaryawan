@@ -170,9 +170,9 @@
                 ];
             @endphp
 
-            <div class="pt-3 border-t border-white/10">
-                <div class="px-3 pb-1">
-                    <p class="sidebar-text text-[10px] font-bold uppercase tracking-wider text-slate-300/80">
+            <div class="mt-3 pt-3.5 border-t border-white/40">
+                <div class="px-3 pb-1.5">
+                    <p class="sidebar-text text-[11px] font-bold uppercase tracking-widest text-white">
                         Keuangan Perusahaan
                     </p>
                 </div>
@@ -234,8 +234,8 @@
             </div>
 
         @else
-            <div class="pt-3 pb-1 border-t border-white/10">
-                <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-300/80 sidebar-text">Keuangan Divisi</p>
+            <div class="mt-3 pt-3.5 pb-1 border-t border-white/40">
+                <p class="px-3 text-[11px] font-bold uppercase tracking-widest text-white sidebar-text">Keuangan Divisi</p>
             </div>
 
             {{-- Pengajuan Dana --}}

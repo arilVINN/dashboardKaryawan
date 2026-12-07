@@ -117,14 +117,29 @@
                             class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                     </div>
 
-                    <div>
-                        <label for="nominal_diajukan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">
-                            Nominal dana yang diajukan (Rp) <span class="text-[#B91C1C]">*</span>
-                        </label>
-                        <input type="number" id="nominal_diajukan" name="nominal_diajukan"
-                            value="{{ old('nominal_diajukan') }}" min="1" step="1" placeholder="Contoh: 1500000"
-                            required
-                            class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="nominal_diajukan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">
+                                Nominal dana yang diajukan (Rp) <span class="text-[#B91C1C]">*</span>
+                            </label>
+                            <input type="number" id="nominal_diajukan" name="nominal_diajukan"
+                                value="{{ old('nominal_diajukan') }}" min="1" step="1" placeholder="Contoh: 1500000"
+                                required
+                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] placeholder:text-[#4B5563] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                        </div>
+
+                        <div>
+                            <label for="waktu_tenggat" class="mb-1 block text-[12px] font-medium text-[#4B5563]">
+                                Waktu tenggat (deadline divisi) <span class="text-[#B91C1C]">*</span>
+                            </label>
+                            <input type="date" id="waktu_tenggat" name="waktu_tenggat"
+                                value="{{ old('waktu_tenggat') }}" min="{{ now()->toDateString() }}"
+                                required
+                                class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                            <p class="mt-1 text-[11px] text-[#4B5563]">
+                                Batas waktu dana dibutuhkan oleh divisi.
+                            </p>
+                        </div>
                     </div>
 
                     <div>

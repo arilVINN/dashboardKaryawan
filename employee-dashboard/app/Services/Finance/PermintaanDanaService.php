@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Gate;
  */
 class PermintaanDanaService
 {
-    public function approve(string $id, User2 $user, ?string $catatan = null): KPermintDana
+    public function approve(string $id, User2 $user, ?string $catatan = null, ?string $buktiAcc = null): KPermintDana
     {
-        return DB::transaction(function () use ($id, $user, $catatan) {
+        return DB::transaction(function () use ($id, $user, $catatan, $buktiAcc) {
             $permintaan = KPermintDana::with('divisi')->lockForUpdate()->findOrFail($id);
 
             Gate::forUser($user)->authorize('approve', $permintaan);
@@ -29,12 +29,18 @@ class PermintaanDanaService
 
             $alasan = $catatan ?: 'Disetujui melalui konfirmasi finance';
 
-            $permintaan->update([
+            $updateData = [
                 'status' => KPermintDana::STATUS_DISETUJUI,
                 'tanggal_disetujui' => now()->toDateString(),
                 'disetujui_oleh_id_user' => $user->id_user,
                 'catatan_finance' => $catatan,
-            ]);
+            ];
+
+            if (filled($buktiAcc)) {
+                $updateData['bukti_acc'] = $buktiAcc;
+            }
+
+            $permintaan->update($updateData);
 
             $this->catatAudit($user, $permintaan, KPermintDana::STATUS_DISETUJUI, $alasan, $catatan);
             $this->notifyRequester($permintaan, $user, KPermintDana::STATUS_DISETUJUI, null, $catatan);
