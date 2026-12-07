@@ -58,6 +58,7 @@ class FinanceNotificationVisibilityTest extends TestCase
             ->post(route('kadiv.pengajuanDana.store'), [
                 'judul_pengajuan' => 'Pengadaan server',
                 'keperluan' => 'Upgrade infrastruktur',
+                'waktu_tenggat' => now()->addDays(7)->toDateString(),
                 'nominal_diajukan' => 15000000,
             ])
             ->assertRedirect()
