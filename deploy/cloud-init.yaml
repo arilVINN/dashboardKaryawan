@@ -1,0 +1,47 @@
+#cloud-config
+# Template cloud-init untuk VPS Ubuntu 24.04.
+#
+# Ganti __SSH_PUBLIC_KEY__ dengan isi ~/.ssh/id_ed25519.pub (satu baris).
+# Jangan menaruh password, APP_KEY, atau token di file ini: log cloud-init
+# dapat dibaca dari dalam instance.
+#
+# Tempelkan file ini sebagai "user data" saat membuat VPS, jika penyedia
+# mendukung cloud-init. Jika tidak, gunakan deploy/bootstrap.sh lewat SSH.
+
+users:
+  - default
+  - name: deploy
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - openssh-server
+  - openssl
+  - ufw
+  - unattended-upgrades
+
+runcmd:
+  - [bash, -lc, "curl -fsSL https://get.docker.com | sh"]
+  - [systemctl, enable, --now, docker]
+  - [usermod, -aG, docker, deploy]
+  - [bash, -lc, "ufw default deny incoming; ufw default allow outgoing; ufw allow 22/tcp; ufw --force enable"]
+  - [bash, -lc, "timedatectl set-timezone Asia/Jakarta || true"]
+  - [bash, -lc, "swapon --show | grep -q . || (fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab)"]
+  - [bash, -lc, "sudo -u deploy -H git clone https://github.com/arilVINN/dashboardKaryawan.git /home/deploy/dashboard || true"]
+  - [bash, -lc, "chown -R deploy:deploy /home/deploy/dashboard || true"]
+
+final_message: |
+  Bootstrap cloud-init selesai.
+  Login sebagai deploy, lalu jalankan:
+    cd ~/dashboard
+    sudo ADMIN_IP="<ip-anda>" APP_URL="https://app.<domain>" bash deploy/bootstrap.sh
