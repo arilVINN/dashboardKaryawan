@@ -297,6 +297,7 @@ class WorkflowNotificationAccuracyTest extends TestCase
             ->post(route('kadiv.pengajuanDana.store'), [
                 'judul_pengajuan' => 'Pengadaan Monitor',
                 'keperluan' => 'Monitor tambahan untuk tim desain.',
+                'waktu_tenggat' => now()->addDays(7)->toDateString(),
                 'nominal_diajukan' => 7500000,
             ])
             ->assertRedirect();
@@ -313,9 +314,12 @@ class WorkflowNotificationAccuracyTest extends TestCase
             ->where('user_id_user', '!=', $this->financeKadiv->id_user)
             ->count());
 
+        Storage::fake('private');
+
         $this->actingAs($this->financeKadiv)
             ->post(route('kadiv.keuangan.permintaan.approve', $permintaan->id_kpd), [
                 'catatan_finance' => 'Sesuai pagu.',
+                'bukti_acc' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
             ])
             ->assertRedirect();
 
@@ -345,6 +349,7 @@ class WorkflowNotificationAccuracyTest extends TestCase
             ->post(route('kadiv.pengajuanDana.store'), [
                 'judul_pengajuan' => 'Perjalanan Dinas',
                 'keperluan' => 'Kunjungan klien luar kota.',
+                'waktu_tenggat' => now()->addDays(7)->toDateString(),
                 'nominal_diajukan' => 4000000,
             ])
             ->assertRedirect();
