@@ -1,0 +1,19 @@
+# Konfigurasi tunnel Cloudflare versi file (opsional).
+#
+# Cara termudah adalah memakai token dari Zero Trust:
+#   CLOUDFLARE_TUNNEL_TOKEN=... di .env
+#   docker compose --profile tunnel up -d
+#
+# File ini hanya dipakai jika tunnel dikelola manual dengan credentials JSON:
+#   cloudflared tunnel create dashboard
+#   cloudflared tunnel route dns dashboard app.example.co.id
+#
+# Lalu mount file ini dan credentials ke container cloudflared.
+
+tunnel: GANTI_TUNNEL_ID
+credentials-file: /etc/cloudflared/GANTI_TUNNEL_ID.json
+
+ingress:
+  - hostname: app.example.co.id
+    service: http://web:80
+  - service: http_status:404

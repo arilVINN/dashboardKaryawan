@@ -1,0 +1,18 @@
+# Contoh ~/.ssh/config untuk server produksi.
+#
+# Ganti HostName dengan IP VPS. Setelah bootstrap, login memakai user deploy.
+
+Host dashboard-prod
+    HostName 203.0.113.10
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    # Jika memakai Cloudflare Access untuk SSH, gunakan ProxyCommand:
+    # ProxyCommand cloudflared access ssh --hostname %h
+
+Host dashboard-dev
+    HostName 203.0.113.11
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 60

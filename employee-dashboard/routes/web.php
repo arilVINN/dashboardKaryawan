@@ -642,6 +642,13 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('kadiv.pengajuanDana.store');
         Route::get('/pengajuan-dana/riwayat', [PermintaanDanaController::class, 'riwayat'])->name('kadiv.pengajuanDana.riwayat');
+        Route::get('/pengajuan-dana/{id}/edit', [PermintaanDanaController::class, 'edit'])->name('kadiv.pengajuanDana.edit');
+        Route::put('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.pengajuanDana.update');
+        Route::delete('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.pengajuanDana.destroy');
 
         // Laporan Laba/Rugi per Kadiv
         Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('kadiv.laporanLabaRugi');

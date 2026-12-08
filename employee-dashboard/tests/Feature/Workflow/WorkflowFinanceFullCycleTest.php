@@ -38,6 +38,7 @@ class WorkflowFinanceFullCycleTest extends TestCase
             ->post(route('kadiv.pengajuanDana.store'), [
                 'judul_pengajuan' => 'Pengadaan Laptop Tim IT',
                 'keperluan' => 'Pembelian dua unit laptop untuk tim developer.',
+                'waktu_tenggat' => now()->addDays(7)->toDateString(),
                 'nominal_diajukan' => 15000000,
             ])
             ->assertRedirect(route('kadiv.pengajuanDana.riwayat'))
@@ -66,9 +67,11 @@ class WorkflowFinanceFullCycleTest extends TestCase
             ->assertRedirect(route('kadiv.dashboard'));
 
         // Finance approves the request.
+        Storage::fake('private');
         $this->actingAs($this->financeKadiv)
             ->post(route('kadiv.keuangan.permintaan.approve', $permintaan->id_kpd), [
                 'catatan_finance' => 'Sesuai pagu anggaran IT.',
+                'bukti_acc' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -120,6 +123,7 @@ class WorkflowFinanceFullCycleTest extends TestCase
             ->post(route('kadiv.pengajuanDana.store'), [
                 'judul_pengajuan' => 'Perjalanan Dinas Luar Kota',
                 'keperluan' => 'Kunjungan klien.',
+                'waktu_tenggat' => now()->addDays(7)->toDateString(),
                 'nominal_diajukan' => 4000000,
             ])
             ->assertRedirect();

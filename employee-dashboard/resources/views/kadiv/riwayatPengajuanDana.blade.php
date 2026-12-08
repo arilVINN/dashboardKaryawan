@@ -57,6 +57,18 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div
+                    class="mt-4 flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[13px] text-[#991B1B]">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path fill-rule="evenodd"
+                            d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm-1-5a1 1 0 1 1 2 0v2a1 1 0 1 1-2 0v-2Zm1-8a1 1 0 0 0-1 1v4a1 1 0 1 0 2 0V6a1 1 0 0 0-1-1Z"
+                            clip-rule="evenodd"></path>
+                    </svg>
+                    <span>{{ session('error') }}</span>
+                </div>
+            @endif
+
             {{-- Table --}}
             <div class="mt-5 overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="overflow-x-auto">
@@ -71,6 +83,7 @@
                                 <th scope="col" class="px-4 py-3 text-[12px] font-medium">Catatan finance</th>
                                 <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Lampiran</th>
                                 <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Bukti ACC</th>
+                                <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
@@ -158,10 +171,27 @@
                                             <span class="text-[12px] text-[#6B7280]">-</span>
                                         @endif
                                     </td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                                        @if ($item->isMenunggu())
+                                            <div class="inline-flex items-center justify-center gap-2">
+                                                <a href="{{ route('kadiv.pengajuanDana.edit', $item->id_kpd) }}"
+                                                    class="inline-flex h-8 items-center rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-2.5 text-[12px] font-medium text-[#B45309] transition hover:bg-[#FEF3C7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]">
+                                                    Edit
+                                                </a>
+                                                <button type="button"
+                                                    onclick="bukaModalHapusPengajuan('{{ route('kadiv.pengajuanDana.destroy', $item->id_kpd) }}', '{{ $item->nomor_pengajuan }}', '{{ addslashes($item->judul_pengajuan) }}')"
+                                                    class="inline-flex h-8 items-center rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 text-[12px] font-medium text-[#B91C1C] transition hover:bg-[#FEE2E2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]">
+                                                    Hapus
+                                                </button>
+                                            </div>
+                                        @else
+                                            <span class="text-[12px] text-[#6B7280]">-</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
+                                    <td colspan="9" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
                                         Belum ada pengajuan dana untuk divisi Anda.
                                     </td>
                                 </tr>
@@ -185,6 +215,64 @@
             </div>
         </main>
     </div>
+
+    {{-- Modal Konfirmasi Hapus --}}
+    <div id="modalHapusPengajuan" class="fixed inset-0 z-50 hidden items-center justify-center p-4"
+        style="background-color: rgba(15, 40, 55, 0.45);" onclick="if (event.target === this) tutupModalHapusPengajuan()">
+        <div class="w-full max-w-[420px] rounded-xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true"
+            aria-labelledby="hapus-pengajuan-title">
+            <div class="flex items-start justify-between gap-4">
+                <h3 id="hapus-pengajuan-title" class="text-[16px] font-semibold text-[#172B36]">
+                    Hapus pengajuan dana?
+                </h3>
+                <button type="button" onclick="tutupModalHapusPengajuan()" aria-label="Tutup dialog"
+                    class="rounded-lg p-1 text-[#4B5563] transition hover:bg-[#F5FAFC] hover:text-[#172B36]">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="mt-2 text-[13px] leading-relaxed text-[#4B5563]">
+                Pengajuan <span id="hapusNomorPengajuan" class="font-mono font-semibold text-[#172B36]"></span>
+                (<span id="hapusJudulPengajuan" class="font-medium text-[#172B36]"></span>) akan dihapus permanen.
+            </p>
+            <form id="formHapusPengajuan" method="POST" action="" class="mt-5 flex items-center justify-end gap-2">
+                @csrf
+                @method('DELETE')
+                <button type="button" onclick="tutupModalHapusPengajuan()"
+                    class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                    Batal
+                </button>
+                <button type="submit"
+                    class="inline-flex h-9 items-center rounded-lg bg-[#B91C1C] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#991B1B]">
+                    Ya, hapus
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function bukaModalHapusPengajuan(actionUrl, nomor, judul) {
+            document.getElementById('formHapusPengajuan').action = actionUrl;
+            document.getElementById('hapusNomorPengajuan').textContent = nomor;
+            document.getElementById('hapusJudulPengajuan').textContent = judul;
+            const modal = document.getElementById('modalHapusPengajuan');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function tutupModalHapusPengajuan() {
+            const modal = document.getElementById('modalHapusPengajuan');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                tutupModalHapusPengajuan();
+            }
+        });
+    </script>
 
 </body>
 

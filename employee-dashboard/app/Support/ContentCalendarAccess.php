@@ -103,6 +103,22 @@ class ContentCalendarAccess
     }
 
     /**
+     * Only division heads (kadiv) and directors may add social media accounts.
+     */
+    public static function canManageAccounts(?User2 $user): bool
+    {
+        if (! self::allows($user)) {
+            return false;
+        }
+
+        if ($user->isDirektur()) {
+            return true;
+        }
+
+        return (bool) $user->karyawan?->isKadiv();
+    }
+
+    /**
      * Only HR and Markom may add new jenis konten / konten pillar options.
      * Everyone who can open the calendar can still use the existing options.
      */

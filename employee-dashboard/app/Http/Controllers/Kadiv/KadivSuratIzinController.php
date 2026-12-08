@@ -213,35 +213,20 @@ class KadivSuratIzinController extends Controller
 
         $request->validate([
             'tanda_tangan' => [
-                'nullable',
+                'required',
                 'file',
                 'mimes:png,jpg,jpeg',
                 'max:5120',
-                'required_without:tanda_tangan_data',
-            ],
-            'tanda_tangan_data' => [
-                'nullable',
-                'string',
-                'max:8000000',
-                'required_without:tanda_tangan',
-                'regex:/^data:image\/png;base64,[A-Za-z0-9+\/=\r\n]+$/',
             ],
         ]);
 
         try {
-            if ($request->hasFile('tanda_tangan')) {
-                $this->signatures->store($request->file('tanda_tangan'), $kadiv);
-            } else {
-                $this->signatures->storeDataUri(
-                    (string) $request->input('tanda_tangan_data'),
-                    $kadiv
-                );
-            }
+            $this->signatures->store($request->file('tanda_tangan'), $kadiv);
         } catch (\Throwable $e) {
             report($e);
 
             return back()->withErrors([
-                'tanda_tangan' => 'Tanda tangan tidak valid. Gunakan PNG/JPG yang jelas atau gambar ulang tanda tangan.',
+                'tanda_tangan' => 'Tanda tangan tidak valid. Gunakan PNG/JPG yang jelas.',
             ]);
         }
 

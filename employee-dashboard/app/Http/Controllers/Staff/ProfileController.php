@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staff;
 use App\Actions\StoreKaryawanFoto;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Karyawan;
 use App\Support\AccountSecurity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -55,6 +56,7 @@ class ProfileController extends Controller
                 'tanggal_rekrut' => $tglMasuk ? Carbon::parse($tglMasuk)->format('Y-m-d') : null,
                 'tanggal_akhir_kontrak' => $tglAkhirKontrak ? Carbon::parse($tglAkhirKontrak)->locale('id')->translatedFormat('j M Y') : null,
                 'tanggal_lahir' => $tglLahir ? Carbon::parse($tglLahir)->locale('id')->translatedFormat('j M Y') : '-',
+                'tanggal_lahir_input' => $tglLahir ? Carbon::parse($tglLahir)->format('Y-m-d') : null,
                 'jenis_kelamin' => $textOrDash($karyawan?->jenis_kelamin),
                 'tingkatan' => $user->role?->nama_role ? ucfirst($user->role->nama_role) : ($jabatan !== '-' ? $jabatan : 'Staff'),
                 'tanggal_dibuat' => $user->created_at ? $user->created_at->locale('id')->translatedFormat('j M Y') : '-',
@@ -80,8 +82,13 @@ class ProfileController extends Controller
                 Rule::unique('karyawans', 'email')->ignore($user->karyawan->id_karyawan, 'id_karyawan'),
             ],
             'no_telepon' => 'required|string|max:20',
+            'jenis_kelamin' => ['nullable', Rule::in(['Laki-laki', 'Perempuan'])],
+            'tanggal_lahir' => ['nullable', 'date', 'before:today'],
+            'pendidikan' => ['nullable', 'string', Rule::in(Karyawan::pendidikanOptions())],
             'alamat' => 'required|string',
             'no_rekening' => 'nullable|string|max:50',
+        ], [
+            'tanggal_lahir.before' => 'Tanggal lahir harus sebelum hari ini.',
         ]);
 
         $user->karyawan->update($validated);

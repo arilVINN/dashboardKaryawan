@@ -15,6 +15,7 @@ use App\Models\Tugas;
 use App\Models\User2;
 use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -50,9 +51,10 @@ class SecureFileController extends Controller
 
         abort_if($disk === null, 404);
 
-        $downloadName = $this->downloadFilename($prefix, $record, $path);
+        /** @var FilesystemAdapter $filesystem */
+        $filesystem = Storage::disk($disk);
 
-        return Storage::disk($disk)->download($path, $downloadName, [
+        return $filesystem->download($path, basename($path), [
             'Content-Type' => $this->mime($path),
             // Sensitive documents must not be cached by shared proxies or the
             // browser history of a shared workstation.
@@ -159,7 +161,7 @@ class SecureFileController extends Controller
             return false;
         }
 
-        if ($isExecutive) {
+        if ($isExecutive || $isHrd) {
             return true;
         }
 
@@ -290,24 +292,5 @@ class SecureFileController extends Controller
             'zip' => 'application/zip',
             default => 'application/octet-stream',
         };
-    }
-
-    private function downloadFilename(string $prefix, Model $record, string $path): string
-    {
-        $explicit = match (true) {
-            $record instanceof Tugas => $record->file_pendukung_name,
-            $record instanceof SubmitTugas && $prefix === 'revisi' => $record->file_revisi_name,
-            $record instanceof SubmitTugas => $record->file_hasil_name,
-            $record instanceof DailyJournal => $record->file_nama_asli,
-            $record instanceof TowerDatabase => $record->file_name,
-            default => null,
-        };
-
-        $explicit = is_string($explicit) ? trim(basename($explicit)) : '';
-        if ($explicit !== '' && $explicit !== '-') {
-            return $explicit;
-        }
-
-        return FileStorage::originalFilename($path);
     }
 }

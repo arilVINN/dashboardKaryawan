@@ -85,7 +85,7 @@ class JurnalUmumTest extends TestCase
     public function test_finance_can_export_jurnal_for_selected_month_and_division(): void
     {
         $division = JurnalDivisi::where('kode', 'D01')->firstOrFail();
-        $account = CoaAkun::where('kode', '1101')->firstOrFail();
+        $account = CoaAkun::where('kode', '1110')->firstOrFail();
 
         $entry = JurnalEntry::create([
             'entry_date' => '2026-11-12',
@@ -117,7 +117,7 @@ class JurnalUmumTest extends TestCase
             return $rows->count() === 2
                 && $rows[0][0] === '2026-11-12'
                 && $rows[0][1] === 'Kas - Saldo kas'
-                && $rows[0][2] === '1101'
+                && $rows[0][2] === '1110'
                 && $rows[0][3] === 'D01'
                 && $rows[0][4] === 1500000
                 && $rows[0][5] === 0
@@ -149,8 +149,8 @@ class JurnalUmumTest extends TestCase
 
         $debitLine = $entry->lines->first(fn (JurnalLine $line) => $line->debit > 0);
         $creditLine = $entry->lines->first(fn (JurnalLine $line) => $line->credit > 0);
-        $this->assertSame('1101', $debitLine->account->kode);
-        $this->assertSame('4101', $creditLine->account->kode);
+        $this->assertSame('1110', $debitLine->account->kode);
+        $this->assertSame('4110', $creditLine->account->kode);
         $this->assertSame(0, $debitLine->sort_order);
         $this->assertSame(1, $creditLine->sort_order);
 
@@ -174,8 +174,8 @@ class JurnalUmumTest extends TestCase
 
         $entry = JurnalEntry::with('lines.account')->firstOrFail();
         $this->assertStringStartsWith('DMOUT', $entry->ref_code);
-        $this->assertSame('5102', $entry->lines->first(fn (JurnalLine $l) => $l->debit > 0)->account->kode);
-        $this->assertSame('1101', $entry->lines->first(fn (JurnalLine $l) => $l->credit > 0)->account->kode);
+        $this->assertSame('7700', $entry->lines->first(fn (JurnalLine $l) => $l->debit > 0)->account->kode);
+        $this->assertSame('1110', $entry->lines->first(fn (JurnalLine $l) => $l->credit > 0)->account->kode);
     }
 
     public function test_pencairan_dana_creates_journal_in_same_transaction(): void
@@ -213,8 +213,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_imbalanced_journal_is_rejected_and_transaction_rolls_back(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         try {
             DB::transaction(function () use ($kas, $pendapatan) {
@@ -240,8 +240,8 @@ class JurnalUmumTest extends TestCase
     public function test_manual_journal_is_locked_until_division_and_account_chosen(): void
     {
         $divisi = JurnalDivisi::firstOrFail();
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $component = Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
@@ -281,8 +281,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_cancel_creates_reversing_entry_without_touching_original(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $original = app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-12',
@@ -334,7 +334,7 @@ class JurnalUmumTest extends TestCase
             ->call('toggleCoaPanel')
             ->assertSee('Kas')
             ->assertDontSee($inactive->nama)
-            ->set('coaSearch', '1101')
+            ->set('coaSearch', '1110')
             ->assertSee('Kas')
             ->assertDontSee('Pendapatan Jasa')
             ->set('coaSearch', 'tidak-ada')
@@ -344,8 +344,8 @@ class JurnalUmumTest extends TestCase
     public function test_totals_are_computed_over_all_entries_not_only_current_page(): void
     {
         $service = app(JurnalEntryService::class);
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
         $divisiId = JurnalDivisi::first()->id;
 
         for ($i = 1; $i <= 12; $i++) {
@@ -392,8 +392,8 @@ class JurnalUmumTest extends TestCase
     public function test_division_selection_survives_adding_rows_and_saving(): void
     {
         $divisi = JurnalDivisi::firstOrFail();
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
@@ -417,8 +417,8 @@ class JurnalUmumTest extends TestCase
     public function test_adding_two_rows_can_be_balanced_and_saved(): void
     {
         $divisi = JurnalDivisi::firstOrFail();
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
@@ -478,8 +478,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_ref_column_renders_coa_code_and_manual_entries_have_no_ref_code(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-12',
@@ -495,18 +495,18 @@ class JurnalUmumTest extends TestCase
         $component = Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)
             ->set('periode', '2026-11')
-            ->assertSee('1101')
-            ->assertSee('4101')
+            ->assertSee('1110')
+            ->assertSee('4110')
             ->assertSee('Manual tanpa ref');
 
-        $this->assertMatchesRegularExpression('/font-mono[^>]*>\s*1101\s*<\/td>/', $component->html());
-        $this->assertMatchesRegularExpression('/font-mono[^>]*>\s*4101\s*<\/td>/', $component->html());
+        $this->assertMatchesRegularExpression('/font-mono[^>]*>\s*1110\s*<\/td>/', $component->html());
+        $this->assertMatchesRegularExpression('/font-mono[^>]*>\s*4110\s*<\/td>/', $component->html());
     }
 
     public function test_each_line_keeps_its_own_description_and_entry_has_none(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $entry = app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-15',
@@ -532,8 +532,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_finance_can_edit_a_journal_line_and_it_is_audited(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $entry = app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-12',
@@ -567,8 +567,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_setting_both_debit_and_credit_keeps_only_one_side(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $entry = app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-12',
@@ -594,8 +594,8 @@ class JurnalUmumTest extends TestCase
 
     public function test_finance_can_delete_a_journal_line_and_it_is_audited(): void
     {
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         $entry = app(JurnalEntryService::class)->createManual([
             'entry_date' => '2026-11-12',
@@ -641,8 +641,8 @@ class JurnalUmumTest extends TestCase
     public function test_manual_entry_saves_smoothly_without_reselecting_division(): void
     {
         $divisi = JurnalDivisi::where('kode', 'D02')->firstOrFail();
-        $kas = CoaAkun::where('kode', '1101')->firstOrFail();
-        $pendapatan = CoaAkun::where('kode', '4101')->firstOrFail();
+        $kas = CoaAkun::where('kode', '1110')->firstOrFail();
+        $pendapatan = CoaAkun::where('kode', '4110')->firstOrFail();
 
         Livewire::actingAs($this->finance)
             ->test(JurnalUmumTable::class)

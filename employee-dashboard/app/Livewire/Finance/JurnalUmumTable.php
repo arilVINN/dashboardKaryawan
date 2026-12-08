@@ -137,18 +137,53 @@ class JurnalUmumTable extends Component
 
     public function getActiveAccountsProperty(): Collection
     {
+        $urutanKategori = [
+            '-',
+            'Aktiva',
+            'Aktiva Lancar',
+            'Aktiva Tetap',
+            'Pasiva',
+            'Hutang Lancar',
+            'Titipan',
+            'Modal',
+            'Pendapatan Usaha',
+            'Beban Pokok Jasa',
+            'Beban Operasional',
+            'Beban Penyusutan',
+            'Beban Pemasaran',
+            'Pendapatan Non Operasional',
+        ];
+
         return CoaAkun::aktif()->orderBy('kode')->get()
-            ->groupBy('kelompok')
-            ->sortBy(fn ($group, $key) => array_search($key, CoaAkun::KELOMPOK, true));
+            ->groupBy('kelompok_detail')
+            ->sortBy(fn ($group, $key) => array_search($key, $urutanKategori, true));
     }
 
     private function filteredAccounts(string $search): Collection
     {
+        $urutanKategori = [
+            '-',
+            'Aktiva',
+            'Aktiva Lancar',
+            'Aktiva Tetap',
+            'Pasiva',
+            'Hutang Lancar',
+            'Titipan',
+            'Modal',
+            'Pendapatan Usaha',
+            'Beban Pokok Jasa',
+            'Beban Operasional',
+            'Beban Penyusutan',
+            'Beban Pemasaran',
+            'Pendapatan Non Operasional',
+        ];
+
         $query = CoaAkun::aktif()->orderBy('kode');
         $search = trim($search);
 
         if ($search !== '') {
             $term = '%'.strtolower($search).'%';
+
             $query->where(function ($q) use ($term) {
                 $q->whereRaw('LOWER(kode) LIKE ?', [$term])
                     ->orWhereRaw('LOWER(nama) LIKE ?', [$term]);
@@ -156,10 +191,9 @@ class JurnalUmumTable extends Component
         }
 
         return $query->get()
-            ->groupBy('kelompok')
-            ->sortBy(fn ($group, $key) => array_search($key, CoaAkun::KELOMPOK, true));
+            ->groupBy('kelompok_detail')
+            ->sortBy(fn ($group, $key) => array_search($key, $urutanKategori, true));
     }
-
     // ── Panel / dialog toggles ────────────────────────────────────────────
 
     public function toggleCoaPanel(): void

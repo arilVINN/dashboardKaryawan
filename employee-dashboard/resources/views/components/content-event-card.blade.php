@@ -43,6 +43,15 @@
         <span class="text-[12px] leading-tight text-[#4B5563]">{{ $event['date_label'] }}</span>
     @endif
 
+    @if (! empty($event['creator_name']))
+        <span class="flex items-center gap-1 text-[11px] leading-tight text-[#4B5563]">
+            <svg class="h-3 w-3 shrink-0 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path>
+            </svg>
+            <span class="truncate">{{ $event['creator_name'] }}</span>
+        </span>
+    @endif
+
     <span class="mt-auto flex items-end justify-between gap-2 pt-1">
         <span class="flex min-w-0 flex-col items-start gap-1">
             <span class="flex flex-wrap items-center gap-1">

@@ -14,6 +14,8 @@ use App\Services\Finance\PermintaanDanaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -134,6 +136,11 @@ class PermintaanDanaController extends Controller
      */
     public function approve(Request $request, string $id): RedirectResponse
     {
+        // Authorization must run before validation: a user who may not approve
+        // this request should get the policy response, not a file-upload error.
+        $permintaan = KPermintDana::findOrFail($id);
+        Gate::forUser($request->user())->authorize('approve', $permintaan);
+
         $request->validate([
             'bukti_acc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
         ], [
@@ -163,6 +170,9 @@ class PermintaanDanaController extends Controller
      */
     public function reject(Request $request, string $id): RedirectResponse
     {
+        $permintaan = KPermintDana::findOrFail($id);
+        Gate::forUser($request->user())->authorize('reject', $permintaan);
+
         $data = $request->validate([
             'catatan_finance' => ['required', 'string', 'max:500'],
         ], [
@@ -271,5 +281,92 @@ class PermintaanDanaController extends Controller
             ->paginate(10);
 
         return view('kadiv.riwayatPengajuanDana', compact('riwayat'));
+    }
+
+    /**
+     * Form edit pengajuan dana (hanya jika status masih menunggu).
+     */
+    public function edit(string $id): View|RedirectResponse
+    {
+        $permintaan = $this->findOwnedPermintaan($id);
+
+        if (! $permintaan->isMenunggu()) {
+            return redirect()->route('kadiv.pengajuanDana.riwayat')
+                ->with('error', 'Pengajuan yang sudah diproses tidak dapat diubah.');
+        }
+
+        return view('kadiv.editPengajuanDana', compact('permintaan'));
+    }
+
+    /**
+     * Simpan perubahan pengajuan dana (hanya jika status masih menunggu).
+     */
+    public function update(Request $request, string $id): RedirectResponse
+    {
+        $permintaan = $this->findOwnedPermintaan($id);
+
+        if (! $permintaan->isMenunggu()) {
+            return redirect()->route('kadiv.pengajuanDana.riwayat')
+                ->with('error', 'Pengajuan yang sudah diproses tidak dapat diubah.');
+        }
+
+        $data = $request->validate([
+            'judul_pengajuan' => ['required', 'string', 'max:250'],
+            'keperluan' => ['required', 'string', 'max:250'],
+            'waktu_tenggat' => ['required', 'date', 'after_or_equal:today'],
+            'nominal_diajukan' => ['required', 'numeric', 'min:1'],
+            'lampiran_proposal' => ['nullable', 'file', 'mimes:pdf,xlsx,xls,doc,docx', 'max:5120'],
+        ], [
+            'waktu_tenggat.required' => 'Waktu tenggat wajib diisi.',
+            'waktu_tenggat.date' => 'Format waktu tenggat tidak valid.',
+            'waktu_tenggat.after_or_equal' => 'Waktu tenggat minimal hari ini.',
+        ]);
+
+        if ($request->hasFile('lampiran_proposal')) {
+            if (filled($permintaan->lampiran_proposal)) {
+                Storage::disk('private')->delete($permintaan->lampiran_proposal);
+            }
+
+            $data['lampiran_proposal'] = $request->file('lampiran_proposal')
+                ->store('keuangan/proposal', 'private');
+        }
+
+        $permintaan->update($data);
+
+        return redirect()->route('kadiv.pengajuanDana.riwayat')
+            ->with('success', 'Pengajuan dana '.$permintaan->nomor_pengajuan.' berhasil diperbarui.');
+    }
+
+    /**
+     * Hapus pengajuan dana (hanya jika status masih menunggu).
+     */
+    public function destroy(string $id): RedirectResponse
+    {
+        $permintaan = $this->findOwnedPermintaan($id);
+
+        if (! $permintaan->isMenunggu()) {
+            return redirect()->route('kadiv.pengajuanDana.riwayat')
+                ->with('error', 'Pengajuan yang sudah diproses tidak dapat dihapus.');
+        }
+
+        if (filled($permintaan->lampiran_proposal)) {
+            Storage::disk('private')->delete($permintaan->lampiran_proposal);
+        }
+
+        $nomor = $permintaan->nomor_pengajuan;
+        $permintaan->delete();
+
+        return redirect()->route('kadiv.pengajuanDana.riwayat')
+            ->with('success', 'Pengajuan dana '.$nomor.' berhasil dihapus.');
+    }
+
+    private function findOwnedPermintaan(string $id): KPermintDana
+    {
+        $user = Auth::user();
+        $divisiId = $user->karyawan?->divisi_id_divisi;
+
+        return KPermintDana::where('id_kpd', $id)
+            ->where('divisi_id_divisi', $divisiId)
+            ->firstOrFail();
     }
 }
