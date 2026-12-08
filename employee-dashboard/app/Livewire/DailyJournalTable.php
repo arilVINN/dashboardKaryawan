@@ -591,7 +591,8 @@ class DailyJournalTable extends Component
                 return collect();
             }
 
-            $query->where('divisi_id_divisi', $divisionId);
+            $query->where('divisi_id_divisi', $divisionId)
+                ->where('id_karyawan', '!=', $user->karyawan_id_karyawan);
         } elseif (! in_array($role, ['hrd', 'direktur', 'direksi', 'superadmin'], true)) {
             return collect();
         }
