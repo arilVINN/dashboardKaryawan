@@ -106,21 +106,21 @@
 
             {{-- Filter status --}}
             <form method="GET" action="{{ route('kadiv.catatanKeuangan') }}"
-                class="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-[#E2E8EC] bg-white p-4 shadow-sm">
-                <div class="flex min-w-[12rem] flex-1 flex-col gap-1.5 sm:max-w-[16rem]">
+                class="mt-3 flex flex-wrap items-end gap-3">
+                <div class="flex min-w-[10rem] flex-col gap-1">
                     <label for="filter_status_klien" class="text-[12px] font-medium text-[#4B5563]">Status Klien</label>
                     <select id="filter_status_klien" name="status_klien" onchange="this.form.submit()"
-                        class="h-10 w-full cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                        class="h-9 min-w-[10rem] cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         <option value="">Semua Status</option>
                         @foreach ($statusKlienOptions as $value => $label)
                             <option value="{{ $value }}" @selected($statusKlien === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="flex min-w-[12rem] flex-1 flex-col gap-1.5 sm:max-w-[16rem]">
+                <div class="flex min-w-[10rem] flex-col gap-1">
                     <label for="filter_status_vendor" class="text-[12px] font-medium text-[#4B5563]">Status Pihak Ketiga</label>
                     <select id="filter_status_vendor" name="status_vendor" onchange="this.form.submit()"
-                        class="h-10 w-full cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                        class="h-9 min-w-[10rem] cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         <option value="">Semua Status</option>
                         @foreach ($statusVendorOptions as $value => $label)
                             <option value="{{ $value }}" @selected($statusVendor === $value)>{{ $label }}</option>
@@ -129,13 +129,13 @@
                 </div>
                 @if ($statusKlien !== '' || $statusVendor !== '')
                     <a href="{{ route('kadiv.catatanKeuangan') }}"
-                        class="inline-flex h-10 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[13px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                        class="inline-flex h-9 items-center rounded-lg px-2 text-[12px] font-medium text-[#0097B2] transition hover:underline">
                         Reset
                     </a>
                 @endif
                 <noscript>
                     <button type="submit"
-                        class="inline-flex h-10 items-center rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white">
+                        class="inline-flex h-9 items-center rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white">
                         Terapkan
                     </button>
                 </noscript>
@@ -366,19 +366,27 @@
     </div>
 
     {{-- MODAL: Tambah / Edit Catatan Keuangan --}}
+    @php
+        $oldMode = old('form_mode', 'create');
+        $oldId = old('form_id');
+        $isEditError = $oldMode === 'edit' && filled($oldId);
+    @endphp
     <div id="modalCatatan"
         class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4
                bg-[rgba(86,94,116,0.4)] backdrop-blur-sm transition-opacity duration-150 ease-in-out">
-        <form id="formCatatan" data-modal-panel action="{{ route('kadiv.catatanKeuangan.store') }}" method="POST"
-            enctype="multipart/form-data"
+        <form id="formCatatan" data-modal-panel
+            action="{{ $isEditError ? route('kadiv.catatanKeuangan.update', $oldId) : route('kadiv.catatanKeuangan.store') }}"
+            method="POST" enctype="multipart/form-data"
             class="bg-white rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col
                    shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
             @csrf
-            <input type="hidden" name="_method" id="catatanMethod" value="PUT" disabled>
+            <input type="hidden" name="_method" id="catatanMethod" value="PUT" @disabled(! $isEditError)>
+            <input type="hidden" name="form_mode" id="catatanFormMode" value="{{ $isEditError ? 'edit' : 'create' }}">
+            <input type="hidden" name="form_id" id="catatanFormId" value="{{ $oldId }}">
 
             <div class="flex items-center justify-between px-6 py-4 border-b border-[#E2E8EC] bg-[#F8FAFC] rounded-t-xl">
                 <div>
-                    <h3 id="catatanModalTitle" class="text-base font-bold text-[#172B36]">Tambah Data Catatan Keuangan</h3>
+                    <h3 id="catatanModalTitle" class="text-base font-bold text-[#172B36]">{{ $isEditError ? 'Edit Data Catatan Keuangan' : 'Tambah Data Catatan Keuangan' }}</h3>
                     <p class="text-xs text-[#4B5563]">Satu data mewakili satu buku: data klien/penulis dan pihak ketiga.</p>
                 </div>
                 <button type="button" data-modal-close="modalCatatan"
@@ -398,12 +406,12 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="nama_penulis" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Nama Penulis <span class="text-[#B91C1C]">*</span></label>
-                            <input type="text" id="nama_penulis" name="nama_penulis" required
+                            <input type="text" id="nama_penulis" name="nama_penulis" value="{{ old('nama_penulis') }}" required
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="judul_buku" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Judul Buku <span class="text-[#B91C1C]">*</span></label>
-                            <input type="text" id="judul_buku" name="judul_buku" required
+                            <input type="text" id="judul_buku" name="judul_buku" value="{{ old('judul_buku') }}" required
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                     </div>
@@ -411,17 +419,17 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label for="harga_deal" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Harga Deal (Rp) <span class="text-[#B91C1C]">*</span></label>
-                            <input type="number" id="harga_deal" name="harga_deal" required min="0" step="1"
+                            <input type="number" id="harga_deal" name="harga_deal" value="{{ old('harga_deal') }}" required min="0" step="1"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="dp_kode_invoice" class="mb-1 block text-[12px] font-medium text-[#4B5563]">DP Kode Invoice</label>
-                            <input type="text" id="dp_kode_invoice" name="dp_kode_invoice"
+                            <input type="text" id="dp_kode_invoice" name="dp_kode_invoice" value="{{ old('dp_kode_invoice') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="jumlah_dp_masuk" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Jumlah DP ke Perusahaan (Rp)</label>
-                            <input type="number" id="jumlah_dp_masuk" name="jumlah_dp_masuk" min="0" step="1"
+                            <input type="number" id="jumlah_dp_masuk" name="jumlah_dp_masuk" value="{{ old('jumlah_dp_masuk') }}" min="0" step="1"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                     </div>
@@ -429,7 +437,7 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label for="tanggal_dp" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Tanggal DP</label>
-                            <input type="date" id="tanggal_dp" name="tanggal_dp"
+                            <input type="date" id="tanggal_dp" name="tanggal_dp" value="{{ old('tanggal_dp') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
@@ -442,7 +450,7 @@
                             <select id="status_pelunasan" name="status_pelunasan"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                                 @foreach ($statusKlienOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
+                                    <option value="{{ $value }}" @selected(old('status_pelunasan', 'belum_lunas') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -451,12 +459,12 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label for="invoice_pelunasan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Invoice Pelunasan</label>
-                            <input type="text" id="invoice_pelunasan" name="invoice_pelunasan"
+                            <input type="text" id="invoice_pelunasan" name="invoice_pelunasan" value="{{ old('invoice_pelunasan') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="tanggal_pelunasan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Tanggal Pelunasan</label>
-                            <input type="date" id="tanggal_pelunasan" name="tanggal_pelunasan"
+                            <input type="date" id="tanggal_pelunasan" name="tanggal_pelunasan" value="{{ old('tanggal_pelunasan') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
@@ -474,12 +482,12 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="nama_pihak_ketiga" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Nama Pihak Ketiga</label>
-                            <input type="text" id="nama_pihak_ketiga" name="nama_pihak_ketiga"
+                            <input type="text" id="nama_pihak_ketiga" name="nama_pihak_ketiga" value="{{ old('nama_pihak_ketiga') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="kode_invoice_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Kode Invoice Pihak ke-3</label>
-                            <input type="text" id="kode_invoice_vendor" name="kode_invoice_vendor"
+                            <input type="text" id="kode_invoice_vendor" name="kode_invoice_vendor" value="{{ old('kode_invoice_vendor') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                     </div>
@@ -487,12 +495,12 @@
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
                             <label for="jumlah_dp_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Jumlah DP (Rp)</label>
-                            <input type="number" id="jumlah_dp_vendor" name="jumlah_dp_vendor" min="0" step="1"
+                            <input type="number" id="jumlah_dp_vendor" name="jumlah_dp_vendor" value="{{ old('jumlah_dp_vendor') }}" min="0" step="1"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="tanggal_dp_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Tanggal DP</label>
-                            <input type="date" id="tanggal_dp_vendor" name="tanggal_dp_vendor"
+                            <input type="date" id="tanggal_dp_vendor" name="tanggal_dp_vendor" value="{{ old('tanggal_dp_vendor') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
@@ -508,18 +516,18 @@
                             <select id="status_pelunasan_vendor" name="status_pelunasan_vendor"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                                 @foreach ($statusVendorOptions as $value => $label)
-                                    <option value="{{ $value }}">{{ $label }}</option>
+                                    <option value="{{ $value }}" @selected(old('status_pelunasan_vendor', 'belum_lunas') === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
                             <label for="jumlah_pelunasan_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Jumlah Pelunasan (Rp)</label>
-                            <input type="number" id="jumlah_pelunasan_vendor" name="jumlah_pelunasan_vendor" min="0" step="1"
+                            <input type="number" id="jumlah_pelunasan_vendor" name="jumlah_pelunasan_vendor" value="{{ old('jumlah_pelunasan_vendor') }}" min="0" step="1"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
                             <label for="tanggal_pelunasan_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Tanggal Pelunasan</label>
-                            <input type="date" id="tanggal_pelunasan_vendor" name="tanggal_pelunasan_vendor"
+                            <input type="date" id="tanggal_pelunasan_vendor" name="tanggal_pelunasan_vendor" value="{{ old('tanggal_pelunasan_vendor') }}"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
                         </div>
                         <div>
@@ -550,6 +558,8 @@
     (function () {
         const form = document.getElementById('formCatatan');
         const method = document.getElementById('catatanMethod');
+        const formMode = document.getElementById('catatanFormMode');
+        const formId = document.getElementById('catatanFormId');
         const title = document.getElementById('catatanModalTitle');
         const filesBox = document.getElementById('catatanBerkasSaatIni');
         const filesLinks = document.getElementById('catatanBerkasLinks');
@@ -591,6 +601,8 @@
             form.action = createUrl;
             method.disabled = true;
             method.value = 'PUT';
+            formMode.value = 'create';
+            formId.value = '';
             title.textContent = 'Tambah Data Catatan Keuangan';
             filesBox.classList.add('hidden');
             filesLinks.innerHTML = '';
@@ -602,6 +614,8 @@
             form.action = data.action;
             method.disabled = false;
             method.value = 'PUT';
+            formMode.value = 'edit';
+            formId.value = data.id_catatan || '';
             title.textContent = 'Edit Data Catatan Keuangan';
             fillForm(data);
             setModal('modalCatatan', true);

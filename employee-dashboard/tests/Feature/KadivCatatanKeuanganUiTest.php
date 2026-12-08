@@ -155,6 +155,39 @@ class KadivCatatanKeuanganUiTest extends TestCase
             ->assertDontSee('Penulis CKP00007');
     }
 
+    public function test_validation_errors_preserve_form_input_and_edit_mode(): void
+    {
+        $record = $this->createRecord('CKP00009');
+
+        $this->withSession(['_old_input' => [
+            'form_mode' => 'create',
+            'nama_penulis' => 'Nama Tersimpan',
+            'judul_buku' => 'Judul Tersimpan',
+            'harga_deal' => 5000000,
+            'status_pelunasan' => 'dp',
+            'status_pelunasan_vendor' => 'sebagian',
+            'nama_pihak_ketiga' => 'Vendor Tersimpan',
+        ]])->actingAs($this->pubKadiv)
+            ->get('/kadiv/catatan-keuangan')
+            ->assertOk()
+            ->assertSee('value="Nama Tersimpan"', false)
+            ->assertSee('value="Judul Tersimpan"', false)
+            ->assertSee('value="5000000"', false)
+            ->assertSee('value="Vendor Tersimpan"', false)
+            ->assertSee('Tambah Data Catatan Keuangan');
+
+        $this->withSession(['_old_input' => [
+            'form_mode' => 'edit',
+            'form_id' => $record->id_catatan,
+            'nama_penulis' => 'Nama Edit',
+        ]])->actingAs($this->pubKadiv)
+            ->get('/kadiv/catatan-keuangan')
+            ->assertOk()
+            ->assertSee('Edit Data Catatan Keuangan')
+            ->assertSee('value="Nama Edit"', false)
+            ->assertSee('action="'.route('kadiv.catatanKeuangan.update', $record->id_catatan).'"', false);
+    }
+
     public function test_kadiv_can_store_record_with_all_attachments(): void
     {
         Storage::fake('private');
