@@ -6,6 +6,7 @@ use App\Models\CoaAkun;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
+
 class CoaSeeder extends Seeder
 {
     public function run(): void
@@ -26,6 +27,7 @@ class CoaSeeder extends Seeder
 
             foreach ($pindah as [$kodeLama, $namaLama, $kodeBaru, $namaBaru]) {
                 $targetExists = CoaAkun::where('kode', $kodeBaru)->exists();
+
                 if ($targetExists) {
                     CoaAkun::where('kode', $kodeLama)->delete();
                 } else {
@@ -39,6 +41,7 @@ class CoaSeeder extends Seeder
                         ]);
                 }
             }
+
             foreach ($this->daftarAkun() as [$kode, $nama]) {
                 CoaAkun::updateOrCreate(
                     ['kode' => $kode],
@@ -76,10 +79,6 @@ class CoaSeeder extends Seeder
         };
     }
     /**
-     * @return array<int, array{0:string,1:string}> [kode, nama]
-     */
-
-    /**
      * Menentukan kategori akun sesuai COA PT SILINDO.
      */
     private function kelompokDetail(string $kode): string
@@ -113,9 +112,9 @@ class CoaSeeder extends Seeder
         };
     }
 
+
     private function daftarAkun(): array
     {
-
         return [
             // ===== AKTIVA =====
             ['1000', 'Aktiva'],
