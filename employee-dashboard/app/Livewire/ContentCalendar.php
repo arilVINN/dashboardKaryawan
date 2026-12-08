@@ -7,11 +7,13 @@ use App\Models\ContentEvent;
 use App\Models\ContentEventComment;
 use App\Models\ContentPillar;
 use App\Models\ContentType;
+use App\Models\User2;
 use App\Support\ContentCalendarAccess;
 use App\Support\OptionColor;
 use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -108,7 +110,15 @@ class ContentCalendar extends Component
 
     public function booted(): void
     {
-        abort_unless(ContentCalendarAccess::allows(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::allows($this->currentUser()), 403);
+    }
+
+    private function currentUser(): ?User2
+    {
+        /** @var User2|null $user */
+        $user = Auth::user();
+
+        return $user;
     }
 
     public function mount(): void
@@ -144,7 +154,7 @@ class ContentCalendar extends Component
 
     public function openAccountForm(): void
     {
-        abort_unless(ContentCalendarAccess::canManageAccounts(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageAccounts($this->currentUser()), 403);
 
         $this->resetValidation();
         $this->accountName = '';
@@ -162,7 +172,7 @@ class ContentCalendar extends Component
 
     public function saveAccount(): void
     {
-        abort_unless(ContentCalendarAccess::canManageAccounts(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageAccounts($this->currentUser()), 403);
 
         $this->validate([
             'accountName' => ['required', 'string', 'max:80'],
@@ -202,7 +212,7 @@ class ContentCalendar extends Component
 
     public function openOptionForm(string $kind): void
     {
-        abort_unless(ContentCalendarAccess::canManageOptions(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageOptions($this->currentUser()), 403);
         abort_unless(in_array($kind, ['type', 'pillar'], true), 404);
 
         $this->resetValidation();
@@ -223,7 +233,7 @@ class ContentCalendar extends Component
 
     public function saveOption(): void
     {
-        abort_unless(ContentCalendarAccess::canManageOptions(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageOptions($this->currentUser()), 403);
         abort_unless(in_array($this->optionForm, ['type', 'pillar'], true), 404);
 
         $this->validate([
@@ -274,7 +284,7 @@ class ContentCalendar extends Component
 
     public function requestDeleteOption(string $kind, string $slug): void
     {
-        abort_unless(ContentCalendarAccess::canManageOptions(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageOptions($this->currentUser()), 403);
         abort_unless(in_array($kind, ['type', 'pillar'], true), 404);
 
         $model = $kind === 'type' ? ContentType::class : ContentPillar::class;
@@ -296,7 +306,7 @@ class ContentCalendar extends Component
 
     public function deleteOption(): void
     {
-        abort_unless(ContentCalendarAccess::canManageOptions(auth()->user()), 403);
+        abort_unless(ContentCalendarAccess::canManageOptions($this->currentUser()), 403);
         abort_unless(in_array($this->optionToDeleteKind, ['type', 'pillar'], true), 404);
 
         $kind = $this->optionToDeleteKind;
@@ -528,8 +538,8 @@ class ContentCalendar extends Component
         $this->formDirty = false;
         $this->detailOpen = true;
         $this->editingId = $event->id;
-        $this->readOnly = ! auth()->user()->can('update', $event);
-        $this->canDelete = auth()->user()->can('delete', $event);
+        $this->readOnly = ! ($this->currentUser()?->can('update', $event) ?? false);
+        $this->canDelete = $this->currentUser()?->can('delete', $event) ?? false;
         $this->saveError = null;
         $this->title = $event->title;
         $this->event_date = $event->event_date->toDateString();
@@ -586,7 +596,7 @@ class ContentCalendar extends Component
 
         ContentEventComment::create([
             'content_event_id' => $event->id,
-            'user_id_user' => auth()->id(),
+            'user_id_user' => Auth::id(),
             'body' => $validated['commentBody'],
         ]);
 
@@ -600,7 +610,7 @@ class ContentCalendar extends Component
         $comment = ContentEventComment::findOrFail($id);
 
         abort_unless((int) $comment->content_event_id === (int) $this->editingId, 403);
-        abort_unless((string) $comment->user_id_user === (string) auth()->id(), 403);
+        abort_unless((string) $comment->user_id_user === (string) Auth::id(), 403);
 
         $comment->delete();
 
@@ -914,13 +924,13 @@ class ContentCalendar extends Component
 
         $event = ContentEvent::create($payload + [
             'content_account_id' => $account?->id,
-            'created_by' => auth()->id(),
+            'created_by' => Auth::id(),
         ]);
 
         if (trim($this->commentBody) !== '') {
             ContentEventComment::create([
                 'content_event_id' => $event->id,
-                'user_id_user' => auth()->id(),
+                'user_id_user' => Auth::id(),
                 'body' => trim($this->commentBody),
             ]);
         }
@@ -1020,7 +1030,7 @@ class ContentCalendar extends Component
                     'body' => $comment->body,
                     'author' => $comment->author?->karyawan?->nama ?? $comment->author?->username ?? 'Pengguna',
                     'ago' => $comment->created_at?->copy()->locale('id')->diffForHumans() ?? '',
-                    'can_delete' => (string) $comment->user_id_user === (string) auth()->id(),
+                    'can_delete' => (string) $comment->user_id_user === (string) Auth::id(),
                 ])
                 ->all();
         }
@@ -1082,8 +1092,8 @@ class ContentCalendar extends Component
             'comments' => $comments,
             'monthLabel' => $this->periodLabel(),
             'hasActiveFilters' => $this->hasActiveFilters(),
-            'canManageAccounts' => ContentCalendarAccess::canManageAccounts(auth()->user()),
-            'canManageOptions' => ContentCalendarAccess::canManageOptions(auth()->user()),
+            'canManageAccounts' => ContentCalendarAccess::canManageAccounts($this->currentUser()),
+            'canManageOptions' => ContentCalendarAccess::canManageOptions($this->currentUser()),
         ]);
     }
 
@@ -1238,7 +1248,7 @@ class ContentCalendar extends Component
             'pillar_text' => $pillar['text'] ?? '#FFFFFF',
             'status' => $event->status,
             'creator_name' => $event->creator?->karyawan?->nama ?? $event->creator?->username ?? 'Pengguna',
-            'can_edit' => auth()->user()?->can('update', $event) ?? false,
+            'can_edit' => $this->currentUser()?->can('update', $event) ?? false,
         ];
     }
 
