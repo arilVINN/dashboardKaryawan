@@ -46,6 +46,25 @@ class Phase4XssTest extends TestCase
         $response->assertHeader('Content-Security-Policy');
     }
 
+    public function test_local_csp_allows_vite_assets_and_hot_module_connection(): void
+    {
+        config(['app.env' => 'local']);
+
+        $csp = $this->get('/login')->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('http://127.0.0.1:5173', $csp);
+        $this->assertStringContainsString('ws://127.0.0.1:5173', $csp);
+    }
+
+    public function test_production_csp_does_not_allow_vite_dev_server(): void
+    {
+        config(['app.env' => 'production']);
+
+        $csp = $this->get('/login')->headers->get('Content-Security-Policy');
+
+        $this->assertStringNotContainsString('127.0.0.1:5173', $csp);
+    }
+
     public function test_both_task_table_brackets_escape_task_titles(): void
     {
         $source = file_get_contents(resource_path('views/component/tableTugas.blade.php'));
