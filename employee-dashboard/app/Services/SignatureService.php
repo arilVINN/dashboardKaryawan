@@ -48,35 +48,6 @@ class SignatureService
         return $this->finalize($path, $employee);
     }
 
-    public function storeDataUri(string $dataUri, Karyawan $employee): string
-    {
-        if (! preg_match('/^data:image\/png;base64,([A-Za-z0-9+\/=\r\n]+)$/', $dataUri, $matches)) {
-            throw new InvalidArgumentException('Format tanda tangan yang digambar tidak valid.');
-        }
-
-        $binary = base64_decode(preg_replace('/\s+/', '', $matches[1]), true);
-
-        if ($binary === false || $binary === '') {
-            throw new InvalidArgumentException('Tanda tangan yang digambar tidak valid.');
-        }
-
-        $path = 'tanda_tangan/'.$this->filename($employee);
-
-        if (! Storage::disk('private')->put($path, $binary)) {
-            throw new RuntimeException('Gagal menyimpan tanda tangan.');
-        }
-
-        try {
-            $this->process($path);
-        } catch (\Throwable $e) {
-            Storage::disk('private')->delete($path);
-
-            throw $e;
-        }
-
-        return $this->finalize($path, $employee);
-    }
-
     public function snapshot(Karyawan $employee, string $prefix): ?string
     {
         $source = $this->pathFor($employee);
