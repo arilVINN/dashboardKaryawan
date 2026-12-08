@@ -2,10 +2,13 @@
 
 use App\Http\Middleware\ApiResponseFormatter;
 use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\CrossOriginProtection;
 use App\Http\Middleware\DenySuperAdmin;
 use App\Http\Middleware\EnsureAccountSecurity;
 use App\Http\Middleware\EnsureKadivFinance;
 use App\Http\Middleware\EnsureTokenAccountSecurity;
+use App\Http\Middleware\GlobalThreatProtection;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+        $middleware->append(GlobalThreatProtection::class);
+        $middleware->append(CrossOriginProtection::class);
+
         // Trust only explicitly configured proxies. Trusting "*" lets a client
         // spoof X-Forwarded-For, which resets IP-keyed login throttling.
         $trustedProxies = array_values(array_filter(array_map(
@@ -38,11 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->trustProxies(at: $trustedProxies);
 
-        $middleware->validateCsrfTokens(except: [
-            'login',
-            'api/login',
-            'staff/pesan/send',
-        ]);
+        // All web POST/PUT/PATCH/DELETE requests require Laravel's CSRF token.
+        // API routes use Sanctum bearer tokens and are not session-CSRF routes.
 
         $middleware->alias([
             'role' => CheckRole::class,

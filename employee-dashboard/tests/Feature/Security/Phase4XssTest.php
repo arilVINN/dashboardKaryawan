@@ -11,6 +11,41 @@ use Tests\TestCase;
  */
 class Phase4XssTest extends TestCase
 {
+    public function test_cross_origin_mutation_is_rejected(): void
+    {
+        $this->postJson('/logout', [], [
+            'Origin' => 'https://attacker.example',
+        ])->assertForbidden();
+    }
+
+    public function test_global_middleware_rejects_xss_payload(): void
+    {
+        $this->postJson('/api/login', [
+            'username' => 'staff',
+            'password' => '<script>alert(1)</script>',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.payload.0', 'Payload tidak aman: kode HTML atau XSS terdeteksi.');
+    }
+
+    public function test_global_middleware_rejects_sql_injection_payload(): void
+    {
+        $this->postJson('/api/login', [
+            'username' => "' OR 1=1 --",
+            'password' => 'password',
+        ])->assertUnprocessable();
+    }
+
+    public function test_global_responses_include_browser_security_headers(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('X-Frame-Options', 'DENY');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $response->assertHeader('Content-Security-Policy');
+    }
+
     public function test_both_task_table_brackets_escape_task_titles(): void
     {
         $source = file_get_contents(resource_path('views/component/tableTugas.blade.php'));
