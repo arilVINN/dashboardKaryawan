@@ -10,6 +10,7 @@ use App\Http\Controllers\Finance\JurnalUmumController;
 use App\Http\Controllers\Finance\KeuanganController;
 use App\Http\Controllers\Finance\LabaRugiController;
 use App\Http\Controllers\Finance\PemasukanController;
+use App\Http\Controllers\Finance\PenerimaanDanaController;
 use App\Http\Controllers\Finance\PengeluaranController;
 use App\Http\Controllers\Finance\PermintaanDanaController;
 use App\Http\Controllers\Hrd\HrdDashboardController;
@@ -642,6 +643,16 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('kadiv.pengajuanDana.store');
         Route::get('/pengajuan-dana/riwayat', [PermintaanDanaController::class, 'riwayat'])->name('kadiv.pengajuanDana.riwayat');
+
+        // Penerimaan Dana
+        Route::get('/penerimaan-dana', [PenerimaanDanaController::class, 'create'])->name('kadiv.penerimaanDana');
+        Route::post('/penerimaan-dana', [PenerimaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.store');
+        Route::get('/penerimaan-dana/riwayat', [PenerimaanDanaController::class, 'riwayat'])->name('kadiv.penerimaanDana.riwayat');
+        Route::post('/penerimaan-dana/{id}/berkas', [PenerimaanDanaController::class, 'updateBerkas'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.berkas');
 
         // Laporan Laba/Rugi per Kadiv
         Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('kadiv.laporanLabaRugi');
