@@ -6,7 +6,6 @@ use App\Models\CoaAkun;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-
 class CoaSeeder extends Seeder
 {
     public function run(): void
@@ -78,6 +77,7 @@ class CoaSeeder extends Seeder
             default => 'Beban', // 5xxx, 6xxx, 7000-7200, 7600-7700
         };
     }
+
     /**
      * Menentukan kategori akun sesuai COA PT SILINDO.
      */
@@ -111,7 +111,6 @@ class CoaSeeder extends Seeder
             default => '-',
         };
     }
-
 
     private function daftarAkun(): array
     {

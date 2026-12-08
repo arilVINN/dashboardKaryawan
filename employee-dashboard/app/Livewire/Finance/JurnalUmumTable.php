@@ -135,7 +135,7 @@ class JurnalUmumTable extends Component
         return $this->filteredAccounts($this->coaSearch);
     }
 
-       public function getActiveAccountsProperty(): Collection
+    public function getActiveAccountsProperty(): Collection
     {
         $urutanKategori = [
             '-',
@@ -182,7 +182,7 @@ class JurnalUmumTable extends Component
         $search = trim($search);
 
         if ($search !== '') {
-            $term = '%' . strtolower($search) . '%';
+            $term = '%'.strtolower($search).'%';
 
             $query->where(function ($q) use ($term) {
                 $q->whereRaw('LOWER(kode) LIKE ?', [$term])
