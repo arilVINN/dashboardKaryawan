@@ -31,10 +31,17 @@ class PermintaanDanaController extends Controller
 
     public function manajemenDana(Request $request): View
     {
-        $tab = $request->input('tab') === 'laporan' ? 'laporan' : 'permintaan';
-        $status = $request->input('status', '');
-        $periode = $request->input('periode', now()->format('Y-m'));
-        $divisiId = $request->input('divisi_id');
+        $filters = $request->validate([
+            'tab' => ['nullable', 'in:permintaan,laporan'],
+            'status' => ['nullable', 'string', 'max:30'],
+            'periode' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'divisi_id' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_.-]+$/'],
+        ]);
+
+        $tab = ($filters['tab'] ?? '') === 'laporan' ? 'laporan' : 'permintaan';
+        $status = $filters['status'] ?? '';
+        $periode = $filters['periode'] ?? now()->format('Y-m');
+        $divisiId = $filters['divisi_id'] ?? null;
 
         $permintaanQuery = KPermintDana::with('divisi', 'diajukanOleh.karyawan')->latest();
         if ($tab === 'permintaan') {
@@ -84,8 +91,13 @@ class PermintaanDanaController extends Controller
      */
     public function index(Request $request): View
     {
-        $status = $request->input('status', '');
-        $divisiId = $request->input('divisi_id', null);
+        $filters = $request->validate([
+            'status' => ['nullable', 'string', 'max:30'],
+            'divisi_id' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9_.-]+$/'],
+        ]);
+
+        $status = $filters['status'] ?? '';
+        $divisiId = $filters['divisi_id'] ?? null;
 
         $query = KPermintDana::with('divisi', 'pemohon.karyawan')
             ->latest();
@@ -143,6 +155,12 @@ class PermintaanDanaController extends Controller
 
         $request->validate([
             'bukti_acc' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'catatan_finance' => [
+                'nullable',
+                'string',
+                'max:500',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
         ], [
             'bukti_acc.required' => 'Bukti persetujuan / transfer wajib diunggah.',
             'bukti_acc.mimes' => 'Format bukti harus PDF, JPG, JPEG, PNG, atau WEBP.',
@@ -174,7 +192,12 @@ class PermintaanDanaController extends Controller
         Gate::forUser($request->user())->authorize('reject', $permintaan);
 
         $data = $request->validate([
-            'catatan_finance' => ['required', 'string', 'max:500'],
+            'catatan_finance' => [
+                'required',
+                'string',
+                'max:500',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
         ], [
             'catatan_finance.required' => 'Alasan penolakan wajib diisi.',
         ]);
@@ -226,8 +249,18 @@ class PermintaanDanaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'judul_pengajuan' => ['required', 'string', 'max:250'],
-            'keperluan' => ['required', 'string', 'max:250'],
+            'judul_pengajuan' => [
+                'required',
+                'string',
+                'max:250',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
+            'keperluan' => [
+                'required',
+                'string',
+                'max:250',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
             'waktu_tenggat' => ['required', 'date', 'after_or_equal:today'],
             'nominal_diajukan' => ['required', 'numeric', 'min:1'],
             'lampiran_proposal' => ['nullable', 'file', 'mimes:pdf,xlsx,xls,doc,docx', 'max:5120'],
@@ -309,8 +342,18 @@ class PermintaanDanaController extends Controller
         }
 
         $data = $request->validate([
-            'judul_pengajuan' => ['required', 'string', 'max:250'],
-            'keperluan' => ['required', 'string', 'max:250'],
+            'judul_pengajuan' => [
+                'required',
+                'string',
+                'max:250',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
+            'keperluan' => [
+                'required',
+                'string',
+                'max:250',
+                'not_regex:/<\s*(script|iframe|object|embed)|javascript\s*:|on\w+\s*=|&#(?:x0*3c|60);?/i',
+            ],
             'waktu_tenggat' => ['required', 'date', 'after_or_equal:today'],
             'nominal_diajukan' => ['required', 'numeric', 'min:1'],
             'lampiran_proposal' => ['nullable', 'file', 'mimes:pdf,xlsx,xls,doc,docx', 'max:5120'],
