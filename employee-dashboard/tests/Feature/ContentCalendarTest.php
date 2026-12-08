@@ -1097,7 +1097,7 @@ class ContentCalendarTest extends TestCase
             ->call('openEvent', $event->id)
             ->assertSet('readOnly', false)
             ->assertSet('canDelete', false)
-            ->assertSee('Event Staff Lain')
+            ->assertSet('title', 'Event Staff Lain')
             ->assertSee('content-date')
             ->assertSee('content-link-0')
             ->assertDontSeeHtml('wire:click="deleteEvent"');

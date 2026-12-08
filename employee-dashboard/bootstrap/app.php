@@ -168,7 +168,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($e instanceof AccessDeniedHttpException || $e instanceof AuthorizationException) {
-                if ($request->expectsJson() || $request->isXmlHttpRequest()) {
+                if ($request->expectsJson() || $request->isXmlHttpRequest() || $request->header('X-Livewire')) {
                     return response()->json(['message' => 'Forbidden. Akses ditolak.'], 403);
                 }
 
