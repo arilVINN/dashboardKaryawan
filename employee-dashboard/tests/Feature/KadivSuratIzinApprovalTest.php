@@ -143,7 +143,9 @@ class KadivSuratIzinApprovalTest extends TestCase
             ->get(route('hrd.suratIzin'))
             ->assertOk()
             ->assertSee('Tanda Tangan')
-            ->assertSee('modalHrdSignature', false);
+            ->assertSee('modalHrdSignature', false)
+            ->assertDontSee('data-sig-tab="draw"', false)
+            ->assertDontSee('Gambar tanda tangan');
 
         $this->actingAs($this->hrd)
             ->post(route('hrd.signature.upload'), [
@@ -176,10 +178,8 @@ class KadivSuratIzinApprovalTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
-    public function test_kadiv_can_save_a_drawn_signature_data_uri(): void
+    public function test_drawn_signature_payload_is_rejected(): void
     {
-        $this->submitStaffRequest();
-
         $dataUri = 'data:image/png;base64,'.base64_encode(
             (string) file_get_contents(public_path('gambar/dummy-signature.png'))
         );
@@ -188,22 +188,10 @@ class KadivSuratIzinApprovalTest extends TestCase
             ->post(route('kadiv.signature.upload'), [
                 'tanda_tangan_data' => $dataUri,
             ])
-            ->assertRedirect()
-            ->assertSessionHas('success');
+            ->assertSessionHasErrors('tanda_tangan');
 
         $employee = $this->kadiv->karyawan()->firstOrFail();
-        $this->assertNotNull($employee->tanda_tangan);
-        Storage::disk('private')->assertExists($employee->tanda_tangan);
-
-        $processed = imagecreatefromstring(
-            Storage::disk('private')->get($employee->tanda_tangan)
-        );
-
-        $this->assertNotFalse($processed);
-        $this->assertSame(900, imagesx($processed));
-        $this->assertSame(300, imagesy($processed));
-
-        imagedestroy($processed);
+        $this->assertNull($employee->tanda_tangan);
     }
 
     public function test_kadiv_cannot_approve_a_request_from_another_division(): void
