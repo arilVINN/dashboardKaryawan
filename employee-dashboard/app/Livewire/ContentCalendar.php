@@ -14,6 +14,7 @@ use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -538,8 +539,8 @@ class ContentCalendar extends Component
         $this->formDirty = false;
         $this->detailOpen = true;
         $this->editingId = $event->id;
-        $this->readOnly = ! ($this->currentUser()?->can('update', $event) ?? false);
-        $this->canDelete = $this->currentUser()?->can('delete', $event) ?? false;
+        $this->readOnly = ! Gate::allows('update', $event);
+        $this->canDelete = Gate::allows('delete', $event);
         $this->saveError = null;
         $this->title = $event->title;
         $this->event_date = $event->event_date->toDateString();
