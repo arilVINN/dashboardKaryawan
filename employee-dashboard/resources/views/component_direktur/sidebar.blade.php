@@ -71,7 +71,8 @@
             || request()->is('pesan*')
             || request()->is('pusat-data*')
             || request()->is('profile*')
-            || request()->is('kalender-konten*');
+            || request()->is('kalender-konten*')
+            || request()->is('tracking-buku*');
     @endphp
 
     <nav class="flex-1 p-3 space-y-2 overflow-y-auto sidebar-scroll">
@@ -242,6 +243,12 @@
                     <a href="{{ url('/kalender-konten') }}"
                         class="block px-3.5 py-2 rounded-lg transition {{ request()->is('kalender-konten*') ? $activeClass : $idleClass }}">
                         Kalender Konten
+                    </a>
+                @endif
+                @if (\App\Support\BookTrackingAccess::allows(auth()->user()))
+                    <a href="{{ url('/tracking-buku') }}"
+                        class="block px-3.5 py-2 rounded-lg transition {{ request()->is('tracking-buku*') ? $activeClass : $idleClass }}">
+                        Tracking Buku
                     </a>
                 @endif
                 <a href="{{ url('/pesan') }}"

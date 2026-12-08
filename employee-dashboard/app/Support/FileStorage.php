@@ -38,6 +38,7 @@ final class FileStorage
         'tanda_tangan_surat_izin',
         'daily-journals',
         'tower_files',
+        'tracking-buku',
     ];
 
     public static function normalise(?string $path): ?string
