@@ -32,8 +32,16 @@ class ContentEventPolicy
         return ContentCalendarAccess::canManage($user);
     }
 
+    /**
+     * Only the creator of the event (who still has manage access) may delete it.
+     */
     public function delete(User2 $user, ContentEvent $event): bool
     {
-        return $this->update($user, $event);
+        if (! $this->update($user, $event)) {
+            return false;
+        }
+
+        return $event->created_by !== null
+            && (string) $event->created_by === (string) $user->id_user;
     }
 }
