@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyJournal;
+use App\Models\KCatatanKeuanganPub;
 use App\Models\KLabaRugi;
 use App\Models\KPemasukan;
 use App\Models\KPenerimaanDana;
@@ -107,6 +108,18 @@ class SecureFileController extends Controller
             str_starts_with($path, 'keuangan/penerimaan/bukti-transfer/') => KPenerimaanDana::query()
                 ->where('bukti_transfer', $path)
                 ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-dp-klien/') => KCatatanKeuanganPub::query()
+                ->where('bukti_tf_dp', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-pelunasan-klien/') => KCatatanKeuanganPub::query()
+                ->where('bukti_tf_pelunasan', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-dp-vendor/') => KCatatanKeuanganPub::query()
+                ->where('bukti_dp_vendor', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-pelunasan-vendor/') => KCatatanKeuanganPub::query()
+                ->where('bukti_pelunasan_vendor', $path)
+                ->first(),
             str_starts_with($path, 'keuangan/pengeluaran/'),
             str_starts_with($path, 'keuangan/pencairan/') => KPengeluaran::query()
                 ->where('bukti_pencairan', $path)
@@ -156,6 +169,12 @@ class SecureFileController extends Controller
         }
 
         if ($record instanceof KPenerimaanDana) {
+            return $record->user_id_user === $user->id_user
+                || ($this->isKadiv($user)
+                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+        }
+
+        if ($record instanceof KCatatanKeuanganPub) {
             return $record->user_id_user === $user->id_user
                 || ($this->isKadiv($user)
                     && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
