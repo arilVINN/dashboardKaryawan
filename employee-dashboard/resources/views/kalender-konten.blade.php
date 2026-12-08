@@ -17,6 +17,7 @@
     $pageTitle = $activeAccount ? 'Kalender Konten - '.$activeAccount->name : 'Kalender Konten';
 @endphp
 
+<!--Kalender konten-->
 <!DOCTYPE html>
 <html lang="id">
 
