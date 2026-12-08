@@ -82,6 +82,10 @@ class KadivCatatanKeuanganUiTest extends TestCase
             ->assertSee('name="bukti_dp_vendor"', false)
             ->assertSee('name="bukti_pelunasan_vendor"', false)
             ->assertSee('Keuangan Divisi')
+            ->assertSee('Status Klien')
+            ->assertSee('Status Pihak Ketiga')
+            ->assertSee('Gratis')
+            ->assertSee('Sebagian')
             ->assertSee('bg-[#F4F7F9]', false);
     }
 
@@ -110,6 +114,45 @@ class KadivCatatanKeuanganUiTest extends TestCase
             ->assertSee('Rp 11.000.000')   // DP 4jt + pelunasan 6jt + DP 1jt
             ->assertSee('Rp 3.500.000')    // biaya vendor
             ->assertSee('Rp 11.500.000');  // margin
+    }
+
+    public function test_status_dropdowns_filter_rows_and_cards(): void
+    {
+        $this->createRecord('CKP00007', [
+            'harga_deal' => 10000000,
+            'jumlah_dp_masuk' => 4000000,
+            'status_pelunasan' => KCatatanKeuanganPub::STATUS_LUNAS,
+            'jumlah_dp_vendor' => 2000000,
+            'jumlah_pelunasan_vendor' => 1000000,
+            'status_pelunasan_vendor' => KCatatanKeuanganPub::STATUS_SEBAGIAN,
+        ]);
+
+        $this->createRecord('CKP00008', [
+            'harga_deal' => 5000000,
+            'jumlah_dp_masuk' => 1000000,
+            'status_pelunasan' => KCatatanKeuanganPub::STATUS_BELUM_LUNAS,
+            'jumlah_dp_vendor' => 500000,
+            'status_pelunasan_vendor' => KCatatanKeuanganPub::STATUS_BELUM_LUNAS,
+        ]);
+
+        $this->actingAs($this->pubKadiv)
+            ->get('/kadiv/catatan-keuangan?status_klien=lunas')
+            ->assertOk()
+            ->assertSee('Penulis CKP00007')
+            ->assertDontSee('Penulis CKP00008')
+            ->assertSee('Rp 10.000.000');
+
+        $this->actingAs($this->pubKadiv)
+            ->get('/kadiv/catatan-keuangan?status_vendor=sebagian')
+            ->assertOk()
+            ->assertSee('Penulis CKP00007')
+            ->assertDontSee('Penulis CKP00008');
+
+        $this->actingAs($this->pubKadiv)
+            ->get('/kadiv/catatan-keuangan?status_vendor=belum_lunas')
+            ->assertOk()
+            ->assertSee('Penulis CKP00008')
+            ->assertDontSee('Penulis CKP00007');
     }
 
     public function test_kadiv_can_store_record_with_all_attachments(): void

@@ -104,6 +104,43 @@
                 </div>
             </div>
 
+            {{-- Filter status --}}
+            <form method="GET" action="{{ route('kadiv.catatanKeuangan') }}"
+                class="mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-[#E2E8EC] bg-white p-4 shadow-sm">
+                <div class="flex min-w-[12rem] flex-1 flex-col gap-1.5 sm:max-w-[16rem]">
+                    <label for="filter_status_klien" class="text-[12px] font-medium text-[#4B5563]">Status Klien</label>
+                    <select id="filter_status_klien" name="status_klien" onchange="this.form.submit()"
+                        class="h-10 w-full cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                        <option value="">Semua Status</option>
+                        @foreach ($statusKlienOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($statusKlien === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="flex min-w-[12rem] flex-1 flex-col gap-1.5 sm:max-w-[16rem]">
+                    <label for="filter_status_vendor" class="text-[12px] font-medium text-[#4B5563]">Status Pihak Ketiga</label>
+                    <select id="filter_status_vendor" name="status_vendor" onchange="this.form.submit()"
+                        class="h-10 w-full cursor-pointer rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                        <option value="">Semua Status</option>
+                        @foreach ($statusVendorOptions as $value => $label)
+                            <option value="{{ $value }}" @selected($statusVendor === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @if ($statusKlien !== '' || $statusVendor !== '')
+                    <a href="{{ route('kadiv.catatanKeuangan') }}"
+                        class="inline-flex h-10 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[13px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                        Reset
+                    </a>
+                @endif
+                <noscript>
+                    <button type="submit"
+                        class="inline-flex h-10 items-center rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white">
+                        Terapkan
+                    </button>
+                </noscript>
+            </form>
+
             {{-- Data tables A + B (one scroll, one row per buku) --}}
             <div class="mt-5 overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="overflow-x-auto">
@@ -404,7 +441,7 @@
                             <label for="status_pelunasan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Status Pelunasan</label>
                             <select id="status_pelunasan" name="status_pelunasan"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
-                                @foreach ($statusOptions as $value => $label)
+                                @foreach ($statusKlienOptions as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -470,7 +507,7 @@
                             <label for="status_pelunasan_vendor" class="mb-1 block text-[12px] font-medium text-[#4B5563]">Status Pelunasan</label>
                             <select id="status_pelunasan_vendor" name="status_pelunasan_vendor"
                                 class="h-10 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
-                                @foreach ($statusOptions as $value => $label)
+                                @foreach ($statusVendorOptions as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>

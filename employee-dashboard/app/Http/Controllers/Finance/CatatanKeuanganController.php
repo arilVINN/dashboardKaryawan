@@ -28,23 +28,36 @@ class CatatanKeuanganController extends Controller
         'bukti_pelunasan_vendor' => 'keuangan/catatan-keuangan/bukti-pelunasan-vendor',
     ];
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $divisiId = $this->divisionId();
 
-        $rows = KCatatanKeuanganPub::where('divisi_id_divisi', $divisiId)
+        $statusKlien = (string) $request->query('status_klien', '');
+        $statusVendor = (string) $request->query('status_vendor', '');
+
+        $query = KCatatanKeuanganPub::where('divisi_id_divisi', $divisiId);
+
+        if (array_key_exists($statusKlien, KCatatanKeuanganPub::CLIENT_STATUS_OPTIONS)) {
+            $query->where('status_pelunasan', $statusKlien);
+        }
+
+        if (array_key_exists($statusVendor, KCatatanKeuanganPub::VENDOR_STATUS_OPTIONS)) {
+            $query->where('status_pelunasan_vendor', $statusVendor);
+        }
+
+        $rows = (clone $query)
             ->with('createdBy.karyawan')
             ->latest()
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
-        $semua = KCatatanKeuanganPub::where('divisi_id_divisi', $divisiId)
-            ->get([
-                'harga_deal',
-                'jumlah_dp_masuk',
-                'status_pelunasan',
-                'jumlah_dp_vendor',
-                'jumlah_pelunasan_vendor',
-            ]);
+        $semua = (clone $query)->get([
+            'harga_deal',
+            'jumlah_dp_masuk',
+            'status_pelunasan',
+            'jumlah_dp_vendor',
+            'jumlah_pelunasan_vendor',
+        ]);
 
         $nilaiDeal = $semua->sum(fn ($row) => (float) $row->harga_deal);
 
@@ -66,7 +79,10 @@ class CatatanKeuanganController extends Controller
             'uangMasuk' => $uangMasuk,
             'biayaPihakKetiga' => $biayaPihakKetiga,
             'estimasiMargin' => $nilaiDeal - $biayaPihakKetiga,
-            'statusOptions' => KCatatanKeuanganPub::STATUS_OPTIONS,
+            'statusKlien' => $statusKlien,
+            'statusVendor' => $statusVendor,
+            'statusKlienOptions' => KCatatanKeuanganPub::CLIENT_STATUS_OPTIONS,
+            'statusVendorOptions' => KCatatanKeuanganPub::VENDOR_STATUS_OPTIONS,
             'divisiNama' => Auth::user()->karyawan?->divisi?->nama_divisi ?? 'Divisi Anda',
         ]);
     }

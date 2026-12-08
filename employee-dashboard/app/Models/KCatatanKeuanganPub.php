@@ -19,11 +19,27 @@ class KCatatanKeuanganPub extends Model
 
     public const STATUS_BELUM_LUNAS = 'belum_lunas';
 
+    public const STATUS_DP = 'dp';
+
+    public const STATUS_GRATIS = 'gratis';
+
     public const STATUS_LUNAS = 'lunas';
 
-    public const STATUS_OPTIONS = [
-        self::STATUS_BELUM_LUNAS => 'Belum Lunas',
+    public const STATUS_SEBAGIAN = 'sebagian';
+
+    /** Status pelunasan klien/penulis. */
+    public const CLIENT_STATUS_OPTIONS = [
         self::STATUS_LUNAS => 'Lunas',
+        self::STATUS_DP => 'DP',
+        self::STATUS_GRATIS => 'Gratis',
+        self::STATUS_BELUM_LUNAS => 'Belum Lunas',
+    ];
+
+    /** Status pelunasan pihak ketiga. */
+    public const VENDOR_STATUS_OPTIONS = [
+        self::STATUS_LUNAS => 'Lunas',
+        self::STATUS_SEBAGIAN => 'Sebagian',
+        self::STATUS_BELUM_LUNAS => 'Belum Lunas',
     ];
 
     protected $fillable = [
@@ -84,24 +100,33 @@ class KCatatanKeuanganPub extends Model
 
     public function getStatusPelunasanLabelAttribute(): string
     {
-        return self::STATUS_OPTIONS[$this->status_pelunasan] ?? ucfirst((string) $this->status_pelunasan);
+        return self::CLIENT_STATUS_OPTIONS[$this->status_pelunasan] ?? ucfirst((string) $this->status_pelunasan);
     }
 
     public function getStatusPelunasanPaletteAttribute(): array
     {
-        $key = $this->status_pelunasan === self::STATUS_LUNAS ? 'disetujui' : 'menunggu';
+        $key = match ($this->status_pelunasan) {
+            self::STATUS_LUNAS => 'disetujui',
+            self::STATUS_DP => 'baru',
+            self::STATUS_GRATIS => 'dicairkan',
+            default => 'menunggu',
+        };
 
         return StatusPalette::STATUSES[$key];
     }
 
     public function getStatusVendorLabelAttribute(): string
     {
-        return self::STATUS_OPTIONS[$this->status_pelunasan_vendor] ?? ucfirst((string) $this->status_pelunasan_vendor);
+        return self::VENDOR_STATUS_OPTIONS[$this->status_pelunasan_vendor] ?? ucfirst((string) $this->status_pelunasan_vendor);
     }
 
     public function getStatusVendorPaletteAttribute(): array
     {
-        $key = $this->status_pelunasan_vendor === self::STATUS_LUNAS ? 'disetujui' : 'menunggu';
+        $key = match ($this->status_pelunasan_vendor) {
+            self::STATUS_LUNAS => 'disetujui',
+            self::STATUS_SEBAGIAN => 'baru',
+            default => 'menunggu',
+        };
 
         return StatusPalette::STATUSES[$key];
     }
