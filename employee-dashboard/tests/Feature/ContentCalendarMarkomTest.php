@@ -156,8 +156,11 @@ class ContentCalendarMarkomTest extends TestCase
         foreach ([$this->markomPb, $this->kadivPb, $this->staffHr] as $user) {
             $this->assertTrue(Gate::forUser($user)->allows('create', ContentEvent::class));
             $this->assertTrue(Gate::forUser($user)->allows('update', $this->event));
-            $this->assertTrue(Gate::forUser($user)->allows('delete', $this->event));
         }
+
+        $this->assertTrue(Gate::forUser($this->kadivPb)->allows('delete', $this->event));
+        $this->assertFalse(Gate::forUser($this->markomPb)->allows('delete', $this->event));
+        $this->assertFalse(Gate::forUser($this->staffHr)->allows('delete', $this->event));
     }
 
     public function test_view_only_staff_can_comment_but_cannot_open_create_form(): void

@@ -144,6 +144,8 @@ class ContentCalendar extends Component
 
     public function openAccountForm(): void
     {
+        abort_unless(ContentCalendarAccess::canManageAccounts(auth()->user()), 403);
+
         $this->resetValidation();
         $this->accountName = '';
         $this->accountFormOpen = true;
@@ -160,6 +162,8 @@ class ContentCalendar extends Component
 
     public function saveAccount(): void
     {
+        abort_unless(ContentCalendarAccess::canManageAccounts(auth()->user()), 403);
+
         $this->validate([
             'accountName' => ['required', 'string', 'max:80'],
         ], [
@@ -1078,6 +1082,7 @@ class ContentCalendar extends Component
             'comments' => $comments,
             'monthLabel' => $this->periodLabel(),
             'hasActiveFilters' => $this->hasActiveFilters(),
+            'canManageAccounts' => ContentCalendarAccess::canManageAccounts(auth()->user()),
             'canManageOptions' => ContentCalendarAccess::canManageOptions(auth()->user()),
         ]);
     }
@@ -1232,6 +1237,7 @@ class ContentCalendar extends Component
             'pillar_color' => $pillar['color'] ?? ContentPillar::fallback()['color'],
             'pillar_text' => $pillar['text'] ?? '#FFFFFF',
             'status' => $event->status,
+            'creator_name' => $event->creator?->karyawan?->nama ?? $event->creator?->username ?? 'Pengguna',
             'can_edit' => auth()->user()?->can('update', $event) ?? false,
         ];
     }
