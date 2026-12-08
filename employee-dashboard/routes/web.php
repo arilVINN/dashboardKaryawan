@@ -6,10 +6,12 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\Direktur\DirekturDashboardController;
 use App\Http\Controllers\Finance\AlokasiController;
+use App\Http\Controllers\Finance\CatatanKeuanganController;
 use App\Http\Controllers\Finance\JurnalUmumController;
 use App\Http\Controllers\Finance\KeuanganController;
 use App\Http\Controllers\Finance\LabaRugiController;
 use App\Http\Controllers\Finance\PemasukanController;
+use App\Http\Controllers\Finance\PenerimaanDanaController;
 use App\Http\Controllers\Finance\PengeluaranController;
 use App\Http\Controllers\Finance\PermintaanDanaController;
 use App\Http\Controllers\Hrd\HrdDashboardController;
@@ -649,6 +651,28 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])
         Route::delete('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'destroy'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('kadiv.pengajuanDana.destroy');
+
+        // Penerimaan Dana
+        Route::get('/penerimaan-dana', [PenerimaanDanaController::class, 'create'])->name('kadiv.penerimaanDana');
+        Route::post('/penerimaan-dana', [PenerimaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.store');
+        Route::get('/penerimaan-dana/riwayat', [PenerimaanDanaController::class, 'riwayat'])->name('kadiv.penerimaanDana.riwayat');
+        Route::post('/penerimaan-dana/{id}/berkas', [PenerimaanDanaController::class, 'updateBerkas'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.berkas');
+
+        // Catatan Keuangan (Publikasi Buku)
+        Route::get('/catatan-keuangan', [CatatanKeuanganController::class, 'index'])->name('kadiv.catatanKeuangan');
+        Route::post('/catatan-keuangan', [CatatanKeuanganController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.store');
+        Route::put('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.update');
+        Route::delete('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.destroy');
 
         // Laporan Laba/Rugi per Kadiv
         Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('kadiv.laporanLabaRugi');
