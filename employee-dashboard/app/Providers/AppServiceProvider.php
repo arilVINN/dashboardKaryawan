@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\ContentEvent;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Policies\ContentEventPolicy;
 use App\Policies\JabatanPolicy;
 use App\Policies\KaryawanPolicy;
 use Illuminate\Auth\Events\Login;
@@ -37,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Karyawan::class, KaryawanPolicy::class);
         Gate::policy(Jabatan::class, JabatanPolicy::class);
+        Gate::policy(ContentEvent::class, ContentEventPolicy::class);
 
         // Remember which session version the user logged in with, so a
         // password reset can invalidate older sessions.

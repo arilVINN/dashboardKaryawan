@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\CoaAkun;
 use App\Models\JurnalDivisi;
 use App\Models\JurnalEntry;
 use App\Models\KPemasukan;

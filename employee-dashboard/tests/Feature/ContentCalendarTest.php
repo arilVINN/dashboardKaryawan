@@ -1088,7 +1088,7 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseMissing('content_event_comments', ['id' => $comment->id]);
     }
 
-    public function test_other_staff_can_edit_and_delete_an_event(): void
+    public function test_other_staff_can_edit_but_cannot_delete_an_event(): void
     {
         $event = $this->event($this->staffHr, ['title' => 'Event Staff Lain']);
 
@@ -1096,10 +1096,11 @@ class ContentCalendarTest extends TestCase
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('readOnly', false)
-            ->assertSee('Event Staff Lain')
+            ->assertSet('canDelete', false)
+            ->assertSet('title', 'Event Staff Lain')
             ->assertSee('content-date')
             ->assertSee('content-link-0')
-            ->assertSeeHtml('wire:click="deleteEvent"');
+            ->assertDontSeeHtml('wire:click="deleteEvent"');
     }
 
     public function test_creator_autosaves_a_field_and_shows_the_saved_indicator(): void
@@ -1194,19 +1195,25 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Judul Lama']);
     }
 
-    public function test_every_allowed_user_can_edit_delete_or_drag_an_event(): void
+    public function test_every_allowed_user_can_edit_or_drag_an_event_while_only_creator_can_delete(): void
     {
         $event = $this->event($this->staffHr, ['title' => 'Event HR']);
 
+        $this->assertTrue(Gate::forUser($this->staffHr)->allows('delete', $event));
+
         foreach ([$this->staffHr, $this->otherStaffHr, $this->kadivHr, $this->hrd, $this->staffMarkom] as $user) {
             $this->assertTrue(Gate::forUser($user)->allows('update', $event));
-            $this->assertTrue(Gate::forUser($user)->allows('delete', $event));
+        }
+
+        foreach ([$this->otherStaffHr, $this->kadivHr, $this->hrd, $this->staffMarkom] as $user) {
+            $this->assertFalse(Gate::forUser($user)->allows('delete', $event));
         }
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('readOnly', false)
+            ->assertSet('canDelete', false)
             ->set('title', 'Diubah Staff Lain')
             ->call('saveField', 'title')
             ->assertHasNoErrors();
@@ -1222,9 +1229,10 @@ class ContentCalendarTest extends TestCase
             'event_date' => '2026-11-20',
         ]);
 
-        Livewire::actingAs($this->kadivHr)
+        Livewire::actingAs($this->staffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
+            ->assertSet('canDelete', true)
             ->call('deleteEvent');
 
         $this->assertDatabaseMissing('content_events', ['id' => $event->id]);
@@ -1255,18 +1263,45 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Event HRD']);
     }
 
-    public function test_other_staff_can_delete(): void
+    public function test_only_creator_can_delete_an_event(): void
     {
         $event = $this->event($this->staffHr);
 
-        $this->assertTrue(Gate::forUser($this->otherStaffHr)->allows('delete', $event));
+        $this->assertFalse(Gate::forUser($this->otherStaffHr)->allows('delete', $event));
+        $this->assertTrue(Gate::forUser($this->staffHr)->allows('delete', $event));
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
+            ->assertSet('canDelete', false)
+            ->call('deleteEvent')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('content_events', ['id' => $event->id]);
+
+        Livewire::actingAs($this->staffHr)
+            ->test(ContentCalendar::class)
+            ->call('openEvent', $event->id)
+            ->assertSet('canDelete', true)
             ->call('deleteEvent');
 
         $this->assertDatabaseMissing('content_events', ['id' => $event->id]);
+    }
+
+    public function test_calendar_displays_creator_name_on_events(): void
+    {
+        $this->event($this->staffHr, ['title' => 'Konten Dengan Pembuat']);
+
+        Livewire::actingAs($this->otherStaffHr)
+            ->test(ContentCalendar::class)
+            ->set('month', '2026-11')
+            ->assertSee('Konten Dengan Pembuat')
+            ->assertSee('Staff HR')
+            ->set('view', 'minggu')
+            ->set('week', '2026-11-09')
+            ->assertSee('Staff HR')
+            ->set('view', 'daftar')
+            ->assertSee('Staff HR');
     }
 
     public function test_drag_moves_the_event_date_and_can_be_undone(): void
@@ -1638,5 +1673,34 @@ class ContentCalendarTest extends TestCase
             ->test(ContentCalendar::class)
             ->call('deleteOption')
             ->assertForbidden();
+    }
+
+    public function test_only_kadiv_can_see_and_use_add_account(): void
+    {
+        foreach ([$this->staffHr, $this->staffMarkom, $this->hrd] as $user) {
+            Livewire::actingAs($user)
+                ->test(ContentCalendar::class)
+                ->assertDontSeeHtml('id="content-add-account"')
+                ->call('openAccountForm')
+                ->assertForbidden();
+
+            Livewire::actingAs($user)
+                ->test(ContentCalendar::class)
+                ->set('accountName', 'Akun Baru')
+                ->call('saveAccount')
+                ->assertForbidden();
+        }
+
+        Livewire::actingAs($this->kadivHr)
+            ->test(ContentCalendar::class)
+            ->assertSeeHtml('id="content-add-account"')
+            ->call('openAccountForm')
+            ->assertSet('accountFormOpen', true)
+            ->set('accountName', 'Citra Komunika')
+            ->call('saveAccount')
+            ->assertHasNoErrors()
+            ->assertSet('accountFormOpen', false);
+
+        $this->assertDatabaseHas('content_accounts', ['name' => 'Citra Komunika']);
     }
 }

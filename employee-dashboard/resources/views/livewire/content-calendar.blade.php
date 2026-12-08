@@ -200,6 +200,7 @@
             </select>
         @endif
 
+        @if ($canManageAccounts)
         <button type="button" id="content-add-account" wire:click="openAccountForm"
             title="Tambah akun media sosial"
             class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[#146C94] px-3 text-[13px] font-semibold text-white transition hover:bg-[#0f5878] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
@@ -208,6 +209,7 @@
             </svg>
             <span class="whitespace-nowrap">Tambah akun</span>
         </button>
+        @endif
 
         <div class="ml-auto flex flex-wrap items-center gap-2">
             <select wire:model.live="typeFilter" aria-label="Filter jenis konten"
@@ -433,6 +435,15 @@
                                                 @if (! empty($item['pillar_name']))
                                                     <x-content-pillar-pill :name="$item['pillar_name']" :color="$item['pillar_color']" :text="$item['pillar_text']" />
                                                 @endif
+                                                @if (! empty($item['creator_name']))
+                                                    <span class="inline-flex items-center gap-1">
+                                                        <span>·</span>
+                                                        <svg class="h-3 w-3 shrink-0 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path>
+                                                        </svg>
+                                                        <span>{{ $item['creator_name'] }}</span>
+                                                    </span>
+                                                @endif
                                             </span>
                                         </span>
                                         <x-status-badge variant="content" dot solid :status="$item['status']" />
@@ -527,7 +538,14 @@
 
                 {{-- Top row --}}
                 <div class="flex items-center justify-between gap-3 px-7 pt-5">
-                    @if ($formOpen)
+                    @if ($detailOpen)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-[12px] font-medium text-[#4B5563]">
+                            <svg class="h-3.5 w-3.5 text-[#64748B]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path>
+                            </svg>
+                            Dibuat oleh {{ $creatorName }}
+                        </span>
+                    @elseif ($formOpen)
                         <span></span>
                     @endif
 
@@ -1037,7 +1055,7 @@
     @endif
 
     {{-- Add account --}}
-    @if ($accountFormOpen)
+    @if ($canManageAccounts && $accountFormOpen)
         <div data-account-modal
             class="fixed inset-0 flex items-center justify-center bg-[rgba(15,40,55,.45)] p-4"
             style="z-index: 90;"
