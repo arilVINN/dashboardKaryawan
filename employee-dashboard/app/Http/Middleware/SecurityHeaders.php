@@ -27,7 +27,7 @@ class SecurityHeaders
             ."img-src 'self' data: blob:; "
             ."font-src 'self' data: https://fonts.bunny.net; "
             ."style-src 'self' 'unsafe-inline' https://fonts.bunny.net; "
-            ."script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net"
+            ."script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net"
         );
 
         if ($request->isSecure()) {
