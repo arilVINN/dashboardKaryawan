@@ -224,6 +224,36 @@ class HrdAttendanceTest extends TestCase
         );
     }
 
+    public function test_page_groups_rows_by_date_and_shows_pin_banner(): void
+    {
+        Karyawan::create([
+            'id_karyawan' => 'KRY-NOPIN',
+            'nama' => 'Belum Ada PIN',
+            'jenis_kelamin' => 'Laki-laki',
+            'tanggal_lahir' => '1995-01-01',
+            'tanggal_masuk' => '2026-01-01',
+            'aktif' => true,
+            'no_telepon' => '0812',
+            'jabatan' => 'Staff',
+            'divisi_id_divisi' => 'DIV-IT',
+        ]);
+
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-08'),
+            ['KRY-A']
+        );
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-08']))
+            ->assertOk()
+            ->assertSee(Carbon::parse('2026-12-07')->translatedFormat('l, d F Y'))
+            ->assertSee(Carbon::parse('2026-12-08')->translatedFormat('l, d F Y'))
+            ->assertSee('Menampilkan')
+            ->assertSee('Petakan PIN')
+            ->assertSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
+    }
+
     public function test_page_renders_for_hrd_and_staff_cannot_access(): void
     {
         $this->actingAs($this->hrd)

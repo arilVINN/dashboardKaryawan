@@ -116,10 +116,10 @@ class StatusPalette
     public const ATTENDANCE = [
         'hadir' => ['label' => 'Hadir', 'bg' => '#D9F5E5', 'border' => '#86D9AE', 'dot' => '#059669', 'text' => '#172B36'],
         'terlambat' => ['label' => 'Terlambat', 'bg' => '#FEF0C3', 'border' => '#F5C85C', 'dot' => '#D97706', 'text' => '#172B36'],
-        'izin' => ['label' => 'Izin', 'bg' => '#DCEEFE', 'border' => '#93C5FD', 'dot' => '#2563EB', 'text' => '#172B36'],
-        'sakit' => ['label' => 'Sakit', 'bg' => '#EDE9FE', 'border' => '#C4B5FD', 'dot' => '#8B5CF6', 'text' => '#172B36'],
+        'izin' => ['label' => 'Izin', 'bg' => '#EDE9FE', 'border' => '#C4B5FD', 'dot' => '#8B5CF6', 'text' => '#172B36'],
+        'sakit' => ['label' => 'Sakit', 'bg' => '#DCEEFE', 'border' => '#93C5FD', 'dot' => '#2563EB', 'text' => '#172B36'],
         'cuti' => ['label' => 'Cuti', 'bg' => '#D5F3F0', 'border' => '#7DD3C8', 'dot' => '#0D9488', 'text' => '#172B36'],
-        'dinas' => ['label' => 'Dinas', 'bg' => '#FFE8D6', 'border' => '#FDBA74', 'dot' => '#EA580C', 'text' => '#172B36'],
+        'dinas' => ['label' => 'Dinas', 'bg' => '#F1F5F9', 'border' => '#CBD5E1', 'dot' => '#64748B', 'text' => '#172B36'],
         'alpha' => ['label' => 'Alpha', 'bg' => '#FDE0E0', 'border' => '#F5A3A3', 'dot' => '#DC2626', 'text' => '#172B36'],
     ];
 
