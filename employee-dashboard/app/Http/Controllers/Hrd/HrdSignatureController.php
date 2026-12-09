@@ -7,6 +7,7 @@ use App\Models\User2;
 use App\Services\SignatureService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HrdSignatureController extends Controller
@@ -21,13 +22,17 @@ class HrdSignatureController extends Controller
             'tanda_tangan' => [
                 'required',
                 'file',
-                'mimes:png,jpg,jpeg',
+                'mimes:png,jpg,jpeg,webp',
                 'max:5120',
             ],
         ]);
 
         try {
             $this->signatures->store($request->file('tanda_tangan'), $employee);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([
+                'tanda_tangan' => $e->getMessage(),
+            ]);
         } catch (\Throwable $e) {
             report($e);
 

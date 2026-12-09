@@ -63,16 +63,16 @@
             @else
                 <div class="rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-6 text-center">
                     <p class="text-[13px] font-medium text-[#334155]">Belum ada tanda tangan</p>
-                    <p class="mt-1 text-[11px] text-[#64748B]">Unggah gambar tanda tangan yang jelas (PNG/JPG).</p>
+                    <p class="mt-1 text-[11px] text-[#64748B]">Unggah gambar tanda tangan yang jelas (PNG/JPG/WebP).</p>
                 </div>
             @endif
 
             <div>
                 <label for="{{ $uploadId }}" class="mb-1.5 block text-[12px] font-medium text-[#334155]">
-                    File tanda tangan (PNG/JPG)
+                    File tanda tangan (PNG/JPG/WebP)
                 </label>
                 <input id="{{ $uploadId }}" type="file" name="tanda_tangan"
-                       accept="image/png,image/jpeg" required
+                       accept="image/png,image/jpeg,image/webp" required
                        class="block w-full cursor-pointer rounded-lg border border-[#D5DEE3] bg-white text-[12px] text-[#4B5563]
                               file:mr-3 file:cursor-pointer file:border-0 file:bg-[#EAF6FA] file:px-3 file:py-2
                               file:text-[12px] file:font-medium file:text-[#146C94]">
