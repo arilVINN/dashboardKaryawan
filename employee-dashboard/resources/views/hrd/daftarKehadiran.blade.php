@@ -31,6 +31,10 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-modal-open="modalInputManual"
+                        class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-4 text-sm font-medium text-[#146C94] transition hover:bg-[#F1F5F9]">
+                        Input Manual
+                    </button>
                     @if ($karyawansWithoutFingerprint->isNotEmpty())
                         <button type="button" data-modal-open="modalPetakanPin"
                             class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-medium text-amber-800 transition hover:bg-amber-100">
@@ -156,6 +160,12 @@
                                         <x-status-badge :status="$attendance->status" :palette="\App\Support\StatusPalette::attendance($attendance->status)" :label="\App\Support\StatusPalette::attendance($attendance->status)['label'] ?? $attendance->status" :dot="true" />
                                     </td>
                                     <td class="max-w-xs px-5 py-3 text-xs leading-relaxed">
+                                        @if ($attendance->source)
+                                            <div><span class="rounded-full border border-[#E2E8EC] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-slate-500">{{ ['web' => 'Web', 'fingerprint' => 'Fingerprint', 'manual_hr' => 'Manual HRD'][$attendance->source] ?? $attendance->source }}</span></div>
+                                        @endif
+                                        @if ($attendance->outside_geofence)
+                                            <div class="font-medium text-amber-600">Di luar area{{ $attendance->distance_m ? ' ('.$attendance->distance_m.' m)' : '' }}</div>
+                                        @endif
                                         @if ($attendance->status === 'alpha')
                                             <span class="{{ $attendance->is_confirmed ? 'font-semibold text-red-600' : 'text-slate-400' }}">
                                                 {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi HRD' : 'Alpha — belum dikonfirmasi' }}
@@ -364,6 +374,53 @@
                         <p id="pinSearchEmpty" class="hidden py-6 text-center text-sm text-slate-400">Tidak ada karyawan yang cocok.</p>
                     </div>
                 </div>
+            </div>
+
+            {{-- Modal: Input manual oleh HRD --}}
+            <div id="modalInputManual"
+                 class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
+                 role="presentation">
+                <form data-modal-panel method="POST" action="{{ route('hrd.kehadiran.manual') }}"
+                      role="dialog" aria-modal="true" aria-labelledby="modalInputManualTitle"
+                      class="flex max-h-[92vh] w-full max-w-[480px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
+                    @csrf
+                    <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
+                        <div>
+                            <h3 id="modalInputManualTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Input Manual</h3>
+                            <p class="mt-0.5 text-[12px] leading-5 text-[#4B5563]">Catat absensi karyawan secara manual (mis. karyawan baru belum punya akun, atau aplikasi bermasalah).</p>
+                        </div>
+                        <button type="button" data-modal-close="modalInputManual" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+                        </button>
+                    </div>
+                    <div class="px-6 py-4">
+                        <label class="block text-xs font-medium text-slate-600">Karyawan
+                            <select name="karyawan_id" required class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm">
+                                @foreach ($karyawans as $karyawan)
+                                    <option value="{{ $karyawan->id_karyawan }}">{{ $karyawan->nama }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label class="mt-3 block text-xs font-medium text-slate-600">Tanggal
+                            <input type="date" name="date" required value="{{ now()->toDateString() }}" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
+                        </label>
+                        <div class="mt-3 grid grid-cols-2 gap-3">
+                            <label class="block text-xs font-medium text-slate-600">Jam masuk
+                                <input type="time" name="clock_in" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
+                            </label>
+                            <label class="block text-xs font-medium text-slate-600">Jam pulang
+                                <input type="time" name="clock_out" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
+                            </label>
+                        </div>
+                        <label class="mt-3 block text-xs font-medium text-slate-600">Alasan (wajib)
+                            <input type="text" name="note" required maxlength="500" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" placeholder="mis. hasil konfirmasi atasan, check-in via WA" />
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3">
+                        <button type="button" data-modal-close="modalInputManual" class="rounded-lg border border-[#D5DEE3] bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Batal</button>
+                        <button type="submit" class="rounded-lg bg-[#146C94] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Simpan</button>
+                    </div>
+                </form>
             </div>
 
             {{-- Modal: Ubah status kehadiran (bersama untuk semua baris) --}}

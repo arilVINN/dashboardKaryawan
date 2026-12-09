@@ -31,6 +31,7 @@ use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
 // ─── Finance Module Controllers ───────────────────────────────────────────────
+use App\Http\Controllers\Staff\AttendancePunchController;
 use App\Http\Controllers\Staff\CalendarNoteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\KalenderController;
@@ -408,6 +409,9 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::post('/kehadiran/import', [HrdAttendanceController::class, 'import'])
         ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.kehadiran.import');
+    Route::post('/kehadiran/manual', [HrdAttendanceController::class, 'storeManualPunch'])
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
+        ->name('hrd.kehadiran.manual');
     Route::post('/kehadiran/peta-fingerprint', [HrdAttendanceController::class, 'mapFingerprint'])
         ->middleware('throttle:submit-form')
         ->name('hrd.kehadiran.mapFingerprint');
@@ -534,6 +538,14 @@ Route::middleware(['auth', 'role:hrd,direksi', 'throttle:umum'])->prefix('hrd')-
     Route::get('/tanda-tangan', [HrdSignatureController::class, 'show'])
         ->name('hrd.signature.show');
 });
+
+// Kehadiran mandiri/independent (Staff & Kadiv): check-in/out dari aplikasi
+Route::post('/staff/kehadiran/masuk', [AttendancePunchController::class, 'checkIn'])
+    ->middleware(['auth', 'role:staff,kadiv', 'throttle:submit-form'])
+    ->name('staff.kehadiran.masuk');
+Route::post('/staff/kehadiran/pulang', [AttendancePunchController::class, 'checkOut'])
+    ->middleware(['auth', 'role:staff,kadiv', 'throttle:submit-form'])
+    ->name('staff.kehadiran.pulang');
 
 // Surat Izin (Staff & Kadiv)
 Route::post('/surat-izin', [SuratIzinController::class, 'store'])

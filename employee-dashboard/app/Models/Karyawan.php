@@ -269,6 +269,15 @@ class Karyawan extends Model
         );
     }
 
+    public function attendancePunches(): HasMany
+    {
+        return $this->hasMany(
+            AttendancePunch::class,
+            'karyawan_id_karyawan',
+            'id_karyawan'
+        );
+    }
+
     public function suratPeringatans(): HasMany
     {
         return $this->hasMany(
