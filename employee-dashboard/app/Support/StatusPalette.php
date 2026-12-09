@@ -120,7 +120,7 @@ class StatusPalette
         'sakit' => ['label' => 'Sakit', 'bg' => '#DCEEFE', 'border' => '#93C5FD', 'dot' => '#2563EB', 'text' => '#172B36'],
         'cuti' => ['label' => 'Cuti', 'bg' => '#D5F3F0', 'border' => '#7DD3C8', 'dot' => '#0D9488', 'text' => '#172B36'],
         'dinas' => ['label' => 'Dinas', 'bg' => '#F1F5F9', 'border' => '#CBD5E1', 'dot' => '#64748B', 'text' => '#172B36'],
-        'alpha' => ['label' => 'Alpha', 'bg' => '#FDE0E0', 'border' => '#F5A3A3', 'dot' => '#DC2626', 'text' => '#172B36'],
+        'alpha' => ['label' => 'Alpha', 'bg' => '#FBEEF0', 'border' => '#EFB9C4', 'dot' => '#BE2A44', 'text' => '#172B36'],
     ];
 
     /**
