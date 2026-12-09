@@ -14,6 +14,7 @@ use App\Http\Controllers\Finance\PemasukanController;
 use App\Http\Controllers\Finance\PenerimaanDanaController;
 use App\Http\Controllers\Finance\PengeluaranController;
 use App\Http\Controllers\Finance\PermintaanDanaController;
+use App\Http\Controllers\Hrd\HrdAttendanceController;
 use App\Http\Controllers\Hrd\HrdDashboardController;
 use App\Http\Controllers\Hrd\HrdDivisiController;
 use App\Http\Controllers\Hrd\HrdFileController;
@@ -399,6 +400,32 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::get('/pusat-data', function () {
         return view('hrd.pusatData');
     })->name('hrd.pusatData');
+
+    // Kehadiran (fingerprint import + rekonsiliasi + kandidat SP)
+    Route::get('/daftarKehadiran', [HrdAttendanceController::class, 'index'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.daftarKehadiran');
+    Route::post('/kehadiran/import', [HrdAttendanceController::class, 'import'])
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
+        ->name('hrd.kehadiran.import');
+    Route::post('/kehadiran/peta-fingerprint', [HrdAttendanceController::class, 'mapFingerprint'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.mapFingerprint');
+    Route::post('/kehadiran/{attendance}/konfirmasi-alpha', [HrdAttendanceController::class, 'confirmAlpha'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.confirmAlpha');
+    Route::post('/kehadiran/{attendance}/batal-konfirmasi', [HrdAttendanceController::class, 'cancelConfirmAlpha'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.cancelConfirmAlpha');
+    Route::post('/kehadiran/{attendance}/override', [HrdAttendanceController::class, 'overrideStatus'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.override');
+    Route::post('/surat-peringatan/{suratPeringatan}/teruskan-legal', [HrdAttendanceController::class, 'forwardToLegal'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.suratPeringatan.forward');
+    Route::post('/surat-peringatan/{suratPeringatan}/batalkan', [HrdAttendanceController::class, 'cancelSp'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.suratPeringatan.cancel');
 
     Route::get('/profile', function () {
         return view('hrd.profile');

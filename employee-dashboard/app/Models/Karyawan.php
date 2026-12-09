@@ -21,6 +21,7 @@ class Karyawan extends Model
 
     protected $fillable = [
         'id_karyawan',
+        'fingerprint_id',
         'nama',
         'jenis_kelamin',
         'tanggal_lahir',
@@ -254,6 +255,24 @@ class Karyawan extends Model
     {
         return $this->hasMany(
             SuratIzin::class,
+            'karyawan_id_karyawan',
+            'id_karyawan'
+        );
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(
+            Attendance::class,
+            'karyawan_id_karyawan',
+            'id_karyawan'
+        );
+    }
+
+    public function suratPeringatans(): HasMany
+    {
+        return $this->hasMany(
+            SuratPeringatan::class,
             'karyawan_id_karyawan',
             'id_karyawan'
         );
