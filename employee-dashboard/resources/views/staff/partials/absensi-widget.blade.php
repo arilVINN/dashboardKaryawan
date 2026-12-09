@@ -12,71 +12,75 @@
 @endphp
 
 @if ($widgetKaryawan)
-    <section class="mb-6 rounded-xl border border-[#E2E8EC] bg-white p-4" aria-label="Absensi hari ini">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h2 class="text-sm font-medium text-slate-800">Absensi Hari Ini</h2>
-                <p class="mt-0.5 text-xs text-slate-400">
-                    {{ now()->translatedFormat('l, d M Y') }} · <span id="absensiClock">{{ now()->format('H:i:s') }}</span>
+    <section class="relative mb-6 overflow-hidden rounded-2xl bg-gradient-to-r from-[#044564] to-[#19A7CE] p-6 text-white shadow-sm sm:p-8" aria-label="Absensi hari ini">
+        <svg class="pointer-events-none absolute -right-6 -top-6 h-44 w-44 text-white/10" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+
+        <div class="relative flex flex-wrap items-center justify-between gap-6">
+            <div class="min-w-0">
+                <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">Absensi Hari Ini</p>
+                <div class="mt-2 flex flex-wrap items-center gap-3">
+                    <span id="absensiClock" class="text-4xl font-bold leading-none tabular-nums sm:text-5xl">{{ now()->format('H:i:s') }}</span>
+                    @if ($widgetToday)
+                        <x-status-badge :status="$widgetToday->status" :palette="\App\Support\StatusPalette::attendance($widgetToday->status)" :label="\App\Support\StatusPalette::attendance($widgetToday->status)['label'] ?? $widgetToday->status" :dot="true" />
+                    @endif
+                </div>
+                <p class="mt-2 text-sm text-white/85">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</p>
+
+                <p class="mt-3 text-base">
+                    @if ($widgetHasOut)
+                        Sudah pulang pukul <span class="font-bold">{{ substr($widgetToday->clock_out, 0, 5) }}</span>
+                        @if ($widgetHasIn)
+                            <span class="text-white/70">(masuk {{ substr($widgetToday->clock_in, 0, 5) }})</span>
+                        @endif
+                    @elseif ($widgetHasIn)
+                        Sudah masuk pukul <span class="font-bold">{{ substr($widgetToday->clock_in, 0, 5) }}</span>
+                        @if ($widgetToday->status === 'terlambat')
+                            <span class="font-semibold text-amber-200">· tercatat terlambat{{ $widgetToday->late_minutes ? ' '.$widgetToday->late_minutes.' menit' : '' }}</span>
+                        @endif
+                    @else
+                        Belum absen hari ini.
+                        @if ($widgetLateNow)
+                            <span class="mt-1 block w-fit rounded-md bg-white/15 px-2 py-0.5 text-sm font-medium text-amber-100">Check-in sekarang akan tercatat Terlambat (setelah {{ config('attendance.late_after') }}).</span>
+                        @endif
+                    @endif
                 </p>
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('staff.kehadiran.index') }}" class="text-xs font-medium text-[#146C94] hover:underline">Lihat rekap</a>
-                @if ($widgetToday)
-                    <x-status-badge :status="$widgetToday->status" :palette="\App\Support\StatusPalette::attendance($widgetToday->status)" :label="\App\Support\StatusPalette::attendance($widgetToday->status)['label'] ?? $widgetToday->status" :dot="true" />
-                @endif
+
+            <div class="flex w-full min-w-44 flex-col gap-2 sm:w-auto">
+                <form method="POST" action="{{ route('staff.kehadiran.masuk') }}" class="js-geo-form">
+                    @csrf
+                    <input type="hidden" name="latitude" class="js-geo-lat" />
+                    <input type="hidden" name="longitude" class="js-geo-lng" />
+                    <input type="hidden" name="accuracy_m" class="js-geo-acc" />
+                    <button type="submit" @disabled($widgetHasIn)
+                        class="w-full rounded-xl bg-white px-8 py-3.5 text-base font-bold text-[#044564] shadow-sm transition hover:bg-[#EAF4F8] disabled:cursor-not-allowed disabled:bg-white/25 disabled:text-white/60 disabled:shadow-none">
+                        Masuk
+                    </button>
+                </form>
+                <form method="POST" action="{{ route('staff.kehadiran.pulang') }}" class="js-geo-form">
+                    @csrf
+                    <input type="hidden" name="latitude" class="js-geo-lat" />
+                    <input type="hidden" name="longitude" class="js-geo-lng" />
+                    <input type="hidden" name="accuracy_m" class="js-geo-acc" />
+                    <button type="submit" @disabled(! $widgetHasIn || $widgetHasOut)
+                        class="w-full rounded-xl border border-white/60 bg-white/10 px-8 py-3.5 text-base font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:border-white/20 disabled:text-white/40">
+                        Pulang
+                    </button>
+                </form>
+                <a href="{{ route('staff.kehadiran.index') }}" class="text-center text-sm font-medium text-white/85 underline-offset-4 transition hover:text-white hover:underline">Lihat rekap</a>
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{{ session('success') }}</div>
-        @endif
-        @if (session('error'))
-            <div class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ session('error') }}</div>
-        @endif
-
-        <div class="mt-3 text-sm text-slate-600">
-            @if ($widgetHasOut)
-                Sudah pulang pukul <span class="font-semibold text-slate-800">{{ substr($widgetToday->clock_out, 0, 5) }}</span>
-                @if ($widgetHasIn)
-                    <span class="text-slate-400">(masuk {{ substr($widgetToday->clock_in, 0, 5) }})</span>
-                @endif
-            @elseif ($widgetHasIn)
-                Sudah masuk pukul <span class="font-semibold text-slate-800">{{ substr($widgetToday->clock_in, 0, 5) }}</span>
-                @if ($widgetToday->status === 'terlambat')
-                    <span class="text-amber-600">· tercatat terlambat{{ $widgetToday->late_minutes ? ' '.$widgetToday->late_minutes.' menit' : '' }}</span>
-                @endif
-            @else
-                Belum absen hari ini.
-                @if ($widgetLateNow)
-                    <span class="font-medium text-amber-600">Check-in sekarang akan tercatat Terlambat (setelah {{ config('attendance.late_after') }}).</span>
-                @endif
+        <div class="relative">
+            @if (session('success'))
+                <div class="mt-4 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-emerald-700 shadow-sm">{{ session('success') }}</div>
             @endif
-        </div>
-
-        <p id="absensiGeoError" class="mt-3 hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.</p>
-
-        <div class="mt-3 flex flex-wrap items-center gap-2">
-            <form method="POST" action="{{ route('staff.kehadiran.masuk') }}" class="js-geo-form">
-                @csrf
-                <input type="hidden" name="latitude" class="js-geo-lat" />
-                <input type="hidden" name="longitude" class="js-geo-lng" />
-                <input type="hidden" name="accuracy_m" class="js-geo-acc" />
-                <button type="submit" @disabled($widgetHasIn)
-                    class="rounded-lg bg-[#146C94] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A] disabled:cursor-not-allowed disabled:bg-slate-300">
-                    Masuk
-                </button>
-            </form>
-            <form method="POST" action="{{ route('staff.kehadiran.pulang') }}" class="js-geo-form">
-                @csrf
-                <input type="hidden" name="latitude" class="js-geo-lat" />
-                <input type="hidden" name="longitude" class="js-geo-lng" />
-                <input type="hidden" name="accuracy_m" class="js-geo-acc" />
-                <button type="submit" @disabled(! $widgetHasIn || $widgetHasOut)
-                    class="rounded-lg border border-[#D5DEE3] bg-white px-5 py-2.5 text-sm font-semibold text-[#146C94] transition hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:text-slate-300">
-                    Pulang
-                </button>
-            </form>
+            @if (session('error'))
+                <div class="mt-4 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm">{{ session('error') }}</div>
+            @endif
+            <p id="absensiGeoError" class="mt-4 hidden rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm">Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.</p>
         </div>
 
         <script>
