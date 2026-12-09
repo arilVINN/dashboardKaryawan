@@ -263,7 +263,7 @@ class HrdAttendanceTest extends TestCase
             ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee('Menampilkan')
             ->assertSee('Petakan PIN')
-            ->assertSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
+            ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
 
     public function test_page_renders_for_hrd_and_staff_cannot_access(): void
