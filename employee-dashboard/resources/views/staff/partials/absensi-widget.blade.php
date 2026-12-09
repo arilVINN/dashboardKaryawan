@@ -20,9 +20,12 @@
                     {{ now()->translatedFormat('l, d M Y') }} · <span id="absensiClock">{{ now()->format('H:i:s') }}</span>
                 </p>
             </div>
-            @if ($widgetToday)
-                <x-status-badge :status="$widgetToday->status" :palette="\App\Support\StatusPalette::attendance($widgetToday->status)" :label="\App\Support\StatusPalette::attendance($widgetToday->status)['label'] ?? $widgetToday->status" :dot="true" />
-            @endif
+            <div class="flex items-center gap-3">
+                <a href="{{ route('staff.kehadiran.index') }}" class="text-xs font-medium text-[#146C94] hover:underline">Lihat rekap</a>
+                @if ($widgetToday)
+                    <x-status-badge :status="$widgetToday->status" :palette="\App\Support\StatusPalette::attendance($widgetToday->status)" :label="\App\Support\StatusPalette::attendance($widgetToday->status)['label'] ?? $widgetToday->status" :dot="true" />
+                @endif
+            </div>
         </div>
 
         @if (session('success'))
@@ -51,7 +54,9 @@
             @endif
         </div>
 
-        <div class="mt-3 flex flex-wrap gap-2">
+        <p id="absensiGeoError" class="mt-3 hidden rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.</p>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2">
             <form method="POST" action="{{ route('staff.kehadiran.masuk') }}" class="js-geo-form">
                 @csrf
                 <input type="hidden" name="latitude" class="js-geo-lat" />
@@ -88,14 +93,17 @@
                         if (form.dataset.geoDone || !navigator.geolocation) return;
                         event.preventDefault();
                         var finish = function (pos) {
-                            if (pos) {
-                                var lat = form.querySelector('.js-geo-lat');
-                                var lng = form.querySelector('.js-geo-lng');
-                                var acc = form.querySelector('.js-geo-acc');
-                                if (lat) lat.value = pos.coords.latitude;
-                                if (lng) lng.value = pos.coords.longitude;
-                                if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
+                            if (!pos) {
+                                var err = document.getElementById('absensiGeoError');
+                                if (err) err.classList.remove('hidden');
+                                return;
                             }
+                            var lat = form.querySelector('.js-geo-lat');
+                            var lng = form.querySelector('.js-geo-lng');
+                            var acc = form.querySelector('.js-geo-acc');
+                            if (lat) lat.value = pos.coords.latitude;
+                            if (lng) lng.value = pos.coords.longitude;
+                            if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
                             form.dataset.geoDone = '1';
                             form.submit();
                         };

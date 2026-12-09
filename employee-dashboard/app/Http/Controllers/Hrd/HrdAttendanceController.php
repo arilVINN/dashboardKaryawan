@@ -13,6 +13,7 @@ use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
 use App\Services\FingerprintAttendanceImporter;
+use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -131,6 +132,8 @@ class HrdAttendanceController extends Controller
                     'type' => $type,
                     'occurred_at' => Carbon::parse($validated['date'].' '.$validated[$field].':00'),
                     'source' => AttendancePunch::SOURCE_MANUAL_HR,
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 500) : null,
                     'recorded_by' => auth()->id(),
                     'note' => $validated['note'],
                 ]);
@@ -140,6 +143,12 @@ class HrdAttendanceController extends Controller
         $date = Carbon::parse($validated['date']);
         $reconciler->reconcileRange($date, $date, [$validated['karyawan_id']]);
         $reconciler->detectSpCandidates();
+
+        $this->notifyEmployeeKaryawan(
+            $validated['karyawan_id'],
+            'Absensi manual dicatat HRD',
+            "HRD mencatat absensi manual untuk {$date->format('d M Y')}: {$validated['note']}"
+        );
 
         return back()->with('success', 'Absensi manual tersimpan.');
     }
@@ -211,7 +220,31 @@ class HrdAttendanceController extends Controller
             'manual_note' => $validated['note'],
         ]);
 
+        $label = StatusPalette::attendance($validated['status'])['label'] ?? $validated['status'];
+        $this->notifyEmployeeKaryawan(
+            $attendance->karyawan_id_karyawan,
+            'Status kehadiran diubah HRD',
+            "Status kehadiran {$attendance->date?->format('d M Y')} diubah menjadi {$label}: {$validated['note']}"
+        );
+
         return back()->with('success', 'Status kehadiran diubah manual.');
+    }
+
+    private function notifyEmployeeKaryawan(string $karyawanId, string $judul, string $isi): void
+    {
+        $employee = Karyawan::with('user')->find($karyawanId);
+
+        if (! $employee?->user) {
+            return;
+        }
+
+        Notifikasi::create([
+            'id_notifikasi' => Notifikasi::generateId(),
+            'judul_notifikasi' => $judul,
+            'isi_notif' => $isi,
+            'tanggal_notifikasi' => now()->toDateString(),
+            'user_id_user' => $employee->user->id_user,
+        ]);
     }
 
     public function forwardToLegal(Request $request, SuratPeringatan $suratPeringatan)

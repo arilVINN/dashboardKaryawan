@@ -185,6 +185,12 @@
                                         @if ($attendance->outside_geofence)
                                             <div class="font-medium text-amber-600">Di luar area{{ $attendance->distance_m ? ' ('.$attendance->distance_m.' m)' : '' }}</div>
                                         @endif
+                                        @if ($attendance->has_missing_location)
+                                            <div class="font-medium text-amber-600">Tanpa lokasi</div>
+                                        @endif
+                                        @if ($attendance->has_low_accuracy)
+                                            <div class="font-medium text-amber-600">Akurasi lokasi rendah</div>
+                                        @endif
                                         @if ($attendance->status === 'alpha')
                                             <span class="{{ $attendance->is_confirmed ? 'font-semibold text-rose-700' : 'text-slate-400' }}">
                                                 {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi HRD' : 'Alpha — belum dikonfirmasi' }}
@@ -198,6 +204,9 @@
                                         @endif
                                         @if ($attendance->manual_note)
                                             <div class="text-slate-500">Catatan HRD: {{ $attendance->manual_note }}</div>
+                                        @endif
+                                        @if ($attendance->punch_note)
+                                            <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">

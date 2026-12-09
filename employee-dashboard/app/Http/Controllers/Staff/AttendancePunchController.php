@@ -26,9 +26,13 @@ class AttendancePunchController extends Controller
         abort_unless($karyawan, 403, 'Akun tidak terhubung ke karyawan.');
 
         $validated = $request->validate([
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
-            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
-            'accuracy_m' => ['nullable', 'integer', 'min:0'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'accuracy_m' => ['required', 'integer', 'min:0'],
+        ], [
+            'latitude.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
+            'longitude.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
+            'accuracy_m.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
         ]);
 
         $todayPunches = AttendancePunch::query()
@@ -59,8 +63,10 @@ class AttendancePunchController extends Controller
             'occurred_at' => now(),
             'latitude' => $latitude,
             'longitude' => $longitude,
-            'accuracy_m' => $validated['accuracy_m'] ?? null,
+            'accuracy_m' => $validated['accuracy_m'],
             'distance_m' => Geofence::distanceMeters($latitude, $longitude),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 500) : null,
             'source' => AttendancePunch::SOURCE_WEB,
             'recorded_by' => auth()->id(),
         ]);

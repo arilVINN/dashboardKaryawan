@@ -35,6 +35,14 @@
     $hasPesanBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewPesan($sidebarUser) : false;
     $hasTugasBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewTugas($sidebarUser) : false;
 @endphp
+        <a href="{{ url('/staff/kehadiran') }}"
+           class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('staff/kehadiran*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Kehadiran Saya</span>
+        </a>
+
         <a href="{{ url('/tugas') }}"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tugas*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
