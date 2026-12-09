@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\AttendancePunch;
 use App\Models\Holiday;
 use App\Models\Karyawan;
 use App\Models\SuratIzin;
 use App\Models\SuratPeringatan;
+use App\Support\Geofence;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
@@ -69,7 +71,9 @@ class AttendanceReconciler
             return 0;
         }
 
-        $approvedIzin = $this->approvedIzinByEmployeeDate($karyawans->pluck('id_karyawan')->all(), $from, $to);
+        $employeeIds = $karyawans->pluck('id_karyawan')->all();
+        $approvedIzin = $this->approvedIzinByEmployeeDate($employeeIds, $from, $to);
+        $punchMap = $this->punchesByEmployeeDate($employeeIds, $from, $to);
 
         $processed = 0;
 
@@ -89,20 +93,42 @@ class AttendanceReconciler
                     ->first();
 
                 $workday = $this->isWorkday($date, $holidaySet);
+                $punch = $punchMap[$karyawan->id_karyawan.'|'.$dateKey] ?? null;
 
-                if (! $workday && ! ($existing && ($existing->clock_in || $existing->clock_out))) {
+                if (! $workday && ! $punch && ! ($existing && ($existing->clock_in || $existing->clock_out))) {
                     continue;
                 }
 
                 $izin = $approvedIzin[$karyawan->id_karyawan.'|'.$dateKey] ?? null;
-                [$status, $lateMinutes, $clockIn] = $this->classify($existing, $izin, $lateAfter);
+                [$status, $lateMinutes, $clockIn] = $this->classify(
+                    $existing,
+                    $izin,
+                    $lateAfter,
+                    $punch['in'] ?? null,
+                    $punch['out'] ?? null
+                );
 
                 $attributes = [
                     'status' => $existing?->manual_status ?: $status,
                     'late_minutes' => $lateMinutes,
                     'clock_in' => $clockIn ?? $existing?->clock_in,
+                    'clock_out' => $punch['out'] ?? $existing?->clock_out,
                     'surat_izin_id_surat' => $izin?->id_surat,
+                    'distance_m' => $punch['distance_m'] ?? $existing?->distance_m,
+                    'outside_geofence' => $punch
+                        ? Geofence::isOutside($punch['distance_m'])
+                        : ($existing?->outside_geofence ?? false),
                 ];
+
+                // In-app/manual punches outrank fingerprint times for the day;
+                // fingerprint stays the fallback source when no punch exists.
+                $effectiveSource = $punch['source'] ?? null;
+                if ($effectiveSource === null && $existing && ($existing->clock_in || $existing->clock_out)) {
+                    $effectiveSource = 'fingerprint';
+                }
+                if ($effectiveSource !== null) {
+                    $attributes['source'] = $effectiveSource;
+                }
 
                 // A previously confirmed alpha stays confirmed only while it
                 // is still an (unexcused) alpha.
@@ -266,11 +292,55 @@ class AttendanceReconciler
     }
 
     /**
+     * Aggregate in-app/manual punches per employee/day: earliest in, latest
+     * out. A day containing any manual_hr punch counts as manual.
+     *
+     * @param  array<int, string>  $karyawanIds
+     * @return array<string, array{in: ?string, out: ?string, source: string, distance_m: ?int}>
+     */
+    private function punchesByEmployeeDate(array $karyawanIds, Carbon $from, Carbon $to): array
+    {
+        $rows = AttendancePunch::query()
+            ->whereIn('karyawan_id_karyawan', $karyawanIds)
+            ->whereBetween('occurred_at', [
+                $from->copy()->startOfDay()->toDateTimeString(),
+                $to->copy()->endOfDay()->toDateTimeString(),
+            ])
+            ->orderBy('occurred_at')
+            ->get();
+
+        $map = [];
+        foreach ($rows as $punch) {
+            $key = $punch->karyawan_id_karyawan.'|'.$punch->occurred_at->toDateString();
+            $map[$key] ??= ['in' => null, 'out' => null, 'source' => 'web', 'distance_m' => null];
+
+            $time = $punch->occurred_at->format('H:i:s');
+            if ($punch->type === AttendancePunch::TYPE_IN
+                && ($map[$key]['in'] === null || $time < $map[$key]['in'])) {
+                $map[$key]['in'] = $time;
+            }
+            if ($punch->type === AttendancePunch::TYPE_OUT
+                && ($map[$key]['out'] === null || $time > $map[$key]['out'])) {
+                $map[$key]['out'] = $time;
+            }
+
+            if ($punch->source === AttendancePunch::SOURCE_MANUAL_HR) {
+                $map[$key]['source'] = AttendancePunch::SOURCE_MANUAL_HR;
+            }
+            if ($punch->distance_m !== null) {
+                $map[$key]['distance_m'] = max($map[$key]['distance_m'] ?? 0, $punch->distance_m);
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * @return array{0: string, 1: ?int, 2: ?string} [status, lateMinutes, effectiveClockIn]
      */
-    private function classify(?Attendance $existing, ?SuratIzin $izin, string $lateAfter): array
+    private function classify(?Attendance $existing, ?SuratIzin $izin, string $lateAfter, ?string $punchIn = null, ?string $punchOut = null): array
     {
-        $clockIn = $existing?->clock_in;
+        $clockIn = $punchIn ?? $existing?->clock_in;
 
         $fromPunch = function (?string $in) use ($lateAfter): array {
             if (! $in) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hrd;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceImport;
+use App\Models\AttendancePunch;
 use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\Notifikasi;
@@ -99,6 +100,40 @@ class HrdAttendanceController extends Controller
         $message .= '.';
 
         return back()->with('success', $message);
+    }
+
+    public function storeManualPunch(Request $request, AttendanceReconciler $reconciler)
+    {
+        $validated = $request->validate([
+            'karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
+            'date' => ['required', 'date'],
+            'clock_in' => ['nullable', 'date_format:H:i'],
+            'clock_out' => ['nullable', 'date_format:H:i'],
+            'note' => ['required', 'string', 'max:500'],
+        ]);
+
+        if (empty($validated['clock_in']) && empty($validated['clock_out'])) {
+            return back()->withErrors(['clock_in' => 'Isi minimal jam masuk atau jam pulang.'])->withInput();
+        }
+
+        foreach ([AttendancePunch::TYPE_IN => 'clock_in', AttendancePunch::TYPE_OUT => 'clock_out'] as $type => $field) {
+            if (! empty($validated[$field])) {
+                AttendancePunch::create([
+                    'karyawan_id_karyawan' => $validated['karyawan_id'],
+                    'type' => $type,
+                    'occurred_at' => Carbon::parse($validated['date'].' '.$validated[$field].':00'),
+                    'source' => AttendancePunch::SOURCE_MANUAL_HR,
+                    'recorded_by' => auth()->id(),
+                    'note' => $validated['note'],
+                ]);
+            }
+        }
+
+        $date = Carbon::parse($validated['date']);
+        $reconciler->reconcileRange($date, $date, [$validated['karyawan_id']]);
+        $reconciler->detectSpCandidates();
+
+        return back()->with('success', 'Absensi manual tersimpan.');
     }
 
     public function mapFingerprint(Request $request)
