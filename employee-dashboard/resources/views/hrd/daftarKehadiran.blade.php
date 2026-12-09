@@ -94,14 +94,18 @@
                         <div class="mt-1 text-xl font-bold leading-tight {{ $key === 'alpha' && ($counts[$key] ?? 0) > 0 ? 'text-red-700' : 'text-slate-900' }}">{{ $counts[$key] ?? 0 }}</div>
                     </div>
                 @endforeach
-                <a href="#surat-peringatan" class="rounded-xl border border-red-200 bg-white p-3 shadow-sm transition hover:bg-red-50/50">
+                <a href="{{ route('hrd.suratPeringatan.index') }}" class="rounded-xl border border-red-200 bg-white p-3 shadow-sm transition hover:bg-red-50/50">
                     <div class="flex items-center gap-1.5 text-[11px] font-medium text-red-600">
                         <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
                         </svg>
                         Kandidat SP
                     </div>
-                    <div class="mt-1 text-xl font-bold leading-tight text-red-700">{{ $suratPeringatans->where('status', 'kandidat')->count() }}</div>
+                    <div class="mt-1 text-xl font-bold leading-tight text-red-700">{{ $spCandidateCount }}</div>
+                    <div class="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-500">
+                        Cek detail
+                        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                    </div>
                 </a>
             </div>
 
@@ -257,69 +261,6 @@
                 </div>
             </div>
 
-            {{-- Surat peringatan: collapsed secara default --}}
-            <details id="surat-peringatan" class="group mt-5 rounded-xl border border-[#E2E8EC] bg-white">
-                <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
-                    <span class="flex items-center gap-2 text-sm font-medium text-slate-800">
-                        <svg class="h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
-                        </svg>
-                        Surat Peringatan (SP) dari Alpha Terkonfirmasi
-                        @if ($suratPeringatans->where('status', 'kandidat')->isNotEmpty())
-                            <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $suratPeringatans->where('status', 'kandidat')->count() }} kandidat</span>
-                        @endif
-                    </span>
-                    <svg class="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                    </svg>
-                </summary>
-                <div class="border-t border-[#EEF2F5] px-4 py-3">
-                    <p class="text-xs leading-relaxed text-slate-500">
-                        Kandidat SP dibuat otomatis setelah {{ config('attendance.sp_threshold_days') }} hari kerja alpha berturut-turut yang dikonfirmasi HRD.
-                        SP tidak diterbitkan otomatis: HRD meneruskannya ke Legal untuk diproses lebih lanjut.
-                    </p>
-                    @if ($suratPeringatans->isNotEmpty())
-                        <div class="mt-2 overflow-x-auto">
-                            <table class="w-full text-left text-sm text-slate-600">
-                                <tbody class="divide-y divide-[#EEF2F5]">
-                                    @foreach ($suratPeringatans as $sp)
-                                        <tr class="transition hover:bg-[#F5FAFC]">
-                                            <td class="px-2 py-2.5">
-                                                <span class="font-medium text-slate-800">{{ $sp->karyawan?->nama ?? '-' }}</span>
-                                                <span class="ml-1 text-[11px] text-slate-400">{{ $sp->karyawan?->divisi?->nama_divisi ?? '-' }}@if ($sp->sp_number) · {{ $sp->sp_number }}@endif</span>
-                                            </td>
-                                            <td class="px-2 py-2.5 whitespace-nowrap"><x-status-badge :status="'menunggu'" :label="'SP'.$sp->level" :dot="true" /></td>
-                                            <td class="px-2 py-2.5 whitespace-nowrap text-xs">{{ $sp->trigger_start?->format('d M Y') }} – {{ $sp->trigger_end?->format('d M Y') }}</td>
-                                            <td class="px-2 py-2.5 whitespace-nowrap text-xs font-medium">{{ $sp->statusLabel() }}</td>
-                                            <td class="px-2 py-2.5 whitespace-nowrap text-xs">{{ $sp->legalKaryawan?->nama ?? '-' }}</td>
-                                            <td class="px-2 py-2.5 whitespace-nowrap text-right">
-                                                @if ($sp->status === 'kandidat')
-                                                    <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                                        <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
-                                                            @csrf
-                                                            <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">Teruskan ke Legal</button>
-                                                        </form>
-                                                        <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
-                                                    </div>
-                                                    <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
-                                                        @csrf
-                                                        <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
-                                                        <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
-                                                    </form>
-                                                @else
-                                                    <span class="text-xs text-slate-400">—</span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @else
-                        <p class="mt-2 text-sm text-slate-400">Belum ada kandidat SP.</p>
-                    @endif
-                </div>
-            </details>
 
             {{-- Modal: Impor fingerprint --}}
             <div id="modalImportFingerprint"
@@ -526,13 +467,6 @@
             });
         }
 
-        // Form alasan batal SP hanya tampil setelah Batalkan diklik.
-        document.querySelectorAll('.js-sp-cancel-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var form = document.getElementById(btn.dataset.target);
-                if (form) form.classList.toggle('hidden');
-            });
-        });
     </script>
 </body>
 
