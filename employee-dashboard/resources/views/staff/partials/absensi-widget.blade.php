@@ -48,7 +48,7 @@
                 </p>
             </div>
 
-            <div class="flex w-full min-w-44 flex-col gap-2 sm:w-auto">
+            <div class="flex w-full min-w-[11rem] flex-col gap-2 sm:w-auto">
                 <form method="POST" action="{{ route('staff.kehadiran.masuk') }}" class="js-geo-form">
                     @csrf
                     <input type="hidden" name="latitude" class="js-geo-lat" />
