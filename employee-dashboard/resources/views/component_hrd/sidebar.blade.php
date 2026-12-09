@@ -57,6 +57,15 @@
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Manajemen Divisi</span>
         </a>
 
+        <a href="{{ url('/hrd/daftarKehadiran') }}"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('hrd/daftarKehadiran*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Kehadiran</span>
+        </a>
+
         <a href="{{ url('/hrd/kalender') }}"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('hrd/kalender*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

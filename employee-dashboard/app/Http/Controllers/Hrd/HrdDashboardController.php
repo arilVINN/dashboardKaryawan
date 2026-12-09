@@ -11,6 +11,7 @@ use App\Models\Notifikasi;
 use App\Models\Pesan;
 use App\Models\SuratIzin;
 use App\Models\Tugas;
+use App\Services\AttendanceReconciler;
 use App\Services\BirthdayNotificationService;
 use App\Services\ContractExpiryReminder;
 use App\Services\SignatureService;
@@ -280,6 +281,20 @@ class HrdDashboardController extends Controller
         }
 
         $suratIzin->refresh();
+
+        // Keep the attendance ledger in sync: an approval in this range can
+        // turn an alpha into izin/sakit/cuti/dinas (and vice versa on reject).
+        if ($suratIzin->tanggal_mulai && $suratIzin->tanggal_selesai) {
+            try {
+                app(AttendanceReconciler::class)->reconcileRange(
+                    Carbon::parse($suratIzin->tanggal_mulai),
+                    Carbon::parse($suratIzin->tanggal_selesai),
+                    [$suratIzin->karyawan_id_karyawan]
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         $this->safeNotifySuratIzinRequester($suratIzin, $status);
         $this->safeAuditSuratIzin($suratIzin, $status);

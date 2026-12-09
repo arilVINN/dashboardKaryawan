@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Http\Controllers\Hrd;
+
+use App\Http\Controllers\Controller;
+use App\Models\Attendance;
+use App\Models\AttendanceImport;
+use App\Models\Divisi;
+use App\Models\Karyawan;
+use App\Models\Notifikasi;
+use App\Models\SuratPeringatan;
+use App\Queries\HrdAttendanceQuery;
+use App\Services\AttendanceReconciler;
+use App\Services\FingerprintAttendanceImporter;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class HrdAttendanceController extends Controller
+{
+    public function index(Request $request, HrdAttendanceQuery $query)
+    {
+        $filters = [
+            'from' => $request->query('from') ?: now()->startOfMonth()->toDateString(),
+            'to' => $request->query('to') ?: now()->toDateString(),
+            'divisi_id' => $request->query('divisi_id'),
+            'karyawan_id' => $request->query('karyawan_id'),
+            'status' => $request->query('status'),
+        ];
+
+        $attendances = $query->apply($filters)
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('hrd.daftarKehadiran', [
+            'attendances' => $attendances,
+            'counts' => $query->counts($filters),
+            'filters' => $filters,
+            'divisis' => Divisi::query()->orderBy('nama_divisi')->get(),
+            'karyawans' => Karyawan::query()
+                ->where('aktif', true)
+                ->with('divisi')
+                ->orderBy('nama')
+                ->get(),
+            'karyawansWithoutFingerprint' => Karyawan::query()
+                ->where('aktif', true)
+                ->whereNull('fingerprint_id')
+                ->orderBy('nama')
+                ->get(),
+            'imports' => AttendanceImport::query()
+                ->with('uploader')
+                ->latest()
+                ->limit(5)
+                ->get(),
+            'suratPeringatans' => SuratPeringatan::query()
+                ->with(['karyawan.divisi', 'legalKaryawan'])
+                ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+                ->latest()
+                ->limit(20)
+                ->get(),
+            'statusOptions' => Attendance::STATUSES,
+        ]);
+    }
+
+    public function import(Request $request, FingerprintAttendanceImporter $importer, AttendanceReconciler $reconciler)
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,xlsx,xls', 'max:10240'],
+        ]);
+
+        $file = $request->file('file');
+
+        $import = AttendanceImport::create([
+            'file_name' => $file->getClientOriginalName(),
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        try {
+            $rows = $importer->parseFile($file);
+            $stats = $importer->importRows($rows, $import);
+        } catch (\Throwable $e) {
+            $import->delete();
+
+            return back()->with('error', 'File tidak dapat dibaca: '.$e->getMessage());
+        }
+
+        if ($stats['period_from'] && $stats['period_to']) {
+            $reconciler->reconcileRange(
+                Carbon::parse($stats['period_from']),
+                Carbon::parse($stats['period_to'])
+            );
+            $reconciler->detectSpCandidates();
+        }
+
+        $message = "Impor selesai: {$stats['mapped_rows']} baris terpetakan";
+        if ($stats['unmapped_rows'] > 0) {
+            $message .= ", {$stats['unmapped_rows']} baris PIN tidak dikenal (".implode(', ', $stats['unmapped_pins']).')';
+        }
+        $message .= '.';
+
+        return back()->with('success', $message);
+    }
+
+    public function mapFingerprint(Request $request)
+    {
+        $validated = $request->validate([
+            'karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
+            'fingerprint_id' => [
+                'required', 'string', 'max:50',
+                Rule::unique('karyawans', 'fingerprint_id'),
+            ],
+        ]);
+
+        Karyawan::whereKey($validated['karyawan_id'])
+            ->update(['fingerprint_id' => $validated['fingerprint_id']]);
+
+        return back()->with('success', 'PIN fingerprint berhasil dipetakan. Impor ulang file untuk mengisi data.');
+    }
+
+    public function confirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)
+    {
+        abort_unless($attendance->status === 'alpha' && ! $attendance->is_confirmed, 409, 'Data bukan alpha yang belum dikonfirmasi.');
+
+        $attendance->update([
+            'is_confirmed' => true,
+            'confirmed_by' => auth()->id(),
+            'confirmed_at' => now(),
+        ]);
+
+        $reconciler->detectSpCandidates();
+
+        return back()->with('success', 'Alpha dikonfirmasi.');
+    }
+
+    public function cancelConfirmAlpha(Attendance $attendance)
+    {
+        abort_unless($attendance->is_confirmed, 409, 'Alpha belum dikonfirmasi.');
+
+        $coveredBySp = SuratPeringatan::query()
+            ->where('karyawan_id_karyawan', $attendance->karyawan_id_karyawan)
+            ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+            ->whereDate('trigger_start', '<=', $attendance->date)
+            ->whereDate('trigger_end', '>=', $attendance->date)
+            ->exists();
+
+        abort_unless(! $coveredBySp, 409, 'Tanggal ini sudah masuk kandidat SP. Batalkan SP terlebih dahulu.');
+
+        $attendance->update([
+            'is_confirmed' => false,
+            'confirmed_by' => null,
+            'confirmed_at' => null,
+        ]);
+
+        return back()->with('success', 'Konfirmasi alpha dibatalkan.');
+    }
+
+    public function overrideStatus(Request $request, Attendance $attendance)
+    {
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(Attendance::STATUSES)],
+            'note' => ['required', 'string', 'max:500'],
+        ]);
+
+        $attendance->update([
+            'manual_status' => $validated['status'],
+            'manual_status_by' => auth()->id(),
+            'manual_status_at' => now(),
+            'manual_note' => $validated['note'],
+        ]);
+
+        return back()->with('success', 'Status kehadiran diubah manual.');
+    }
+
+    public function forwardToLegal(Request $request, SuratPeringatan $suratPeringatan)
+    {
+        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_KANDIDAT, 409, 'SP sudah diteruskan atau dibatalkan.');
+
+        // Legal is a jabatan/divisi in this app, not a login role: forward to
+        // the (first) active employee holding a legal position.
+        $legal = Karyawan::query()
+            ->where('aktif', true)
+            ->where(function ($q) {
+                $q->whereRaw('LOWER(jabatan) LIKE ?', ['%legal%'])
+                    ->orWhereHas('divisi', fn ($d) => $d->whereRaw('LOWER(nama_divisi) LIKE ?', ['%legal%']));
+            })
+            ->orderBy('nama')
+            ->first();
+
+        $suratPeringatan->update([
+            'status' => SuratPeringatan::STATUS_DITERUSKAN_LEGAL,
+            'forwarded_by' => auth()->id(),
+            'forwarded_to_legal_at' => now(),
+            'legal_karyawan_id_karyawan' => $legal?->id_karyawan,
+            'sp_number' => $suratPeringatan->sp_number ?: 'SP-'.$suratPeringatan->id,
+        ]);
+
+        if ($legal?->user) {
+            Notifikasi::create([
+                'id_notifikasi' => Notifikasi::generateId(),
+                'judul_notifikasi' => 'SP karyawan diteruskan ke Legal',
+                'isi_notif' => "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} ({$suratPeringatan->trigger_start?->format('d M Y')} s/d {$suratPeringatan->trigger_end?->format('d M Y')}) telah dikonfirmasi HRD dan diteruskan ke Legal.",
+                'tanggal_notifikasi' => now()->toDateString(),
+                'user_id_user' => $legal->user->id_user,
+            ]);
+        }
+
+        return back()->with('success', 'SP diteruskan ke Legal'.($legal ? " ({$legal->nama})" : '').'.');
+    }
+
+    public function cancelSp(Request $request, SuratPeringatan $suratPeringatan)
+    {
+        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_KANDIDAT, 409, 'SP yang sudah diteruskan tidak dapat dibatalkan dari sini.');
+
+        $validated = $request->validate([
+            'catatan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $suratPeringatan->update([
+            'status' => SuratPeringatan::STATUS_DIBATALKAN,
+            'catatan' => $validated['catatan'] ?? null,
+        ]);
+
+        return back()->with('success', 'Kandidat SP dibatalkan.');
+    }
+}
