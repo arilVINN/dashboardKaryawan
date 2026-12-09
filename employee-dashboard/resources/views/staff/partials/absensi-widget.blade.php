@@ -72,7 +72,6 @@
                     Pulang
                 </button>
             </form>
-            <p class="w-full text-[11px] text-slate-400">Lokasi perangkat dibaca saat menekan tombol (boleh ditolak — absen tetap tercatat). Lupa menekan tombol? Gunakan pengajuan <span class="font-medium">Lupa Absen</span> di Surat Izin.</p>
         </div>
 
         <script>

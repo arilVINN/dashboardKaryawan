@@ -24,10 +24,6 @@
 
             <div class="mb-5">
                 <x-page-heading title="Surat Peringatan" icon="document" />
-                <p class="mt-1 text-sm text-slate-500">
-                    Kandidat SP dibuat otomatis setelah {{ config('attendance.sp_threshold_days') }} hari kerja alpha berturut-turut yang dikonfirmasi HRD.
-                    SP tidak diterbitkan otomatis: HRD meneruskannya ke Legal untuk diproses lebih lanjut.
-                </p>
             </div>
 
             @if (session('success'))

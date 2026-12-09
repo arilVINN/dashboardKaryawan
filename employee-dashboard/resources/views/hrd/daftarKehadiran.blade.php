@@ -25,10 +25,6 @@
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
-                    <p class="mt-1 text-sm text-slate-500">Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.</p>
-                    <p class="mt-0.5 text-[11px] text-slate-400">
-                        Periode {{ \Carbon\Carbon::parse($filters['from'])->format('d M Y') }} – {{ \Carbon\Carbon::parse($filters['to'])->format('d M Y') }}
-                    </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" data-modal-open="modalInputManual"
@@ -54,7 +50,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                     </svg>
                     <p class="min-w-0 flex-1 text-sm leading-snug text-amber-800">
-                        <span class="font-semibold">{{ $karyawansWithoutFingerprint->count() }} karyawan</span> belum terpetakan PIN fingerprint — absensi mereka tidak terbaca dari impor sampai PIN dipetakan.
+                        <span class="font-semibold">{{ $karyawansWithoutFingerprint->count() }} karyawan</span> belum terpetakan PIN fingerprint.
                     </p>
                     <button type="button" data-modal-open="modalPetakanPin"
                         class="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
@@ -110,39 +106,31 @@
             </div>
 
             {{-- Filter --}}
-            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-end gap-2">
-                <label class="text-[11px] font-medium text-slate-500">
-                    <span class="flex items-center gap-1">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
-                        Dari
-                    </span>
-                    <input type="date" name="from" value="{{ $filters['from'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
+                <label><span class="sr-only">Dari</span>
+                    <input type="date" name="from" aria-label="Dari" value="{{ $filters['from'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
-                <label class="text-[11px] font-medium text-slate-500">
-                    <span class="flex items-center gap-1">
-                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
-                        Sampai
-                    </span>
-                    <input type="date" name="to" value="{{ $filters['to'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                <label><span class="sr-only">Sampai</span>
+                    <input type="date" name="to" aria-label="Sampai" value="{{ $filters['to'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
-                <label class="text-[11px] font-medium text-slate-500">Divisi
-                    <select name="divisi_id" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
+                <label><span class="sr-only">Divisi</span>
+                    <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
                         @foreach ($divisis as $divisi)
                             <option value="{{ $divisi->id_divisi }}" @selected($filters['divisi_id'] == $divisi->id_divisi)>{{ $divisi->nama_divisi }}</option>
                         @endforeach
                     </select>
                 </label>
-                <label class="text-[11px] font-medium text-slate-500">Karyawan
-                    <select name="karyawan_id" class="mt-1 block h-9 max-w-52 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
+                <label><span class="sr-only">Karyawan</span>
+                    <select name="karyawan_id" aria-label="Karyawan" class="block h-9 max-w-52 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua karyawan</option>
                         @foreach ($karyawans as $karyawan)
                             <option value="{{ $karyawan->id_karyawan }}" @selected($filters['karyawan_id'] == $karyawan->id_karyawan)>{{ $karyawan->nama }}</option>
                         @endforeach
                     </select>
                 </label>
-                <label class="text-[11px] font-medium text-slate-500">Status
-                    <select name="status" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
+                <label><span class="sr-only">Status</span>
+                    <select name="status" aria-label="Status" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua status</option>
                         @foreach ($statusOptions as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \App\Support\StatusPalette::ATTENDANCE[$status]['label'] ?? ucfirst($status) }}</option>
@@ -273,7 +261,6 @@
                     <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
                         <div>
                             <h3 id="modalImportFingerprintTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Impor Data Fingerprint</h3>
-                            <p class="mt-0.5 text-[12px] leading-5 text-[#4B5563]">Unggah hasil ekspor mesin fingerprint (CSV/Excel), lalu halaman akan langsung direkonsiliasi.</p>
                         </div>
                         <button type="button" data-modal-close="modalImportFingerprint" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
@@ -285,10 +272,7 @@
                         <details class="mt-3">
                             <summary class="cursor-pointer text-xs font-medium text-[#146C94]">Format file yang diterima</summary>
                             <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-                                Kolom yang dikenali: PIN/ID fingerprint, Tanggal, serta Jam Masuk &amp; Jam Keluar
-                                (atau satu kolom waktu per baris absen). Telat dihitung dari jam masuk setelah {{ config('attendance.late_after') }}.
-                                Hari kerja Senin–Sabtu, tidak termasuk hari libur nasional/cuti bersama.
-                                PIN yang belum terpetakan dicatat, bukan menggagalkan impor.
+                                PIN, Tanggal, Jam Masuk/Keluar (atau satu kolom waktu). Telat setelah {{ config('attendance.late_after') }} · Senin–Sabtu di luar hari libur.
                             </p>
                         </details>
 
@@ -324,7 +308,6 @@
                     <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
                         <div>
                             <h3 id="modalPetakanPinTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Pemetaan PIN Fingerprint</h3>
-                            <p class="mt-0.5 text-[12px] leading-5 text-[#4B5563]">Isi PIN sesuai mesin fingerprint, simpan, lalu impor ulang file absen.</p>
                         </div>
                         <button type="button" data-modal-close="modalPetakanPin" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
@@ -364,7 +347,6 @@
                     <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
                         <div>
                             <h3 id="modalInputManualTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Input Manual</h3>
-                            <p class="mt-0.5 text-[12px] leading-5 text-[#4B5563]">Catat absensi karyawan secara manual (mis. karyawan baru belum punya akun, atau aplikasi bermasalah).</p>
                         </div>
                         <button type="button" data-modal-close="modalInputManual" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
