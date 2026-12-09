@@ -106,23 +106,23 @@
             </div>
 
             {{-- Filter --}}
-            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-end gap-2 rounded-xl border border-[#E2E8EC] bg-white p-3 shadow-sm">
+            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-end gap-2">
                 <label class="text-[11px] font-medium text-slate-500">
                     <span class="flex items-center gap-1">
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
                         Dari
                     </span>
-                    <input type="date" name="from" value="{{ $filters['from'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700" />
+                    <input type="date" name="from" value="{{ $filters['from'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">
                     <span class="flex items-center gap-1">
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
                         Sampai
                     </span>
-                    <input type="date" name="to" value="{{ $filters['to'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700" />
+                    <input type="date" name="to" value="{{ $filters['to'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Divisi
-                    <select name="divisi_id" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
+                    <select name="divisi_id" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
                         @foreach ($divisis as $divisi)
                             <option value="{{ $divisi->id_divisi }}" @selected($filters['divisi_id'] == $divisi->id_divisi)>{{ $divisi->nama_divisi }}</option>
@@ -130,7 +130,7 @@
                     </select>
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Karyawan
-                    <select name="karyawan_id" class="mt-1 block h-9 max-w-52 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
+                    <select name="karyawan_id" class="mt-1 block h-9 max-w-52 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua karyawan</option>
                         @foreach ($karyawans as $karyawan)
                             <option value="{{ $karyawan->id_karyawan }}" @selected($filters['karyawan_id'] == $karyawan->id_karyawan)>{{ $karyawan->nama }}</option>
@@ -138,7 +138,7 @@
                     </select>
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Status
-                    <select name="status" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
+                    <select name="status" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua status</option>
                         @foreach ($statusOptions as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \App\Support\StatusPalette::ATTENDANCE[$status]['label'] ?? ucfirst($status) }}</option>
@@ -166,7 +166,7 @@
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
                                 <tr class="bg-[#F8FAFC]">
                                     <td colspan="5" class="px-5 py-2 text-xs font-semibold text-[#334155]">
-                                        {{ \Carbon\Carbon::parse($dateKey)->translatedFormat('l, d F Y') }}
+                                        {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d F Y') }}
                                         <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
                                 </tr>
@@ -194,7 +194,7 @@
                                             <div class="font-medium text-amber-600">Di luar area{{ $attendance->distance_m ? ' ('.$attendance->distance_m.' m)' : '' }}</div>
                                         @endif
                                         @if ($attendance->status === 'alpha')
-                                            <span class="{{ $attendance->is_confirmed ? 'font-semibold text-red-600' : 'text-slate-400' }}">
+                                            <span class="{{ $attendance->is_confirmed ? 'font-semibold text-rose-700' : 'text-slate-400' }}">
                                                 {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi HRD' : 'Alpha — belum dikonfirmasi' }}
                                             </span>
                                         @endif
@@ -213,7 +213,7 @@
                                             @if ($attendance->status === 'alpha' && ! $attendance->is_confirmed)
                                                 <form method="POST" action="{{ route('hrd.kehadiran.confirmAlpha', $attendance) }}">
                                                     @csrf
-                                                    <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Konfirmasi Alpha</button>
+                                                    <button type="submit" class="rounded-md bg-[#BE2A44] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#9E2238]">Konfirmasi Alpha</button>
                                                 </form>
                                             @elseif ($attendance->is_confirmed)
                                                 <form method="POST" action="{{ route('hrd.kehadiran.cancelConfirmAlpha', $attendance) }}">

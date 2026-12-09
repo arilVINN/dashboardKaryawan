@@ -247,8 +247,8 @@ class HrdAttendanceTest extends TestCase
         $this->actingAs($this->hrd)
             ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-08']))
             ->assertOk()
-            ->assertSee(Carbon::parse('2026-12-07')->translatedFormat('l, d F Y'))
-            ->assertSee(Carbon::parse('2026-12-08')->translatedFormat('l, d F Y'))
+            ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'))
+            ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee('Menampilkan')
             ->assertSee('Petakan PIN')
             ->assertSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
