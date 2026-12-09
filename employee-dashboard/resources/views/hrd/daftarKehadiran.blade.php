@@ -22,34 +22,46 @@
                 'inline' => true,
             ])
 
-            <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
-                    <p class="mt-1 text-sm text-slate-500">
-                        {{ \Carbon\Carbon::parse($filters['from'])->format('d M Y') }} – {{ \Carbon\Carbon::parse($filters['to'])->format('d M Y') }}
-                        · sumber data fingerprint, dikombinasikan dengan surat izin disetujui & hari libur.
+                    <p class="mt-1 text-sm text-slate-500">Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.</p>
+                    <p class="mt-0.5 text-[11px] text-slate-400">
+                        Periode {{ \Carbon\Carbon::parse($filters['from'])->format('d M Y') }} – {{ \Carbon\Carbon::parse($filters['to'])->format('d M Y') }}
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" data-modal-open="modalInputManual"
                         class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-4 text-sm font-medium text-[#146C94] transition hover:bg-[#F1F5F9]">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 3.487a2.25 2.25 0 0 1 3.182 0l2.469 2.469a2.25 2.25 0 0 1 0 3.182l-10.01 10.01-4.91 1.314 1.314-4.91 10.01-10.01Zm-3.182 0L5.62 11.547" />
+                        </svg>
                         Input Manual
                     </button>
-                    @if ($karyawansWithoutFingerprint->isNotEmpty())
-                        <button type="button" data-modal-open="modalPetakanPin"
-                            class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-4 text-sm font-medium text-amber-800 transition hover:bg-amber-100">
-                            PIN: {{ $karyawansWithoutFingerprint->count() }} belum terpetakan
-                        </button>
-                    @endif
                     <button type="button" data-modal-open="modalImportFingerprint"
                         class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                         </svg>
                         Impor Fingerprint
                     </button>
                 </div>
             </div>
+
+            @if ($karyawansWithoutFingerprint->isNotEmpty())
+                <div class="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="alert">
+                    <svg class="h-5 w-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <p class="min-w-0 flex-1 text-sm leading-snug text-amber-800">
+                        <span class="font-semibold">{{ $karyawansWithoutFingerprint->count() }} karyawan</span> belum terpetakan PIN fingerprint — absensi mereka tidak terbaca dari impor sampai PIN dipetakan.
+                    </p>
+                    <button type="button" data-modal-open="modalPetakanPin"
+                        class="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                        Petakan PIN
+                    </button>
+                </div>
+            @endif
 
             @if (session('success'))
                 <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -71,33 +83,46 @@
                 </div>
             @endif
 
-            {{-- Ringkasan: satu strip, bukan grid kartu --}}
-            <div class="mb-5 flex overflow-x-auto rounded-xl border border-[#E2E8EC] bg-white">
+            {{-- Ringkasan: kartu statistik ringkas --}}
+            <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                 @foreach (\App\Support\StatusPalette::ATTENDANCE as $key => $palette)
-                    <div class="min-w-[104px] flex-1 border-r border-[#EEF2F5] px-4 py-3 last:border-r-0">
+                    <div class="rounded-xl border border-[#E2E8EC] bg-white p-3 shadow-sm">
                         <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                             <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ $palette['dot'] }}"></span>
                             {{ $palette['label'] }}
                         </div>
-                        <div class="mt-0.5 text-lg font-bold leading-tight {{ $key === 'alpha' && ($counts[$key] ?? 0) > 0 ? 'text-red-700' : 'text-slate-900' }}">{{ $counts[$key] ?? 0 }}</div>
+                        <div class="mt-1 text-xl font-bold leading-tight {{ $key === 'alpha' && ($counts[$key] ?? 0) > 0 ? 'text-red-700' : 'text-slate-900' }}">{{ $counts[$key] ?? 0 }}</div>
                     </div>
                 @endforeach
-                <a href="#surat-peringatan" class="min-w-[120px] flex-1 px-4 py-3 transition hover:bg-[#F5FAFC]">
-                    <div class="text-[11px] font-medium text-red-600">Kandidat SP</div>
-                    <div class="mt-0.5 text-lg font-bold leading-tight text-red-700">{{ $suratPeringatans->where('status', 'kandidat')->count() }}</div>
+                <a href="#surat-peringatan" class="rounded-xl border border-red-200 bg-white p-3 shadow-sm transition hover:bg-red-50/50">
+                    <div class="flex items-center gap-1.5 text-[11px] font-medium text-red-600">
+                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
+                        </svg>
+                        Kandidat SP
+                    </div>
+                    <div class="mt-1 text-xl font-bold leading-tight text-red-700">{{ $suratPeringatans->where('status', 'kandidat')->count() }}</div>
                 </a>
             </div>
 
             {{-- Filter --}}
-            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-end gap-2 rounded-xl border border-[#E2E8EC] bg-white p-3">
-                <label class="text-[11px] font-medium text-slate-500">Dari
-                    <input type="date" name="from" value="{{ $filters['from'] }}" class="mt-0.5 block rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm text-slate-700" />
+            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-end gap-2 rounded-xl border border-[#E2E8EC] bg-white p-3 shadow-sm">
+                <label class="text-[11px] font-medium text-slate-500">
+                    <span class="flex items-center gap-1">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
+                        Dari
+                    </span>
+                    <input type="date" name="from" value="{{ $filters['from'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700" />
                 </label>
-                <label class="text-[11px] font-medium text-slate-500">Sampai
-                    <input type="date" name="to" value="{{ $filters['to'] }}" class="mt-0.5 block rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm text-slate-700" />
+                <label class="text-[11px] font-medium text-slate-500">
+                    <span class="flex items-center gap-1">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
+                        Sampai
+                    </span>
+                    <input type="date" name="to" value="{{ $filters['to'] }}" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700" />
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Divisi
-                    <select name="divisi_id" class="mt-0.5 block rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm text-slate-700">
+                    <select name="divisi_id" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
                         @foreach ($divisis as $divisi)
                             <option value="{{ $divisi->id_divisi }}" @selected($filters['divisi_id'] == $divisi->id_divisi)>{{ $divisi->nama_divisi }}</option>
@@ -105,7 +130,7 @@
                     </select>
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Karyawan
-                    <select name="karyawan_id" class="mt-0.5 block max-w-52 rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm text-slate-700">
+                    <select name="karyawan_id" class="mt-1 block h-9 max-w-52 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
                         <option value="">Semua karyawan</option>
                         @foreach ($karyawans as $karyawan)
                             <option value="{{ $karyawan->id_karyawan }}" @selected($filters['karyawan_id'] == $karyawan->id_karyawan)>{{ $karyawan->nama }}</option>
@@ -113,15 +138,15 @@
                     </select>
                 </label>
                 <label class="text-[11px] font-medium text-slate-500">Status
-                    <select name="status" class="mt-0.5 block rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm text-slate-700">
+                    <select name="status" class="mt-1 block h-9 rounded-lg border border-[#D5DEE3] px-2.5 text-sm text-slate-700">
                         <option value="">Semua status</option>
                         @foreach ($statusOptions as $status)
                             <option value="{{ $status }}" @selected($filters['status'] === $status)>{{ \App\Support\StatusPalette::ATTENDANCE[$status]['label'] ?? ucfirst($status) }}</option>
                         @endforeach
                     </select>
                 </label>
-                <button type="submit" class="rounded-lg bg-[#146C94] px-3.5 py-1.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
-                <a href="{{ route('hrd.daftarKehadiran') }}" class="rounded-lg border border-[#D5DEE3] bg-white px-3.5 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
+                <button type="submit" class="inline-flex h-9 items-center rounded-lg bg-[#146C94] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
+                <a href="{{ route('hrd.daftarKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
             </form>
 
             {{-- Tabel kehadiran --}}
@@ -130,21 +155,23 @@
                     <table class="w-full text-left text-sm text-slate-600">
                         <thead class="bg-[#EAF4F8] text-[#334155] text-xs">
                             <tr>
-                                <th class="px-5 py-3 font-medium">Tanggal</th>
                                 <th class="px-5 py-3 font-medium">Karyawan</th>
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
-                                <th class="px-5 py-3 font-medium text-right">Aksi</th>
+                                <th class="px-5 py-3 font-medium text-right">Detail</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
-                            @forelse ($attendances as $attendance)
-                                <tr class="transition hover:bg-[#F5FAFC]">
-                                    <td class="px-5 py-3 whitespace-nowrap">
-                                        <span class="font-medium text-slate-800">{{ $attendance->date?->format('d M Y') }}</span>
-                                        <span class="text-xs text-slate-400">{{ $attendance->date?->translatedFormat('l') }}</span>
+                            @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
+                                <tr class="bg-[#F8FAFC]">
+                                    <td colspan="5" class="px-5 py-2 text-xs font-semibold text-[#334155]">
+                                        {{ \Carbon\Carbon::parse($dateKey)->translatedFormat('l, d F Y') }}
+                                        <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
+                                </tr>
+                                @foreach ($dayAttendances as $attendance)
+                                <tr class="transition hover:bg-[#F5FAFC]">
                                     <td class="px-5 py-3">
                                         <div class="font-medium text-slate-800">{{ $attendance->karyawan?->nama ?? '-' }}</div>
                                         <div class="text-[11px] text-slate-400">{{ $attendance->karyawan?->divisi?->nama_divisi ?? '-' }}</div>
@@ -201,13 +228,16 @@
                                                 data-tanggal="{{ $attendance->date?->format('d M Y') }}"
                                                 data-jam="{{ $attendance->clock_in ? substr($attendance->clock_in, 0, 5) : '-' }} – {{ $attendance->clock_out ? substr($attendance->clock_out, 0, 5) : '-' }}"
                                                 data-status="{{ $attendance->status }}"
-                                                data-keterangan="{{ trim(($attendance->late_minutes ? 'Telat '.$attendance->late_minutes.' menit. ' : '').($attendance->suratIzin?->judul_surat ?? '').($attendance->manual_note ? ' Catatan HRD: '.$attendance->manual_note : '')) }}">⋯</button>
+                                                data-keterangan="{{ trim(($attendance->late_minutes ? 'Telat '.$attendance->late_minutes.' menit. ' : '').($attendance->suratIzin?->judul_surat ?? '').($attendance->manual_note ? ' Catatan HRD: '.$attendance->manual_note : '')) }}">
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
+                                @endforeach
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-6 py-12 text-center">
+                                    <td colspan="5" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
                                         <button type="button" data-modal-open="modalImportFingerprint"
                                             class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
@@ -219,7 +249,10 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="border-t border-[#EEF2F5] px-5 py-3">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2F5] px-5 py-3">
+                    <p class="text-xs text-slate-400">
+                        Menampilkan {{ $attendances->firstItem() ?? 0 }}–{{ $attendances->lastItem() ?? 0 }} dari {{ $attendances->total() }} data
+                    </p>
                     {{ $attendances->links('vendor.pagination.custom-links') }}
                 </div>
             </div>
@@ -228,6 +261,9 @@
             <details id="surat-peringatan" class="group mt-5 rounded-xl border border-[#E2E8EC] bg-white">
                 <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
                     <span class="flex items-center gap-2 text-sm font-medium text-slate-800">
+                        <svg class="h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
+                        </svg>
                         Surat Peringatan (SP) dari Alpha Terkonfirmasi
                         @if ($suratPeringatans->where('status', 'kandidat')->isNotEmpty())
                             <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $suratPeringatans->where('status', 'kandidat')->count() }} kandidat</span>
