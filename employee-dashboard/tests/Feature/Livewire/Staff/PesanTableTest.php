@@ -182,7 +182,12 @@ class PesanTableTest extends TestCase
             ->assertSee('name="jenis_pengajuan"', false)
             ->assertSee('name="jam_pengajuan"', false)
             ->assertSee('placeholder="HH:MM"', false)
+            ->assertSee('Izin')
+            ->assertSee('Telat')
+            ->assertSee('Alpha')
+            ->assertSee('Sakit')
             ->assertSee('Tidak Masuk')
+            ->assertSee('Lainnya')
             ->assertSee('Ajukan Perizinan')
             ->assertSee('Status Surat Izin Saya');
         $this->assertSame(1, substr_count($response->getContent(), 'id="modalSuratIzin"'));

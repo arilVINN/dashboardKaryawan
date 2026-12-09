@@ -222,6 +222,50 @@ class SuratIzinPdfTest extends TestCase
         ]);
     }
 
+    public function test_telat_option_requires_and_stores_the_jam(): void
+    {
+        $this->actingAs($this->staff)
+            ->post(route('staff.suratIzin.store'), [
+                'tanggal_pengajuan' => now()->toDateString(),
+                'keperluan' => 'Pribadi',
+                'jenis_pengajuan' => 'Telat',
+                'jam_pengajuan' => '09:15',
+                'tanggal_mulai' => now()->toDateString(),
+                'tanggal_selesai' => now()->toDateString(),
+                'keterangan' => 'Datang terlambat.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('surat_izin', [
+            'karyawan_id_karyawan' => 'KRY-A',
+            'jenis_izin' => 'Telat',
+            'jam_pengajuan' => '09:15',
+        ]);
+    }
+
+    public function test_cuti_lainnya_stores_the_selected_category(): void
+    {
+        $this->actingAs($this->staff)
+            ->post(route('staff.suratIzin.store'), [
+                'tanggal_pengajuan' => now()->toDateString(),
+                'keperluan' => 'Pribadi',
+                'jenis_pengajuan' => 'Lainnya',
+                'kategori_pengajuan' => 'Cuti',
+                'tanggal_mulai' => now()->toDateString(),
+                'tanggal_selesai' => now()->toDateString(),
+                'keterangan' => 'Jenis cuti lain.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('surat_izin', [
+            'karyawan_id_karyawan' => 'KRY-A',
+            'jenis_izin' => 'Lainnya',
+            'kategori_pengajuan' => 'Cuti',
+        ]);
+    }
+
     public function test_manual_jam_input_is_normalized_before_validation(): void
     {
         $this->actingAs($this->staff)

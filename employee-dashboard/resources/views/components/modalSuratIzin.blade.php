@@ -26,6 +26,7 @@
                  scale-95 translate-y-2 transition-all duration-150 ease-in-out">
         @csrf
         <input type="hidden" name="judul_surat" id="judulSuratInput" value="{{ old('judul_surat') }}">
+        <input type="hidden" name="kategori_pengajuan" id="kategoriPengajuanInput" value="{{ old('kategori_pengajuan') }}">
 
         {{-- HEADER --}}
         <div class="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-[#E2E8F0]">
@@ -276,6 +277,7 @@
     if (!modal) return;
 
     const judulInput = document.getElementById('judulSuratInput');
+    const kategoriInput = document.getElementById('kategoriPengajuanInput');
     const jenisRadios = modal.querySelectorAll('input[name="jenis_pengajuan"]');
     const jamField = document.getElementById('jamPengajuanField');
     const jamInput = document.getElementById('jamPengajuan');
@@ -291,6 +293,9 @@
         const group = selected.closest('[data-jenis-group]');
         const kategori = group?.dataset.jenisGroup || '';
         judulInput.value = kategori ? ('Pengajuan ' + kategori + ' - ' + selected.value) : selected.value;
+        if (kategoriInput) {
+            kategoriInput.value = kategori;
+        }
     }
 
     function syncJamField() {

@@ -35,6 +35,7 @@ class SuratIzinController extends Controller
             'tanggal_pengajuan' => 'required|date|before_or_equal:today',
             'keperluan' => ['required', 'string', Rule::in(SuratIzin::KEPERLUAN_OPTIONS)],
             'jenis_pengajuan' => ['required', 'string', Rule::in(SuratIzin::jenisPengajuanOptions())],
+            'kategori_pengajuan' => ['nullable', 'string', Rule::in(array_keys(SuratIzin::JENIS_PENGAJUAN_GROUPS))],
             'jam_pengajuan' => [
                 'nullable',
                 'date_format:H:i',
@@ -52,7 +53,9 @@ class SuratIzinController extends Controller
         ]);
 
         $karyawanId = auth()->user()->karyawan_id_karyawan;
-        $kategori = SuratIzin::kategoriUntukJenis($data['jenis_pengajuan']);
+        $kategori = $data['jenis_pengajuan'] === 'Lainnya'
+            ? ($data['kategori_pengajuan'] ?? SuratIzin::kategoriUntukJenis($data['jenis_pengajuan']))
+            : SuratIzin::kategoriUntukJenis($data['jenis_pengajuan']);
 
         $user = auth()->user();
         $employee = $user->karyawan;
@@ -150,6 +153,9 @@ class SuratIzinController extends Controller
 
         return match (true) {
             str_contains($value, 'sakit') => 'Sakit',
+            str_contains($value, 'alpha') => 'Alpha',
+            str_contains($value, 'telat') || str_contains($value, 'terlambat') => 'Telat',
+            str_contains($value, 'izin') => 'Izin',
             str_contains($value, 'tahunan') => 'Tahunan',
             str_contains($value, 'menikah') => 'Menikah',
             str_contains($value, 'istri') && str_contains($value, 'melahirkan') => 'Menunggu Istri Melahirkan',
