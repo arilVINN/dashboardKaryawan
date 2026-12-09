@@ -207,6 +207,18 @@ class HrdAttendanceTest extends TestCase
 
         $sp = SuratPeringatan::sole();
         $this->assertSame(SuratPeringatan::STATUS_KANDIDAT, $sp->status);
+
+        // Kartu Kandidat SP di halaman Kehadiran mengarah ke halaman SP sendiri.
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran'))
+            ->assertOk()
+            ->assertSee('Cek detail')
+            ->assertSee(route('hrd.suratPeringatan.index'), false);
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Surat Peringatan')
+            ->assertSee('Andi Wijaya');
         $this->assertSame('2026-12-07', $sp->trigger_start->toDateString());
         $this->assertSame('2026-12-09', $sp->trigger_end->toDateString());
 

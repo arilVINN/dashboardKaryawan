@@ -53,14 +53,22 @@ class HrdAttendanceController extends Controller
                 ->latest()
                 ->limit(5)
                 ->get(),
-            'suratPeringatans' => SuratPeringatan::query()
-                ->with(['karyawan.divisi', 'legalKaryawan'])
-                ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
-                ->latest()
-                ->limit(20)
-                ->get(),
+            'spCandidateCount' => SuratPeringatan::query()
+                ->where('status', SuratPeringatan::STATUS_KANDIDAT)
+                ->count(),
             'statusOptions' => Attendance::STATUSES,
         ]);
+    }
+
+    public function suratPeringatanPage()
+    {
+        $suratPeringatans = SuratPeringatan::query()
+            ->with(['karyawan.divisi', 'legalKaryawan'])
+            ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+            ->latest()
+            ->paginate(15);
+
+        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans'));
     }
 
     public function import(Request $request, FingerprintAttendanceImporter $importer, AttendanceReconciler $reconciler)
