@@ -118,6 +118,13 @@ class AttendanceReconciler
                     'outside_geofence' => $punch
                         ? Geofence::isOutside($punch['distance_m'])
                         : ($existing?->outside_geofence ?? false),
+                    'has_missing_location' => $punch
+                        ? $punch['missing_location']
+                        : ($existing?->has_missing_location ?? false),
+                    'has_low_accuracy' => $punch
+                        ? $punch['low_accuracy']
+                        : ($existing?->has_low_accuracy ?? false),
+                    'punch_note' => $punch['note'] ?? $existing?->punch_note,
                 ];
 
                 // In-app/manual punches outrank fingerprint times for the day;
@@ -296,10 +303,11 @@ class AttendanceReconciler
      * out. A day containing any manual_hr punch counts as manual.
      *
      * @param  array<int, string>  $karyawanIds
-     * @return array<string, array{in: ?string, out: ?string, source: string, distance_m: ?int}>
+     * @return array<string, array{in: ?string, out: ?string, source: string, distance_m: ?int, missing_location: bool, low_accuracy: bool, note: ?string}>
      */
     private function punchesByEmployeeDate(array $karyawanIds, Carbon $from, Carbon $to): array
     {
+        $maxAccuracy = (int) config('attendance.location.max_accuracy_m', 100);
         $rows = AttendancePunch::query()
             ->whereIn('karyawan_id_karyawan', $karyawanIds)
             ->whereBetween('occurred_at', [
@@ -312,7 +320,7 @@ class AttendanceReconciler
         $map = [];
         foreach ($rows as $punch) {
             $key = $punch->karyawan_id_karyawan.'|'.$punch->occurred_at->toDateString();
-            $map[$key] ??= ['in' => null, 'out' => null, 'source' => 'web', 'distance_m' => null];
+            $map[$key] ??= ['in' => null, 'out' => null, 'source' => 'web', 'distance_m' => null, 'missing_location' => false, 'low_accuracy' => false, 'note' => null];
 
             $time = $punch->occurred_at->format('H:i:s');
             if ($punch->type === AttendancePunch::TYPE_IN
@@ -326,9 +334,23 @@ class AttendanceReconciler
 
             if ($punch->source === AttendancePunch::SOURCE_MANUAL_HR) {
                 $map[$key]['source'] = AttendancePunch::SOURCE_MANUAL_HR;
+                if ($punch->note) {
+                    $map[$key]['note'] = $punch->note;
+                }
             }
             if ($punch->distance_m !== null) {
                 $map[$key]['distance_m'] = max($map[$key]['distance_m'] ?? 0, $punch->distance_m);
+            }
+
+            // Transparency flags apply to web punches only; manual HR entries
+            // legitimately carry no device coordinates.
+            if ($punch->source === AttendancePunch::SOURCE_WEB) {
+                if ($punch->latitude === null || $punch->longitude === null) {
+                    $map[$key]['missing_location'] = true;
+                }
+                if ($punch->accuracy_m !== null && $punch->accuracy_m > $maxAccuracy) {
+                    $map[$key]['low_accuracy'] = true;
+                }
             }
         }
 

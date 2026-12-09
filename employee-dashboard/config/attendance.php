@@ -14,6 +14,12 @@ return [
     // radius are recorded and flagged ("di luar area") — never rejected in
     // 'warn' mode. Set the office coordinates via env; distance stays null
     // until they are configured.
+    // Web punches must carry device coordinates; accuracy above this many
+    // meters flags the day as low-accuracy for HR review.
+    'location' => [
+        'max_accuracy_m' => (int) env('ATTENDANCE_MAX_ACCURACY_M', 100),
+    ],
+
     'geofence' => [
         'latitude' => env('ATTENDANCE_OFFICE_LAT'),
         'longitude' => env('ATTENDANCE_OFFICE_LNG'),

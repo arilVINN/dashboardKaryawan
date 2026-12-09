@@ -32,6 +32,7 @@ use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
 // ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\Staff\AttendancePunchController;
+use App\Http\Controllers\Staff\AttendanceRecapController;
 use App\Http\Controllers\Staff\CalendarNoteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\KalenderController;
@@ -541,6 +542,11 @@ Route::middleware(['auth', 'role:hrd,direksi', 'throttle:umum'])->prefix('hrd')-
     Route::get('/tanda-tangan', [HrdSignatureController::class, 'show'])
         ->name('hrd.signature.show');
 });
+
+// Rekap kehadiran pribadi karyawan (transparansi: hanya milik sendiri)
+Route::get('/staff/kehadiran', [AttendanceRecapController::class, 'index'])
+    ->middleware(['auth', 'role:staff', 'throttle:umum'])
+    ->name('staff.kehadiran.index');
 
 // Kehadiran mandiri/independent (Staff & Kadiv): check-in/out dari aplikasi
 Route::post('/staff/kehadiran/masuk', [AttendancePunchController::class, 'checkIn'])

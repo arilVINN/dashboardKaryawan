@@ -15,6 +15,8 @@ class AttendancePunch extends Model
         'longitude',
         'accuracy_m',
         'distance_m',
+        'ip_address',
+        'user_agent',
         'photo_path',
         'source',
         'recorded_by',
