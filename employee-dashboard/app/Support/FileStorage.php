@@ -39,6 +39,7 @@ final class FileStorage
         'daily-journals',
         'tower_files',
         'tracking-buku',
+        'tracking-jurnal',
     ];
 
     public static function normalise(?string $path): ?string
