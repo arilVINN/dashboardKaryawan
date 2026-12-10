@@ -26,22 +26,28 @@ class SuratIzin extends Model
      */
     public const JENIS_PENGAJUAN_GROUPS = [
         'Izin' => [
+            'Izin',
+            'Telat',
+            'Alpha',
+            'Sakit',
             'Tidak Masuk',
             'Lupa Absen',
             'Datang Terlambat',
             'Pulang Lebih Awal',
-            'Sakit',
+            'Lainnya',
         ],
         'Cuti' => [
             'Tahunan',
             'Menikah',
             'Melahirkan',
             'Menunggu Istri Melahirkan',
+            'Lainnya',
         ],
         'Dinas Luar' => [
             'Kunjungan Klien atau Lapangan',
             'Meeting Luar Kantor / Training',
             'Perjalanan Dinas Luar Kota',
+            'Lainnya',
         ],
     ];
 
@@ -54,6 +60,7 @@ class SuratIzin extends Model
         'Lupa Absen',
         'Datang Terlambat',
         'Pulang Lebih Awal',
+        'Telat',
     ];
 
     protected $fillable = [

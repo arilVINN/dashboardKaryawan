@@ -18,6 +18,8 @@ class SignatureService
 
     private const CANVAS_MARGIN = 20;
 
+    private const MAX_SCAN_DIMENSION = 1200;
+
     public function pathFor(Karyawan $employee): ?string
     {
         $path = $employee->tanda_tangan;
@@ -125,6 +127,27 @@ class SignatureService
             throw new InvalidArgumentException('Ukuran tanda tangan terlalu kecil.');
         }
 
+        // Perkecil dulu sebelum pemindaian piksel: foto kamera ponsel bisa
+        // belasan megapiksel dan akan sangat lambat / kehabisan memori bila
+        // diproses pada resolusi penuh. Hasil akhir selalu 900x300, jadi
+        // resolusi scan di atas ±1200px tidak menambah kualitas cetak.
+        if (max($width, $height) > self::MAX_SCAN_DIMENSION) {
+            $scale = self::MAX_SCAN_DIMENSION / max($width, $height);
+            $scanWidth = max(1, (int) round($width * $scale));
+            $scanHeight = max(1, (int) round($height * $scale));
+
+            $scaled = imagecreatetruecolor($scanWidth, $scanHeight);
+            imagealphablending($scaled, false);
+            imagesavealpha($scaled, true);
+            imagefill($scaled, 0, 0, imagecolorallocatealpha($scaled, 0, 0, 0, 127));
+            imagecopyresampled($scaled, $source, 0, 0, 0, 0, $scanWidth, $scanHeight, $width, $height);
+            imagedestroy($source);
+
+            $source = $scaled;
+            $width = $scanWidth;
+            $height = $scanHeight;
+        }
+
         $rgba = imagecreatetruecolor($width, $height);
         imagealphablending($rgba, false);
         imagesavealpha($rgba, true);
@@ -135,6 +158,63 @@ class SignatureService
         imagealphablending($ink, false);
         imagesavealpha($ink, true);
         imagefill($ink, 0, 0, imagecolorallocatealpha($ink, 0, 0, 0, 127));
+
+        // Ambang tinta adaptif dari histogram luminance: latar foto kertas
+        // jarang putih sempurna (bisa ±210), jadi ambang tetap 245 akan
+        // menganggap seluruh latar sebagai tinta. Latar diambil dari modus
+        // luminance piksel opak; untuk gambar yang mayoritas transparan
+        // ambang tetap 245 seperti sebelumnya.
+        $histogram = array_fill(0, 256, 0);
+        $transparentPixels = 0;
+        $opaquePixels = 0;
+        $darkest = 255;
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $rgbaValue = imagecolorat($rgba, $x, $y);
+                $alpha = ($rgbaValue >> 24) & 0x7F;
+
+                if ($alpha >= 120) {
+                    $transparentPixels++;
+
+                    continue;
+                }
+
+                $red = ($rgbaValue >> 16) & 0xFF;
+                $green = ($rgbaValue >> 8) & 0xFF;
+                $blue = $rgbaValue & 0xFF;
+                $luminance = (int) round(0.299 * $red + 0.587 * $green + 0.114 * $blue);
+
+                $histogram[$luminance]++;
+                $opaquePixels++;
+                $darkest = min($darkest, $luminance);
+            }
+        }
+
+        $threshold = 245;
+
+        if ($opaquePixels > 0 && $transparentPixels <= ($width * $height) / 2) {
+            $background = 255;
+            $bestCount = -1;
+
+            for ($lum = 0; $lum <= 255; $lum++) {
+                $count = 0;
+
+                for ($window = max(0, $lum - 2); $window <= min(255, $lum + 2); $window++) {
+                    $count += $histogram[$window];
+                }
+
+                if ($count > $bestCount) {
+                    $bestCount = $count;
+                    $background = $lum;
+                }
+            }
+
+            $threshold = max(1, min(245, $background - 30));
+            // Pastikan piksel tergelap (biasanya inti tinta) selalu lolos,
+            // misalnya tinta pucat di atas latar putih.
+            $threshold = max($threshold, min(245, $darkest + 1));
+        }
 
         $minX = $width;
         $minY = $height;
@@ -155,7 +235,7 @@ class SignatureService
                 $blue = $rgbaValue & 0xFF;
                 $luminance = (int) round(0.299 * $red + 0.587 * $green + 0.114 * $blue);
 
-                if ($luminance >= 245) {
+                if ($luminance >= $threshold) {
                     continue;
                 }
 
