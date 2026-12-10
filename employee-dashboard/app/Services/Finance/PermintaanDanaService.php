@@ -133,6 +133,8 @@ class PermintaanDanaService
             'id_notifikasi' => $this->generateNotifikasiId(),
             'judul_notifikasi' => $disetujui ? 'Permintaan Dana Disetujui' : 'Permintaan Dana Ditolak',
             'isi_notif' => $pesan,
+            'related_type' => Notifikasi::RELATED_PERMINTAAN_DANA,
+            'related_id' => $permintaan->id_kpd,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $permintaan->user_id_user,
         ]);

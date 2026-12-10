@@ -324,13 +324,14 @@
                             @else
                                 <div class="divide-y divide-[#EEF2F5]">
                                     @foreach ($notifikasiTerbaru as $notifikasi)
-                                        <div class="px-4 py-3 transition sm:px-5 hover:bg-[#F5FAFC]">
+                                        <a href="{{ $notifikasi->urlFor(auth()->user()) }}"
+                                            class="block px-4 py-3 transition sm:px-5 hover:bg-[#F5FAFC]">
                                             <p class="text-[13px] font-medium text-[#172B36]">{{ $notifikasi->judul_notifikasi }}</p>
                                             <p class="mt-0.5 text-[12px] leading-[1.45] text-[#4B5563]">{{ $notifikasi->displayMessage() }}</p>
                                             <p class="mt-1 text-[11px] text-[#94A3B8]">
                                                 {{ $notifikasi->created_at?->locale('id')->translatedFormat('j M Y, H:i') ?? $notifikasi->tanggal_notifikasi }}
                                             </p>
-                                        </div>
+                                        </a>
                                     @endforeach
                                 </div>
                             @endif

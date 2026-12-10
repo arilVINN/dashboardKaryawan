@@ -10,6 +10,7 @@ use App\Models\KeuanganAldiv;
 use App\Models\KLabaRugi;
 use App\Models\KPengeluaran;
 use App\Models\KPermintDana;
+use App\Models\Notifikasi;
 use App\Services\Finance\PermintaanDanaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -291,7 +292,9 @@ class PermintaanDanaController extends Controller
         app(NotifyFinanceUsers::class)(
             'Pengajuan Dana Baru',
             'Pengajuan "'.$permintaan->judul_pengajuan.'" ('.$permintaan->nomor_pengajuan.') dari '
-                .$pengirim.' menunggu verifikasi Finance.'
+                .$pengirim.' menunggu verifikasi Finance.',
+            Notifikasi::RELATED_PERMINTAAN_DANA,
+            $permintaan->id_kpd,
         );
 
         return redirect()->route($this->pengajuanRiwayatRoute())

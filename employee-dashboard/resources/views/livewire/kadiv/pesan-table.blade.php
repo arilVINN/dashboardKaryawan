@@ -72,7 +72,7 @@
                     <tbody class="divide-y divide-[#EEF2F5]">
                         @forelse ($messages as $message)
                             @php
-                                $url = url('/kadiv/detailPesan/' . $message['id_pesan']);
+                                $url = route('kadiv.pesan.show', $message['id_pesan']);
                                 $date = !empty($message['tanggal_pesan'])
                                     ? \Illuminate\Support\Carbon::parse($message['tanggal_pesan'])
                                     : null;

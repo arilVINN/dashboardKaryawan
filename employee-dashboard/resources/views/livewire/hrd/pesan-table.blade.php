@@ -75,7 +75,7 @@
                             $contact = $isIncoming ? $pesan->pengirim : $pesan->penerima;
                         @endphp
                         <tr wire:key="hrd-pesan-{{ $pesan->id_pesan }}"
-                            onclick="window.location.href='{{ route('hrd.detailPesan', $pesan->id_pesan) }}'"
+                            onclick="window.location.href='{{ route('hrd.pesan.show', $pesan->id_pesan) }}'"
                             class="hover:bg-slate-50 cursor-pointer transition">
                             <td class="px-6 py-4 text-slate-500 font-medium">
                                 {{ $pesan->judul_pesan }}
@@ -95,7 +95,7 @@
                                 {{ $pesan->tanggal_pesan }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-center text-xs">
-                                <a href="{{ route('hrd.detailPesan', $pesan->id_pesan) }}"
+                                <a href="{{ route('hrd.pesan.show', $pesan->id_pesan) }}"
                                     onclick="event.stopPropagation()"
                                     class="text-[#0097B2] hover:text-[#008199] font-medium hover:underline">
                                     Buka

@@ -137,6 +137,8 @@ class AlokasiPaguService
             'id_notifikasi' => Notifikasi::generateId(),
             'judul_notifikasi' => $baru ? 'Pagu Anggaran Ditetapkan' : 'Pagu Anggaran Diperbarui',
             'isi_notif' => $pesan,
+            'related_type' => Notifikasi::RELATED_PAGU_ANGGARAN,
+            'related_id' => $alokasi->id_kad,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

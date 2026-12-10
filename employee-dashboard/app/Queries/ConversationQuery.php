@@ -81,6 +81,26 @@ class ConversationQuery
     }
 
     /**
+     * Resolve any message id in a conversation to its pair key.
+     *
+     * Returns null when the message is missing, has no recipient, or is not
+     * visible to the current viewer/mode (ConversationQuery::groups already
+     * enforces participant/HRD visibility).
+     */
+    public function keyForMessage(string $messageId): ?string
+    {
+        $message = Pesan::query()->whereKey($messageId)->first();
+
+        if (! $message || ! $message->pengirim_id_user || ! $message->penerima_id_user) {
+            return null;
+        }
+
+        $key = self::pairKey($message->pengirim_id_user, $message->penerima_id_user);
+
+        return isset($this->groups()[$key]) ? $key : null;
+    }
+
+    /**
      * Full conversation (metadata + messages) for the given pair key.
      *
      * @return array<string, mixed>|null
@@ -256,6 +276,10 @@ class ConversationQuery
             'can_reply' => $canReply,
             'reply_root_id' => $canReply ? $root?->id_pesan : null,
             'reply_recipient_id' => $canReply ? $recipientId : null,
+            // Any message id opens the conversation; the latest/root ids are
+            // used for canonical URLs and message highlighting.
+            'anchor_message_id' => $latest->id_pesan,
+            'root_message_id' => $root?->id_pesan,
         ];
     }
 

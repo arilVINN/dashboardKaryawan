@@ -28,6 +28,8 @@ class BuatNotifikasiTugas
             'judul_notifikasi' => 'Tugas Baru',
             'isi_notif' => $event->tugas->judul_tugas,
             'tugas_id_tugas' => $event->tugas->id_tugas,
+            'related_type' => Notifikasi::RELATED_TUGAS,
+            'related_id' => $event->tugas->id_tugas,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

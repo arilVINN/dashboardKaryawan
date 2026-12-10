@@ -94,6 +94,7 @@ class DashboardController extends Controller
                 'tanggal_notifikasi' => now()->toDateString(),
                 'created_at' => now()->toISOString(),
                 'is_note_reminder' => true,
+                'url' => route('kalender'),
             ];
         })->values()->all();
 
@@ -117,10 +118,14 @@ class DashboardController extends Controller
                 'tanggal_notifikasi' => now()->toDateString(),
                 'created_at' => now()->toISOString(),
                 'is_tugas_reminder' => true,
+                'url' => route('tugas.detail', $tugas->id_tugas),
             ];
         })->values()->all();
 
         $pengingatKontrak = $contractExpiryReminder->forUser($user);
+        if ($pengingatKontrak) {
+            $pengingatKontrak['url'] = route('profile');
+        }
 
         return response()->json([
             'data' => [
@@ -153,13 +158,14 @@ class DashboardController extends Controller
                     $pengingatNote,
                     $pengingatTugas,
                     $pengingatKontrak ? [$pengingatKontrak] : [],
-                    $notifikasiTerbaru->map(function (Notifikasi $notifikasi) {
+                    $notifikasiTerbaru->map(function (Notifikasi $notifikasi) use ($user) {
                         return [
                             'id_notifikasi' => $notifikasi->id_notifikasi,
                             'judul_notifikasi' => $notifikasi->judul_notifikasi,
                             'isi_notif' => $notifikasi->displayMessage(),
                             'tugas_id_tugas' => $notifikasi->tugas_id_tugas,
                             'pesan_id_pesan' => $notifikasi->pesan_id_pesan,
+                            'url' => $notifikasi->urlFor($user),
                             'tanggal_notifikasi' => $notifikasi->tanggal_notifikasi,
                             'created_at' => $notifikasi->created_at?->toISOString(),
                         ];
