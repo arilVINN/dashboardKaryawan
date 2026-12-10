@@ -36,7 +36,7 @@
                 </div>
             </div>
 
-            <form method="GET" action="{{ route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ $rekapRoute ?? route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
                 <label><span class="sr-only">Bulan</span>
                     <input type="month" name="month" aria-label="Bulan" value="{{ $filters['month'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
@@ -52,7 +52,7 @@
                     <input type="search" name="q" aria-label="Cari nama" value="{{ $filters['q'] }}" placeholder="Cari nama…" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
                 <button type="submit" class="inline-flex h-9 items-center rounded-lg bg-[#146C94] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
-                <a href="{{ route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
+                <a href="{{ $rekapRoute ?? route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
             </form>
 
             {{-- Legenda status --}}

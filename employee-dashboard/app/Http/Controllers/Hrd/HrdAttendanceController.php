@@ -71,6 +71,7 @@ class HrdAttendanceController extends Controller
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
             'spCardLabel' => 'Kandidat SP',
+            'showSpCard' => true,
             'statusOptions' => Attendance::STATUSES,
         ]);
     }
@@ -152,6 +153,7 @@ class HrdAttendanceController extends Controller
             'canManage' => $canManage,
             'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
             'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
+            'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
             'matrix' => $matrix,
             'workdays' => $workdays,
             'monthStart' => $monthStart,
