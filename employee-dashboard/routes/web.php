@@ -567,8 +567,8 @@ Route::fallback(function (Request $request) {
 // MODUL KEUANGAN (FINANCE)
 // ═════════════════════════════════════════════════════════════════════════════
 
-// ── Khusus Kadiv Finance (harus kode_divisi = 'FIN') ─────────────────────────
-Route::middleware(['auth', 'role:kadiv', 'kadiv.finance', 'throttle:umum'])
+// ── Khusus Kadiv Finance & akun dengan akses keuangan penuh ───────────────────
+Route::middleware(['auth', 'kadiv.finance', 'throttle:umum'])
     ->prefix('kadiv/keuangan')
     ->group(function () {
 

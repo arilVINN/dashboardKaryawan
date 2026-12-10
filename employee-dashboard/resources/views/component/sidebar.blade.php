@@ -133,6 +133,10 @@
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Struktur Organisasi</span>
         </a>
 
+        @if (auth()->user()?->isKadivFinance())
+            @include('components.finance-sidebar-menu')
+        @endif
+
     </nav>
 </aside>
 
