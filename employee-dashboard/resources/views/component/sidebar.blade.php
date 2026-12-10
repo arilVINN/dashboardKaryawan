@@ -43,6 +43,33 @@
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Kehadiran Saya</span>
         </a>
 
+        @if (auth()->user()?->karyawan?->isLegal())
+            @php
+                $legalPendingCount = \App\Models\SuratPeringatan::query()
+                    ->where('legal_karyawan_id_karyawan', auth()->user()->karyawan->id_karyawan)
+                    ->where('status', 'diteruskan_legal')
+                    ->count();
+            @endphp
+            <a href="{{ url('/legal/kehadiran') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('legal/kehadiran*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+                <span class="sidebar-text whitespace-nowrap transition-all duration-150">Monitoring Kehadiran</span>
+            </a>
+            <a href="{{ url('/legal/surat-peringatan') }}"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('legal/surat-peringatan*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6-2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
+                </svg>
+                <span class="sidebar-text whitespace-nowrap transition-all duration-150">Surat Peringatan Legal</span>
+                @if ($legalPendingCount > 0)
+                    <span class="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white sidebar-text">{{ $legalPendingCount }}</span>
+                @endif
+            </a>
+        @endif
+
         <a href="{{ url('/tugas') }}"
            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tugas*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

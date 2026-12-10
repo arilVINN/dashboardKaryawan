@@ -238,6 +238,20 @@ class Karyawan extends Model
      * Cek apakah karyawan ini berada di unit Finance & Accounting.
      * Delegated to the division model so the code lives in one place.
      */
+    /**
+     * Legal is a position (jabatan/divisi), not a login role: the single
+     * source of truth used by SP forwarding and legal access checks.
+     */
+    public function isLegal(): bool
+    {
+        if (! $this->aktif) {
+            return false;
+        }
+
+        return str_contains(strtolower((string) $this->jabatan), 'legal')
+            || str_contains(strtolower((string) ($this->divisi?->nama_divisi ?? '')), 'legal');
+    }
+
     public function isFinance(): bool
     {
         return $this->divisi?->isFinance() ?? false;

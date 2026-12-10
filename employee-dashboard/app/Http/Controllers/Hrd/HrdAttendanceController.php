@@ -34,7 +34,13 @@ class HrdAttendanceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // HRD (and directors) manage attendance; Legal viewers are read-only.
+        $user = auth()->user();
+        $canManage = (bool) ($user && ($user->hasRole('hrd') || $user->isDirektur()));
+
         return view('hrd.daftarKehadiran', [
+            'canManage' => $canManage,
+            'spIndexRoute' => $canManage ? route('hrd.suratPeringatan.index') : route('legal.suratPeringatan.index'),
             'attendances' => $attendances,
             'counts' => $query->counts($filters),
             'filters' => $filters,
@@ -44,16 +50,20 @@ class HrdAttendanceController extends Controller
                 ->with('divisi')
                 ->orderBy('nama')
                 ->get(),
-            'karyawansWithoutFingerprint' => Karyawan::query()
-                ->where('aktif', true)
-                ->whereNull('fingerprint_id')
-                ->orderBy('nama')
-                ->get(),
-            'imports' => AttendanceImport::query()
-                ->with('uploader')
-                ->latest()
-                ->limit(5)
-                ->get(),
+            'karyawansWithoutFingerprint' => $canManage
+                ? Karyawan::query()
+                    ->where('aktif', true)
+                    ->whereNull('fingerprint_id')
+                    ->orderBy('nama')
+                    ->get()
+                : collect(),
+            'imports' => $canManage
+                ? AttendanceImport::query()
+                    ->with('uploader')
+                    ->latest()
+                    ->limit(5)
+                    ->get()
+                : collect(),
             'spCandidateCount' => SuratPeringatan::query()
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
@@ -249,18 +259,20 @@ class HrdAttendanceController extends Controller
 
     public function forwardToLegal(Request $request, SuratPeringatan $suratPeringatan)
     {
-        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_KANDIDAT, 409, 'SP sudah diteruskan atau dibatalkan.');
+        abort_unless(
+            in_array($suratPeringatan->status, [SuratPeringatan::STATUS_KANDIDAT, SuratPeringatan::STATUS_KEMBALI_KE_HRD], true),
+            409,
+            'SP sudah diteruskan atau dibatalkan.'
+        );
 
         // Legal is a jabatan/divisi in this app, not a login role: forward to
         // the (first) active employee holding a legal position.
         $legal = Karyawan::query()
             ->where('aktif', true)
-            ->where(function ($q) {
-                $q->whereRaw('LOWER(jabatan) LIKE ?', ['%legal%'])
-                    ->orWhereHas('divisi', fn ($d) => $d->whereRaw('LOWER(nama_divisi) LIKE ?', ['%legal%']));
-            })
+            ->with('divisi')
             ->orderBy('nama')
-            ->first();
+            ->get()
+            ->first(fn (Karyawan $k) => $k->isLegal());
 
         $suratPeringatan->update([
             'status' => SuratPeringatan::STATUS_DITERUSKAN_LEGAL,
@@ -285,7 +297,11 @@ class HrdAttendanceController extends Controller
 
     public function cancelSp(Request $request, SuratPeringatan $suratPeringatan)
     {
-        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_KANDIDAT, 409, 'SP yang sudah diteruskan tidak dapat dibatalkan dari sini.');
+        abort_unless(
+            in_array($suratPeringatan->status, [SuratPeringatan::STATUS_KANDIDAT, SuratPeringatan::STATUS_KEMBALI_KE_HRD], true),
+            409,
+            'SP yang sudah diteruskan tidak dapat dibatalkan dari sini.'
+        );
 
         $validated = $request->validate([
             'catatan' => ['nullable', 'string', 'max:500'],

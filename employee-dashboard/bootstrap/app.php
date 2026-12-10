@@ -5,6 +5,7 @@ use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\DenySuperAdmin;
 use App\Http\Middleware\EnsureAccountSecurity;
 use App\Http\Middleware\EnsureKadivFinance;
+use App\Http\Middleware\EnsureLegalPosition;
 use App\Http\Middleware\EnsureTokenAccountSecurity;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => CheckRole::class,
+            'legal.position' => EnsureLegalPosition::class,
             'kadiv.finance' => EnsureKadivFinance::class,
             'deny.superadmin' => DenySuperAdmin::class,
             'gateway.throttle' => ThrottleRequests::class,

@@ -27,6 +27,7 @@ use App\Http\Controllers\Hrd\HrdStaffController;
 use App\Http\Controllers\Kadiv\KadivMessageController;
 use App\Http\Controllers\Kadiv\KadivSuratIzinController;
 use App\Http\Controllers\KadivController;
+use App\Http\Controllers\Legal\LegalAttendanceController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
@@ -547,6 +548,27 @@ Route::middleware(['auth', 'role:hrd,direksi', 'throttle:umum'])->prefix('hrd')-
 Route::get('/staff/kehadiran', [AttendanceRecapController::class, 'index'])
     ->middleware(['auth', 'role:staff', 'throttle:umum'])
     ->name('staff.kehadiran.index');
+
+// Legal: monitoring kehadiran (read-only) + antrean & tindak lanjut SP
+Route::middleware(['auth', 'legal.position', 'throttle:umum'])->prefix('legal')->group(function () {
+    Route::get('/kehadiran', [LegalAttendanceController::class, 'monitoring'])->name('legal.kehadiran');
+    Route::get('/surat-peringatan', [LegalAttendanceController::class, 'index'])->name('legal.suratPeringatan.index');
+    Route::get('/surat-peringatan/{suratPeringatan}', [LegalAttendanceController::class, 'show'])->name('legal.suratPeringatan.show');
+    Route::post('/surat-peringatan/{suratPeringatan}/terbitkan', [LegalAttendanceController::class, 'issue'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.issue');
+    Route::post('/surat-peringatan/{suratPeringatan}/selesai', [LegalAttendanceController::class, 'complete'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.complete');
+    Route::post('/surat-peringatan/{suratPeringatan}/kembalikan', [LegalAttendanceController::class, 'returnToHrd'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.return');
+});
+
+// File SP terbitan: Legal penerima tugas atau HRD
+Route::get('/surat-peringatan/{suratPeringatan}/file', [LegalAttendanceController::class, 'file'])
+    ->middleware(['auth', 'throttle:umum'])
+    ->name('suratPeringatan.file');
 
 // Kehadiran mandiri/independent (Staff & Kadiv): check-in/out dari aplikasi
 Route::post('/staff/kehadiran/masuk', [AttendancePunchController::class, 'checkIn'])

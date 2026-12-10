@@ -47,6 +47,8 @@ class SuratPeringatan extends Model
 
     public const STATUS_DIBATALKAN = 'dibatalkan';
 
+    public const STATUS_KEMBALI_KE_HRD = 'kembali_ke_hrd';
+
     public function karyawan(): BelongsTo
     {
         return $this->belongsTo(Karyawan::class, 'karyawan_id_karyawan', 'id_karyawan');
@@ -65,6 +67,7 @@ class SuratPeringatan extends Model
             self::STATUS_DITERBITKAN => 'Diterbitkan Legal',
             self::STATUS_SELESAI => 'Selesai',
             self::STATUS_DIBATALKAN => 'Dibatalkan',
+            self::STATUS_KEMBALI_KE_HRD => 'Dikembalikan ke HRD',
             default => $this->status,
         };
     }
