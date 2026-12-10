@@ -255,14 +255,22 @@ class StaffAttendancePunchTest extends TestCase
         $this->assertSame(0, AttendancePunch::whereDate('occurred_at', '2026-12-10')->count());
     }
 
-    public function test_punch_without_location_is_rejected(): void
+    public function test_punch_without_location_records_and_is_flagged(): void
     {
         Carbon::setTestNow('2026-12-07 07:40:00');
 
+        // Device/browser could not supply coordinates: the punch must still
+        // record, and the day is flagged "Tanpa lokasi" for HRD.
         $this->actingAs($this->staff)
             ->post(route('staff.kehadiran.masuk'))
-            ->assertSessionHasErrors(['latitude', 'longitude', 'accuracy_m']);
-        $this->assertSame(0, AttendancePunch::count());
+            ->assertSessionHas('success');
+
+        $this->assertSame(1, AttendancePunch::count());
+        $this->assertNull(AttendancePunch::sole()->latitude);
+
+        $attendance = $this->attendanceOn('2026-12-07');
+        $this->assertSame('hadir', $attendance?->status);
+        $this->assertTrue($attendance?->has_missing_location);
     }
 
     public function test_low_accuracy_punch_is_flagged_not_missing(): void

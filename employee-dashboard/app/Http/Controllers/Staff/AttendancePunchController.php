@@ -25,14 +25,14 @@ class AttendancePunchController extends Controller
         $karyawan = auth()->user()?->karyawan;
         abort_unless($karyawan, 403, 'Akun tidak terhubung ke karyawan.');
 
+        // Location is attempted by the client and kept when available. If the
+        // device/browser cannot provide it (permission denied, insecure
+        // context, timeout) the punch still records — the reconciler flags it
+        // as "Tanpa lokasi" for HRD instead of blocking the employee.
         $validated = $request->validate([
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'accuracy_m' => ['required', 'integer', 'min:0'],
-        ], [
-            'latitude.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
-            'longitude.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
-            'accuracy_m.required' => 'Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.',
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'accuracy_m' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $todayPunches = AttendancePunch::query()
@@ -63,7 +63,7 @@ class AttendancePunchController extends Controller
             'occurred_at' => now(),
             'latitude' => $latitude,
             'longitude' => $longitude,
-            'accuracy_m' => $validated['accuracy_m'],
+            'accuracy_m' => $validated['accuracy_m'] ?? null,
             'distance_m' => Geofence::distanceMeters($latitude, $longitude),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 500) : null,
