@@ -121,10 +121,6 @@ class StaffAttendancePunchTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success');
 
-        $inPunch = AttendancePunch::sole();
-        $this->assertNotNull($inPunch->ip_address);
-        $this->assertNotNull($inPunch->user_agent);
-
         $attendance = $this->attendanceOn('2026-12-07');
         $this->assertSame('hadir', $attendance?->status);
         $this->assertSame('web', $attendance?->source);
@@ -234,16 +230,6 @@ class StaffAttendancePunchTest extends TestCase
             'Karyawan menerima notifikasi absensi manual'
         );
 
-        $this->actingAs($this->hrd)
-            ->post(route('hrd.kehadiran.override', $attendance), ['status' => 'terlambat', 'note' => 'koreksi jam'])
-            ->assertRedirect();
-        $this->assertTrue(
-            Notifikasi::where('user_id_user', 'USR-S')
-                ->where('judul_notifikasi', 'Status kehadiran diubah HRD')
-                ->exists(),
-            'Karyawan menerima notifikasi override status'
-        );
-
         $this->actingAs($this->staff)
             ->post(route('hrd.kehadiran.manual'), [
                 'karyawan_id' => 'KRY-S',
@@ -273,7 +259,7 @@ class StaffAttendancePunchTest extends TestCase
         $this->assertTrue($attendance?->has_missing_location);
     }
 
-    public function test_low_accuracy_punch_is_flagged_not_missing(): void
+    public function test_coarse_accuracy_is_not_flagged_when_location_present(): void
     {
         Carbon::setTestNow('2026-12-07 07:40:00');
 
@@ -282,8 +268,8 @@ class StaffAttendancePunchTest extends TestCase
             ->assertSessionHas('success');
 
         $attendance = $this->attendanceOn('2026-12-07');
-        $this->assertTrue($attendance?->has_low_accuracy);
         $this->assertFalse($attendance?->has_missing_location);
+        $this->assertSame(0, $attendance?->distance_m);
     }
 
     public function test_recap_page_shows_own_attendance_only(): void

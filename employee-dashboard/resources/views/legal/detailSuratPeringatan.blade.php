@@ -96,9 +96,6 @@
                                         @if ($attendance->suratIzin)
                                             <div class="text-slate-500">{{ $attendance->suratIzin->judul_surat }}</div>
                                         @endif
-                                        @if ($attendance->manual_note)
-                                            <div class="text-slate-500">Catatan HRD: {{ $attendance->manual_note }}</div>
-                                        @endif
                                         @if ($attendance->punch_note)
                                             <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
                                         @endif
@@ -113,7 +110,6 @@
                                                 · {{ ['web' => 'Web', 'manual_hr' => 'Manual HRD'][$punch->source] ?? $punch->source }}
                                                 @if ($punch->distance_m !== null) · {{ $punch->distance_m }} m @endif
                                                 @if ($punch->accuracy_m !== null) · akurasi {{ $punch->accuracy_m }} m @endif
-                                                @if ($punch->ip_address) · IP {{ $punch->ip_address }} @endif
                                             </div>
                                         @endforeach
                                         @if ($punches->get($attendance->date?->toDateString(), collect())->isEmpty())

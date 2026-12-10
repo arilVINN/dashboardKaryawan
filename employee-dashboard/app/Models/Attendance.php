@@ -18,17 +18,12 @@ class Attendance extends Model
         'distance_m',
         'outside_geofence',
         'has_missing_location',
-        'has_low_accuracy',
         'punch_note',
         'surat_izin_id_surat',
         'attendance_import_id',
         'is_confirmed',
         'confirmed_by',
         'confirmed_at',
-        'manual_status',
-        'manual_status_by',
-        'manual_status_at',
-        'manual_note',
     ];
 
     protected $casts = [
@@ -37,10 +32,8 @@ class Attendance extends Model
         'distance_m' => 'integer',
         'outside_geofence' => 'boolean',
         'has_missing_location' => 'boolean',
-        'has_low_accuracy' => 'boolean',
         'is_confirmed' => 'boolean',
         'confirmed_at' => 'datetime',
-        'manual_status_at' => 'datetime',
     ];
 
     public const STATUSES = [
