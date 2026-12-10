@@ -147,13 +147,15 @@ class FinanceAttendanceAccessTest extends TestCase
         $this->actingAs($this->kadivFinance)
             ->get(route('kadiv.dashboard'))
             ->assertOk()
-            ->assertSee('Monitoring Kehadiran')
-            ->assertSee('Rekap Kehadiran');
+            // One consolidated entry, in the main nav (not the Keuangan group).
+            ->assertSee(route('kadiv.keuangan.kehadiran'), false)
+            ->assertDontSee(route('kadiv.keuangan.rekapKehadiran'), false)
+            ->assertSee('Kehadiran');
 
         $this->actingAs($this->kadivOps)
             ->get(route('kadiv.dashboard'))
             ->assertOk()
-            ->assertDontSee('Monitoring Kehadiran');
+            ->assertDontSee(route('kadiv.keuangan.kehadiran'), false);
     }
 
     public function test_non_finance_users_are_denied(): void
