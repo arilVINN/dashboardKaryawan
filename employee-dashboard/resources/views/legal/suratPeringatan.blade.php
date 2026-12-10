@@ -47,8 +47,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
                     </svg>
                     <h2 class="text-sm font-medium text-slate-800">Antrean Surat Peringatan</h2>
-                    @if ($suratPeringatans->where('status', 'diteruskan_legal')->isNotEmpty())
-                        <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $suratPeringatans->where('status', 'diteruskan_legal')->count() }} menunggu</span>
+                    @if (($pendingCount ?? 0) > 0)
+                        <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $pendingCount }} menunggu</span>
                     @endif
                 </div>
                 <div class="overflow-x-auto">

@@ -139,6 +139,50 @@ class LegalAttendanceAccessTest extends TestCase
             ->assertDontSee('Konfirmasi Alpha');
     }
 
+    public function test_legal_sidebar_links_render_on_dashboard(): void
+    {
+        $this->actingAs($this->legal)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Monitoring Kehadiran')
+            ->assertSee('Surat Peringatan Legal')
+            ->assertSee('/legal/kehadiran', false)
+            ->assertSee('/legal/surat-peringatan', false);
+
+        $this->actingAs($this->staff)
+            ->get('/')
+            ->assertOk()
+            ->assertDontSee('Surat Peringatan Legal');
+    }
+
+    public function test_legal_attendance_filters_stay_on_legal_routes(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'), Carbon::parse('2026-12-07'), ['KRY-A']
+        );
+
+        // Filtering must not bounce the Legal viewer to an HRD route.
+        $this->actingAs($this->legal)
+            ->get(route('legal.kehadiran', ['from' => '2026-12-07', 'to' => '2026-12-07', 'status' => 'alpha']))
+            ->assertOk()
+            ->assertSee(route('legal.kehadiran'), false)
+            ->assertDontSee(route('hrd.daftarKehadiran'), false)
+            ->assertSee('SP Menunggu');
+
+        $this->actingAs($this->legal)
+            ->get(route('legal.kehadiran'))
+            ->assertOk()
+            ->assertSee('action="'.route('legal.kehadiran').'"', false)
+            ->assertSee('Monitoring Kehadiran');
+    }
+
+    public function test_legal_cannot_reach_hrd_attendance_page(): void
+    {
+        $this->actingAs($this->legal)
+            ->get(route('hrd.daftarKehadiran'))
+            ->assertRedirect();
+    }
+
     public function test_non_legal_staff_is_denied_legal_pages(): void
     {
         $this->actingAs($this->staff)->get(route('legal.kehadiran'))->assertRedirect();

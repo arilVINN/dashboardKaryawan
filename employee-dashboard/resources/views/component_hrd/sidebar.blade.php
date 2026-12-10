@@ -66,6 +66,23 @@
             <span class="sidebar-text whitespace-nowrap transition-all duration-150">Kehadiran</span>
         </a>
 
+        @php
+            $spKandidatCount = \App\Models\SuratPeringatan::query()
+                ->where('status', 'kandidat')
+                ->count();
+        @endphp
+        <a href="{{ url('/hrd/surat-peringatan') }}"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('hrd/surat-peringatan*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Surat Peringatan</span>
+            @if ($spKandidatCount > 0)
+                <span class="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white sidebar-text">{{ $spKandidatCount }}</span>
+            @endif
+        </a>
+
         <a href="{{ url('/hrd/kalender') }}"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('hrd/kalender*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

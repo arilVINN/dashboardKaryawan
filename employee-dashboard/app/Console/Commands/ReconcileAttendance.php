@@ -23,9 +23,10 @@ class ReconcileAttendance extends Command
             : $to->copy()->subDays(max(0, (int) $this->option('days')))->startOfDay();
 
         $processed = $reconciler->reconcileRange($from, $to);
+        $pruned = $reconciler->pruneInvalidCandidates();
         $candidates = $reconciler->detectSpCandidates();
 
-        $this->info("attendance:reconcile {$from->toDateString()} s/d {$to->toDateString()}: {$processed} data diproses, {$candidates} kandidat SP baru.");
+        $this->info("attendance:reconcile {$from->toDateString()} s/d {$to->toDateString()}: {$processed} data diproses, {$candidates} kandidat SP baru, {$pruned} kandidat dibatalkan otomatis.");
 
         return self::SUCCESS;
     }
