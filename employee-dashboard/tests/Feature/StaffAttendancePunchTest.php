@@ -308,6 +308,22 @@ class StaffAttendancePunchTest extends TestCase
             ->assertDontSee('orang lain');
     }
 
+    public function test_recap_includes_last_day_of_month(): void
+    {
+        Carbon::setTestNow('2026-12-31 08:00:00');
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-31'),
+            Carbon::parse('2026-12-31'),
+            ['KRY-S']
+        );
+        $this->assertSame('alpha', $this->attendanceOn('2026-12-31')?->status);
+
+        $this->actingAs($this->staff)
+            ->get(route('staff.kehadiran.index', ['month' => '2026-12']))
+            ->assertOk()
+            ->assertSee(Carbon::parse('2026-12-31')->locale('id')->translatedFormat('l, d F Y'));
+    }
+
     public function test_staff_dashboard_shows_attendance_widget(): void
     {
         $this->actingAs($this->staff)

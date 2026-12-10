@@ -22,7 +22,8 @@ class AttendanceReconciler
     public function holidaySet(Carbon $from, Carbon $to): array
     {
         $rows = Holiday::query()
-            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
             ->where(function ($q) {
                 $q->whereNull('type')
                     ->orWhereIn('type', Holiday::DAY_OFF_TYPES);
@@ -75,6 +76,14 @@ class AttendanceReconciler
         $approvedIzin = $this->approvedIzinByEmployeeDate($employeeIds, $from, $to);
         $punchMap = $this->punchesByEmployeeDate($employeeIds, $from, $to);
 
+        // Preload the range once instead of one query per employee per day.
+        $existingMap = Attendance::query()
+            ->whereIn('karyawan_id_karyawan', $employeeIds)
+            ->whereDate('date', '>=', $from->toDateString())
+            ->whereDate('date', '<=', $to->toDateString())
+            ->get()
+            ->keyBy(fn (Attendance $a) => $a->karyawan_id_karyawan.'|'.$a->date->toDateString());
+
         $processed = 0;
 
         foreach ($karyawans as $karyawan) {
@@ -87,10 +96,8 @@ class AttendanceReconciler
                 }
 
                 $dateKey = $date->toDateString();
-                $existing = Attendance::query()
-                    ->where('karyawan_id_karyawan', $karyawan->id_karyawan)
-                    ->whereDate('date', $dateKey)
-                    ->first();
+                $mapKey = $karyawan->id_karyawan.'|'.$dateKey;
+                $existing = $existingMap->get($mapKey);
 
                 $workday = $this->isWorkday($date, $holidaySet);
                 $punch = $punchMap[$karyawan->id_karyawan.'|'.$dateKey] ?? null;
@@ -152,6 +159,7 @@ class AttendanceReconciler
                 ]);
                 $attendance->fill($attributes);
                 $attendance->save();
+                $existingMap->put($mapKey, $attendance);
 
                 $processed++;
             }
@@ -180,8 +188,12 @@ class AttendanceReconciler
             return 0;
         }
 
-        $from = $alphas->first()->date->copy()->subDay();
-        $to = $alphas->last()->date->copy()->addDay();
+        // Use the true global range: alphas are ordered per employee, so
+        // first()/last() would otherwise depend on employee ordering.
+        $from = $alphas->min(fn (Attendance $a) => $a->date->toDateString());
+        $to = $alphas->max(fn (Attendance $a) => $a->date->toDateString());
+        $from = Carbon::parse($from)->subDay();
+        $to = Carbon::parse($to)->addDay();
         $holidaySet = $this->holidaySet($from, $to);
 
         $created = 0;
@@ -198,9 +210,11 @@ class AttendanceReconciler
                 $start = $trigger[0]->date->toDateString();
                 $end = $trigger[$threshold - 1]->date->toDateString();
 
+                // Any existing SP covering the range blocks re-creation —
+                // including cancelled ones, otherwise an HR cancellation is
+                // silently undone on the next reconciliation run.
                 $alreadyCovered = SuratPeringatan::query()
                     ->where('karyawan_id_karyawan', $karyawanId)
-                    ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
                     ->where('trigger_start', '<=', $end)
                     ->where('trigger_end', '>=', $start)
                     ->exists();
@@ -232,6 +246,46 @@ class AttendanceReconciler
         }
 
         return $created;
+    }
+
+    /**
+     * Cancel pending candidates whose evidence is no longer confirmed alpha
+     * (e.g. HRD approved an izin after the candidate was created). Only
+     * candidates are pruned; forwarded/issued SPs are left for HRD/Legal.
+     */
+    public function pruneInvalidCandidates(): int
+    {
+        $pruned = 0;
+
+        $candidates = SuratPeringatan::query()
+            ->where('status', SuratPeringatan::STATUS_KANDIDAT)
+            ->get();
+
+        foreach ($candidates as $sp) {
+            $ids = $sp->attendance_ids ?? [];
+
+            if ($ids === []) {
+                continue;
+            }
+
+            $stillValid = Attendance::query()
+                ->whereIn('id', $ids)
+                ->where('status', 'alpha')
+                ->where('is_confirmed', true)
+                ->count();
+
+            if ($stillValid >= count($ids)) {
+                continue;
+            }
+
+            $sp->update([
+                'status' => SuratPeringatan::STATUS_DIBATALKAN,
+                'catatan' => 'Dibatalkan otomatis: bukti alpha sudah tidak valid (mis. izin disetujui).',
+            ]);
+            $pruned++;
+        }
+
+        return $pruned;
     }
 
     /**

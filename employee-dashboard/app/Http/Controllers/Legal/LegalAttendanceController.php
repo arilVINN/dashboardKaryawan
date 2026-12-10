@@ -25,6 +25,8 @@ class LegalAttendanceController extends Controller
 
         return $view->with([
             'spCandidateCount' => $this->assignedPendingQuery()->count(),
+            // Legal has no candidates; the card shows their SP queue instead.
+            'spCardLabel' => 'SP Menunggu',
         ]);
     }
 
@@ -34,7 +36,10 @@ class LegalAttendanceController extends Controller
             ->latest()
             ->paginate(15);
 
-        return view('legal.suratPeringatan', compact('suratPeringatans'));
+        // Full-table count, not just the current page.
+        $pendingCount = $this->assignedPendingQuery()->count();
+
+        return view('legal.suratPeringatan', compact('suratPeringatans', 'pendingCount'));
     }
 
     public function show(SuratPeringatan $suratPeringatan)

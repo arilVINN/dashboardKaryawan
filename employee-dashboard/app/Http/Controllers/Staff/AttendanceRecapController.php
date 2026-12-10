@@ -25,16 +25,20 @@ class AttendanceRecapController extends Controller
         }
         $monthEnd = $monthStart->copy()->endOfMonth();
 
+        // whereDate keeps the last day of the month included regardless of the
+        // stored time component (a plain between() drops e.g. 31 Dec).
         $attendances = Attendance::query()
             ->with('suratIzin')
             ->where('karyawan_id_karyawan', $karyawan->id_karyawan)
-            ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->whereDate('date', '>=', $monthStart->toDateString())
+            ->whereDate('date', '<=', $monthEnd->toDateString())
             ->orderByDesc('date')
             ->paginate(31);
 
         $counts = Attendance::query()
             ->where('karyawan_id_karyawan', $karyawan->id_karyawan)
-            ->whereBetween('date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->whereDate('date', '>=', $monthStart->toDateString())
+            ->whereDate('date', '<=', $monthEnd->toDateString())
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status')

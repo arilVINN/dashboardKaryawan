@@ -286,11 +286,14 @@ class HrdDashboardController extends Controller
         // turn an alpha into izin/sakit/cuti/dinas (and vice versa on reject).
         if ($suratIzin->tanggal_mulai && $suratIzin->tanggal_selesai) {
             try {
-                app(AttendanceReconciler::class)->reconcileRange(
+                $reconciler = app(AttendanceReconciler::class);
+                $reconciler->reconcileRange(
                     Carbon::parse($suratIzin->tanggal_mulai),
                     Carbon::parse($suratIzin->tanggal_selesai),
                     [$suratIzin->karyawan_id_karyawan]
                 );
+                // An approval can invalidate an SP candidate built on alpha.
+                $reconciler->pruneInvalidCandidates();
             } catch (\Throwable $e) {
                 report($e);
             }

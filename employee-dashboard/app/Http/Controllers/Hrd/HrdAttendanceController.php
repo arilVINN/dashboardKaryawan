@@ -41,6 +41,9 @@ class HrdAttendanceController extends Controller
         return view('hrd.daftarKehadiran', [
             'canManage' => $canManage,
             'spIndexRoute' => $canManage ? route('hrd.suratPeringatan.index') : route('legal.suratPeringatan.index'),
+            // Legal viewers share this view but must stay on legal routes.
+            'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
+            'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
             'attendances' => $attendances,
             'counts' => $query->counts($filters),
             'filters' => $filters,
@@ -67,6 +70,7 @@ class HrdAttendanceController extends Controller
             'spCandidateCount' => SuratPeringatan::query()
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
+            'spCardLabel' => 'Kandidat SP',
             'statusOptions' => Attendance::STATUSES,
         ]);
     }
@@ -79,7 +83,12 @@ class HrdAttendanceController extends Controller
             ->latest()
             ->paginate(15);
 
-        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans'));
+        // Counted over the full table, not just the current page.
+        $kandidatCount = SuratPeringatan::query()
+            ->where('status', SuratPeringatan::STATUS_KANDIDAT)
+            ->count();
+
+        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans', 'kandidatCount'));
     }
 
     public function import(Request $request, FingerprintAttendanceImporter $importer, AttendanceReconciler $reconciler)
@@ -100,8 +109,13 @@ class HrdAttendanceController extends Controller
             $stats = $importer->importRows($rows, $import);
         } catch (\Throwable $e) {
             $import->delete();
+            report($e);
 
-            return back()->with('error', 'File tidak dapat dibaca: '.$e->getMessage());
+            $reason = $e instanceof \InvalidArgumentException
+                ? $e->getMessage()
+                : 'format file tidak sesuai atau rusak.';
+
+            return back()->with('error', 'File tidak dapat dibaca: '.$reason);
         }
 
         if ($stats['period_from'] && $stats['period_to']) {
@@ -109,6 +123,7 @@ class HrdAttendanceController extends Controller
                 Carbon::parse($stats['period_from']),
                 Carbon::parse($stats['period_to'])
             );
+            $reconciler->pruneInvalidCandidates();
             $reconciler->detectSpCandidates();
         }
 
@@ -135,6 +150,14 @@ class HrdAttendanceController extends Controller
             return back()->withErrors(['clock_in' => 'Isi minimal jam masuk atau jam pulang.'])->withInput();
         }
 
+        // Replace this employee's manual entries for that date so re-submitting
+        // corrects the record instead of piling up duplicate punches.
+        AttendancePunch::query()
+            ->where('karyawan_id_karyawan', $validated['karyawan_id'])
+            ->where('source', AttendancePunch::SOURCE_MANUAL_HR)
+            ->whereDate('occurred_at', $validated['date'])
+            ->delete();
+
         foreach ([AttendancePunch::TYPE_IN => 'clock_in', AttendancePunch::TYPE_OUT => 'clock_out'] as $type => $field) {
             if (! empty($validated[$field])) {
                 AttendancePunch::create([
@@ -152,6 +175,7 @@ class HrdAttendanceController extends Controller
 
         $date = Carbon::parse($validated['date']);
         $reconciler->reconcileRange($date, $date, [$validated['karyawan_id']]);
+        $reconciler->pruneInvalidCandidates();
         $reconciler->detectSpCandidates();
 
         $this->notifyEmployeeKaryawan(
@@ -280,6 +304,11 @@ class HrdAttendanceController extends Controller
             'forwarded_to_legal_at' => now(),
             'legal_karyawan_id_karyawan' => $legal?->id_karyawan,
             'sp_number' => $suratPeringatan->sp_number ?: 'SP-'.$suratPeringatan->id,
+            // Clear the previous return note so it doesn't linger after
+            // re-forwarding.
+            'catatan' => null,
+            'issued_at' => null,
+            'file' => null,
         ]);
 
         if ($legal?->user) {

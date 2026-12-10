@@ -9,7 +9,13 @@
 </head>
 
 <body class="bg-slate-50 flex h-screen overflow-hidden">
-    @include('component_hrd.sidebar')
+    {{-- Legal viewers share this page read-only and must get the staff
+         sidebar; the HRD sidebar links would bounce them off their routes. --}}
+    @if ($canManage ?? true)
+        @include('component_hrd.sidebar')
+    @else
+        @include('component.sidebar')
+    @endif
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -17,8 +23,8 @@
         <main class="flex-1 overflow-y-auto p-8 pt-6">
             @include('component.breadcrumbs', [
                 'parentText' => 'Dashboard',
-                'parentUrl' => route('hrd.dashboard'),
-                'currentPage' => 'Kehadiran',
+                'parentUrl' => $dashboardUrl ?? route('hrd.dashboard'),
+                'currentPage' => $canManage ?? true ? 'Kehadiran' : 'Monitoring Kehadiran',
                 'inline' => true,
             ])
 
@@ -97,7 +103,7 @@
                         <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
                         </svg>
-                        Kandidat SP
+                        {{ $spCardLabel ?? 'Kandidat SP' }}
                     </div>
                     <div class="mt-1 text-xl font-bold leading-tight text-red-700">{{ $spCandidateCount }}</div>
                     <div class="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-500">
@@ -108,7 +114,7 @@
             </div>
 
             {{-- Filter --}}
-            <form method="GET" action="{{ route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
+            <form method="GET" action="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
                 <label><span class="sr-only">Dari</span>
                     <input type="date" name="from" aria-label="Dari" value="{{ $filters['from'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
@@ -140,7 +146,7 @@
                     </select>
                 </label>
                 <button type="submit" class="inline-flex h-9 items-center rounded-lg bg-[#146C94] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
-                <a href="{{ route('hrd.daftarKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
+                <a href="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
             </form>
 
             {{-- Tabel kehadiran --}}
@@ -236,6 +242,8 @@
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                                             </button>
                                         </div>
+                                        @else
+                                            <span class="text-xs text-slate-300">—</span>
                                         @endif
                                     </td>
                                 </tr>

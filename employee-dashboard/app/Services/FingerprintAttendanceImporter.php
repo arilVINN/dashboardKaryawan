@@ -8,6 +8,7 @@ use App\Models\Karyawan;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\Csv;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class FingerprintAttendanceImporter
@@ -33,10 +34,35 @@ class FingerprintAttendanceImporter
     public function parseFile(UploadedFile|string $file): array
     {
         $path = $file instanceof UploadedFile ? $file->getRealPath() : $file;
-        $sheet = IOFactory::load($path)->getActiveSheet();
-        $grid = $sheet->toArray(null, true, true, false);
+
+        $reader = IOFactory::createReaderForFile($path);
+
+        // Fingerprint exports are often semicolon-delimited CSVs (Excel ID
+        // locale); the default comma reader would collapse them into one
+        // column. Sniff the header line and pick the delimiter accordingly.
+        if ($reader instanceof Csv) {
+            $reader->setDelimiter($this->detectDelimiter($path));
+        }
+
+        $grid = $reader->load($path)->getActiveSheet()->toArray(null, true, true, false);
 
         return $this->parseGrid($grid);
+    }
+
+    private function detectDelimiter(string $path): string
+    {
+        $handle = @fopen($path, 'r');
+        if (! $handle) {
+            return ',';
+        }
+
+        $firstLine = (string) fgets($handle);
+        fclose($handle);
+
+        $semicolons = substr_count($firstLine, ';');
+        $commas = substr_count($firstLine, ',');
+
+        return $semicolons > $commas ? ';' : ',';
     }
 
     /**
@@ -147,10 +173,17 @@ class FingerprintAttendanceImporter
         }
 
         foreach ($aggregated as $entry) {
-            $attendance = Attendance::query()->firstOrNew([
-                'karyawan_id_karyawan' => $entry['karyawan_id_karyawan'],
-                'date' => $entry['date'],
-            ]);
+            // whereDate: the date column may be stored with a time component
+            // (e.g. "2026-12-07 00:00:00"), so a plain equality check misses
+            // the existing row and the re-import hits the unique constraint.
+            $attendance = Attendance::query()
+                ->where('karyawan_id_karyawan', $entry['karyawan_id_karyawan'])
+                ->whereDate('date', $entry['date'])
+                ->first() ?: new Attendance([
+                    'karyawan_id_karyawan' => $entry['karyawan_id_karyawan'],
+                    'date' => $entry['date'],
+                ]);
+
             $attendance->clock_in = $entry['clock_in'] ?? $attendance->clock_in;
             $attendance->clock_out = $entry['clock_out'] ?? $attendance->clock_out;
             $attendance->attendance_import_id = $import->id;

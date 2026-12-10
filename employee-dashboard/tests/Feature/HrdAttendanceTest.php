@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
+use App\Models\AttendancePunch;
 use App\Models\Divisi;
 use App\Models\Holiday;
 use App\Models\Karyawan;
@@ -120,10 +121,111 @@ class HrdAttendanceTest extends TestCase
     {
         $csv = "PIN,Tanggal,Jam Masuk,Jam Keluar\n101,07/12/2026,07:40,16:00\n";
 
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)]);
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)]);
+        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
+            ->assertSessionHas('success');
+        // Re-importing the same file must succeed, not fail on the unique key.
+        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
+            ->assertSessionHas('success')
+            ->assertSessionMissing('error');
 
         $this->assertSame(1, Attendance::whereDate('date', '2026-12-07')->count());
+    }
+
+    public function test_semicolon_delimited_csv_is_parsed(): void
+    {
+        $csv = implode("\n", [
+            'PIN;Nama;Tanggal;Jam Masuk;Jam Keluar',
+            '101;Andi;07/12/2026;07:30;16:00',
+        ]);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
+            ->assertSessionHas('success');
+
+        $this->assertSame('hadir', $this->statusOn('2026-12-07'));
+    }
+
+    public function test_cancelled_sp_candidate_is_not_recreated(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-09')
+        );
+
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09'] as $date) {
+            $this->actingAs($this->hrd)
+                ->post(route('hrd.kehadiran.confirmAlpha', Attendance::whereDate('date', $date)->firstOrFail()))
+                ->assertRedirect();
+        }
+
+        $sp = SuratPeringatan::sole();
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'salah deteksi'])
+            ->assertRedirect();
+        $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
+
+        // Next nightly/import run must not resurrect the cancelled candidate.
+        $created = app(AttendanceReconciler::class)->detectSpCandidates();
+
+        $this->assertSame(0, $created);
+        $this->assertSame(1, SuratPeringatan::where('karyawan_id_karyawan', 'KRY-A')->count());
+        $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
+    }
+
+    public function test_approved_izin_prunes_stale_sp_candidate(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-09')
+        );
+
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09'] as $date) {
+            $this->actingAs($this->hrd)
+                ->post(route('hrd.kehadiran.confirmAlpha', Attendance::whereDate('date', $date)->firstOrFail()))
+                ->assertRedirect();
+        }
+        $sp = SuratPeringatan::sole();
+        $this->assertSame(SuratPeringatan::STATUS_KANDIDAT, $sp->status);
+
+        // HRD later approves a Sakit izin covering one of the alpha days.
+        $izin = SuratIzin::create([
+            'id_surat' => 'SI-T9',
+            'karyawan_id_karyawan' => 'KRY-A',
+            'tanggal_pengajuan' => '2026-12-08',
+            'jenis_izin' => 'Sakit',
+            'kategori_pengajuan' => 'Izin',
+            'judul_surat' => 'Pengajuan Izin - Sakit',
+            'tanggal_mulai' => '2026-12-08',
+            'tanggal_selesai' => '2026-12-08',
+            'status' => 'Pending',
+            'tahap' => 'hrd',
+        ]);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratIzin.acc', $izin))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
+    }
+
+    public function test_manual_punch_resubmission_replaces_not_duplicates(): void
+    {
+        $payload = [
+            'karyawan_id' => 'KRY-A',
+            'date' => '2026-12-08',
+            'clock_in' => '07:30',
+            'note' => 'input awal',
+        ];
+
+        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.manual'), $payload)->assertSessionHas('success');
+        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.manual'), array_merge($payload, [
+            'clock_in' => '07:20',
+            'note' => 'koreksi',
+        ]))->assertSessionHas('success');
+
+        $this->assertSame(1, AttendancePunch::whereDate('occurred_at', '2026-12-08')->count());
+        $this->assertSame('07:20', substr((string) Attendance::whereDate('date', '2026-12-08')->value('clock_in'), 0, 5));
     }
 
     public function test_holiday_is_not_a_workday(): void
