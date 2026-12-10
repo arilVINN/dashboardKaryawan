@@ -64,7 +64,7 @@
                 <tbody class="divide-y divide-[#EEF2F5]">
                     @forelse ($rows as $row)
                         @php
-                            $url = url('/pesan/detail/' . $row['link_id']);
+                            $url = route('pesan.show', $row['link_id']);
                             $date = !empty($row['tanggal_raw'])
                                 ? \Illuminate\Support\Carbon::parse($row['tanggal_raw'])
                                 : null;

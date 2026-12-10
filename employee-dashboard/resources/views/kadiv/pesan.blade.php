@@ -79,7 +79,7 @@
                 </div>
 
                 <div x-show="tab === 'pesan'" x-cloak role="tabpanel">
-                    <livewire:pesan.conversation-workspace mode="kadiv" />
+                    <livewire:pesan.conversation-workspace mode="kadiv" :message-id="$activeMessageId ?? null" />
                 </div>
 
                 <div x-show="tab === 'booking'" x-cloak role="tabpanel">

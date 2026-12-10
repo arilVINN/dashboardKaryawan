@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 
 class HrdPesanController extends Controller
 {
-    public function page(Request $request)
+    public function page(Request $request, ?string $id_pesan = null)
     {
         $user = $request->user();
 
@@ -32,6 +32,7 @@ class HrdPesanController extends Controller
             'suratIzinMasuk' => SuratIzin::where('status', 'Pending')
                 ->where('tahap', 'hrd')
                 ->count(),
+            'activeMessageId' => $id_pesan,
         ]);
     }
 

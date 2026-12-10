@@ -182,9 +182,9 @@ class Notifikasi extends Model
     private function pesanUrl(string $role, ?string $id): string
     {
         return match ($role) {
-            'direktur', 'hrd' => $id ? route('hrd.detailPesan', $id) : route('hrd.pesan'),
-            'kadiv' => $id ? route('kadiv.detailPesan', $id) : route('kadiv.pesan'),
-            default => $id ? route('pesan.detail', $id) : route('pesan'),
+            'direktur', 'hrd' => $id ? route('hrd.pesan.show', $id) : route('hrd.pesan'),
+            'kadiv' => $id ? route('kadiv.pesan.show', $id) : route('kadiv.pesan'),
+            default => $id ? route('pesan.show', $id) : route('pesan'),
         };
     }
 

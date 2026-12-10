@@ -255,7 +255,7 @@
             }
 
             if (notification.pesan_id_pesan) {
-                return '/pesan/detail/' + encodeURIComponent(notification.pesan_id_pesan);
+                return '/pesan/' + encodeURIComponent(notification.pesan_id_pesan);
             }
 
             if (notification.tugas_id_tugas) {

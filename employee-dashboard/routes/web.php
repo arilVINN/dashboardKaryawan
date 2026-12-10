@@ -155,7 +155,7 @@ Route::middleware(['auth', 'role:staff', 'throttle:umum'])->group(function () {
         return view('staff.tugas');
     })->name('tugas');
 
-    Route::get('/pesan', function () {
+    $staffPesanPage = function (?string $id_pesan = null) {
         $user = auth()->user();
         UnreadBadge::markPesanSeen($user);
         $bookingStatus = BookingRequest::query()
@@ -163,8 +163,14 @@ Route::middleware(['auth', 'role:staff', 'throttle:umum'])->group(function () {
             ->latest()
             ->get();
 
-        return view('staff.pesan', compact('bookingStatus'));
-    })->name('pesan');
+        return view('staff.pesan', [
+            'bookingStatus' => $bookingStatus,
+            'activeMessageId' => $id_pesan,
+        ]);
+    };
+
+    Route::get('/pesan', $staffPesanPage)->name('pesan');
+    Route::get('/pesan/{id_pesan}', $staffPesanPage)->where('id_pesan', '^(?!detail$)[^/]+$')->name('pesan.show');
 
     Route::get('/staff/suratIzin', [SuratIzinController::class, 'index'])
         ->middleware('throttle:pencarian')
@@ -305,7 +311,7 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])->prefix('kadiv')->gro
     })->middleware(['throttle:submit-form', 'deny.superadmin'])->name('kadiv.revisiTugas'); // + throttle
 
     // Pesan
-    Route::get('/pesan', function () {
+    $kadivPesanPage = function (?string $id_pesan = null) {
         $user = auth()->user();
         UnreadBadge::markPesanSeen($user);
         $bookingStatus = BookingRequest::query()
@@ -313,8 +319,14 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])->prefix('kadiv')->gro
             ->latest()
             ->get();
 
-        return view('kadiv.pesan', compact('bookingStatus'));
-    })->name('kadiv.pesan');
+        return view('kadiv.pesan', [
+            'bookingStatus' => $bookingStatus,
+            'activeMessageId' => $id_pesan,
+        ]);
+    };
+
+    Route::get('/pesan', $kadivPesanPage)->name('kadiv.pesan');
+    Route::get('/pesan/{id_pesan}', $kadivPesanPage)->where('id_pesan', '^(?!detail$)[^/]+$')->name('kadiv.pesan.show');
 
     // Persetujuan Surat Izin (Kadiv)
     Route::get('/suratIzin', [KadivSuratIzinController::class, 'index'])
@@ -443,6 +455,7 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::get('/manajemenDivisi', [HrdDivisiController::class, 'manajemenPage'])->name('hrd.manajemenDivisi');
 
     Route::get('/pesan', [HrdPesanController::class, 'page'])->name('hrd.pesan');
+    Route::get('/pesan/{id_pesan}', [HrdPesanController::class, 'page'])->name('hrd.pesan.show');
 
     Route::get('/detailPesan/{id_pesan}', [HrdPesanController::class, 'detailPage'])->name('hrd.detailPesan');
     Route::post('/detailPesan/{id_pesan}/balas', [HrdPesanController::class, 'balas'])

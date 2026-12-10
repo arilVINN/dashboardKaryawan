@@ -115,7 +115,7 @@
                     ? \Illuminate\Support\Carbon::parse($timeValue)->locale('id')->translatedFormat('j M, H:i')
                     : '-';
             @endphp
-            <a href="{{ route('hrd.detailPesan', $message->id_pesan) }}"
+            <a href="{{ route('hrd.pesan.show', $message->id_pesan) }}"
                 data-notification-id="{{ $message->id_pesan }}"
                 class="flex items-start gap-3 px-4 py-3 transition hover:bg-[#F5FAFC] focus:bg-[#F5FAFC] focus:outline-none">
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E3F1F7] text-[#146C94]">

@@ -1,4 +1,10 @@
 <div>
+    @if ($messageNotFound)
+        <div role="status" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800">
+            Percakapan tidak ditemukan. Silakan pilih percakapan dari daftar.
+        </div>
+    @endif
+
     <div class="flex h-[calc(100vh-13.5rem)] min-h-[520px] overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
 
         {{-- ============ Conversation list ============ --}}
@@ -31,8 +37,9 @@
 
             <div class="min-h-0 flex-1 overflow-y-auto">
                 @forelse ($conversations as $conversation)
-                    <button type="button" wire:key="conversation-{{ str_replace('|', '-', $conversation['key']) }}"
-                        wire:click="selectConversation(@js($conversation['key']))"
+                    <a href="{{ route($showRoute, $conversation['anchor_message_id']) }}"
+                        wire:key="conversation-{{ str_replace('|', '-', $conversation['key']) }}"
+                        wire:click.prevent="selectConversation(@js($conversation['key']))"
                         class="flex w-full items-start gap-3 border-b border-[#F1F5F9] px-3 py-3 text-left transition hover:bg-[#F5FAFC] {{ $activeKey === $conversation['key'] ? 'border-l-2 border-l-[#146C94] bg-[#E3F1F7]' : '' }}">
                         <span class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#AFD3E2] text-[12px] font-semibold text-[#0B4A66]">
                             @if ($conversation['avatar'])
@@ -62,7 +69,7 @@
                                 <span class="truncate">{{ $conversation['preview'] !== '' ? $conversation['preview'] : 'Belum ada pesan' }}</span>
                             </span>
                         </span>
-                    </button>
+                    </a>
                 @empty
                     <div class="flex h-full flex-col items-center justify-center gap-2 px-6 py-12 text-center">
                         <span class="flex h-11 w-11 items-center justify-center rounded-full bg-[#E3F1F7] text-[#146C94]">
@@ -113,7 +120,8 @@
                 {{-- Scrollable history --}}
                 <div wire:key="chat-history-{{ str_replace('|', '-', $active['key']) }}"
                     x-data
-                    x-init="$el.scrollTop = $el.scrollHeight"
+                    data-focused-id="{{ $focusedMessageId }}"
+                    x-init="const target = $el.dataset.focusedId ? $el.querySelector('[data-message-id=\'' + $el.dataset.focusedId + '\']') : null; $nextTick(() => target ? target.scrollIntoView({ block: 'center' }) : ($el.scrollTop = $el.scrollHeight))"
                     x-on:chat-scroll.window="$nextTick(() => { $el.scrollTop = $el.scrollHeight })"
                     class="min-h-0 flex-1 space-y-2 overflow-y-auto bg-[#F8FAFC] px-4 py-4">
                     @forelse ($active['messages'] as $message)
@@ -125,8 +133,9 @@
                             </div>
                         @endif
 
-                        <div class="flex {{ $message['is_mine'] ? 'justify-end' : 'justify-start' }}">
-                            <div class="max-w-[82%] rounded-xl px-3 py-2 text-[13px] leading-[1.55] shadow-sm sm:max-w-[72%] {{ $message['is_mine'] ? 'rounded-tr-sm bg-[#146C94] text-white' : 'rounded-tl-sm border border-[#E2E8EC] bg-white text-[#172B36]' }}">
+                        <div class="flex {{ $message['is_mine'] ? 'justify-end' : 'justify-start' }}"
+                            data-message-id="{{ $message['id_pesan'] }}">
+                            <div class="max-w-[82%] rounded-xl px-3 py-2 text-[13px] leading-[1.55] shadow-sm sm:max-w-[72%] {{ $message['is_mine'] ? 'rounded-tr-sm bg-[#146C94] text-white' : 'rounded-tl-sm border border-[#E2E8EC] bg-white text-[#172B36]' }} {{ $focusedMessageId === $message['id_pesan'] ? 'ring-2 ring-[#F59E0B] ring-offset-1' : '' }}">
                                 @if (trim($message['body']) !== '')
                                     <p class="whitespace-pre-wrap break-words">{!! nl2br(e($message['body'])) !!}</p>
                                 @endif
@@ -443,3 +452,55 @@
         @endif
     </div>
 </div>
+
+@script
+<script>
+    const inboxUrl = @json($inboxUrl);
+    const showUrlTemplate = @json(route($showRoute, ['id_pesan' => '__ID__']));
+    const basePath = new URL(inboxUrl, window.location.origin).pathname.replace(/\/+$/, '');
+
+    const currentMessageId = () => {
+        const path = window.location.pathname.replace(/\/+$/, '');
+        if (path === basePath) return null;
+        if (!path.startsWith(basePath + '/')) return undefined;
+
+        return decodeURIComponent(path.slice(basePath.length + 1));
+    };
+
+    const canonicalUrl = (messageId) => messageId
+        ? showUrlTemplate.replace('__ID__', encodeURIComponent(messageId))
+        : inboxUrl;
+
+    $wire.on('pesan-url-changed', (event) => {
+        const messageId = event?.messageId ?? null;
+        const next = canonicalUrl(messageId);
+        const nextPath = new URL(next, window.location.origin).pathname;
+
+        if (window.location.pathname !== nextPath) {
+            window.history.pushState({ pesan: true }, '', next);
+        }
+    });
+
+    $wire.on('pesan-url-closed', () => {
+        if (window.location.pathname !== basePath) {
+            window.history.pushState({ pesan: true }, '', inboxUrl);
+        }
+    });
+
+    $wire.on('pesan-not-found', () => {
+        window.appToast?.('Percakapan tidak ditemukan.', 'error');
+    });
+
+    window.addEventListener('popstate', async () => {
+        const messageId = currentMessageId();
+
+        if (messageId === undefined) return;
+
+        if (messageId === null) {
+            await $wire.backToList();
+        } else {
+            await $wire.openMessage(messageId);
+        }
+    });
+</script>
+@endscript

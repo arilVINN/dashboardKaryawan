@@ -75,7 +75,7 @@ class WorkflowNotificationNavigationTest extends TestCase
 
         $messageId = $send->json('data.id_pesan');
         $messageNotif = $this->latestNotification($this->staff->id_user, 'Pesan Baru');
-        $this->assertSame(route('pesan.detail', $messageId), $messageNotif->urlFor($this->staff));
+        $this->assertSame(route('pesan.show', $messageId), $messageNotif->urlFor($this->staff));
         $this->actingAs($this->staff)->get($messageNotif->urlFor($this->staff))->assertOk();
 
         $reply = $this->actingAs($this->staff, 'sanctum')
@@ -84,7 +84,7 @@ class WorkflowNotificationNavigationTest extends TestCase
 
         $replyId = $reply->json('data.id_pesan');
         $replyNotif = $this->latestNotification($this->kadiv->id_user, 'Pesan Baru');
-        $this->assertSame(route('kadiv.detailPesan', $replyId), $replyNotif->urlFor($this->kadiv));
+        $this->assertSame(route('kadiv.pesan.show', $replyId), $replyNotif->urlFor($this->kadiv));
         $this->actingAs($this->kadiv)->get($replyNotif->urlFor($this->kadiv))->assertOk();
 
         $this->submitStaffRequest();
@@ -382,7 +382,7 @@ class WorkflowNotificationNavigationTest extends TestCase
         $expectations = [
             [$staff, 'NTF-NAV-STF-TUGAS', route('tugas.detail', 'TG-NAV01')],
             [$staff, 'NTF-NAV-STF-IZIN', route('staff.suratIzin')],
-            [$kadiv, 'NTF-NAV-KAD-PESAN', route('kadiv.detailPesan', 'PSN-NAV02')],
+            [$kadiv, 'NTF-NAV-KAD-PESAN', route('kadiv.pesan.show', 'PSN-NAV02')],
             [$kadiv, 'NTF-NAV-KAD-DANA', route('kadiv.pengajuanDana.riwayat')],
             [$finance, 'NTF-NAV-FIN-DANA', route('kadiv.keuangan.permintaan.show', 'KPD-NAV1')],
             [$finance, 'NTF-NAV-FIN-LAPORAN', route('kadiv.keuangan.laporan')],
