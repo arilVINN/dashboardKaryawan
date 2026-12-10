@@ -7,6 +7,7 @@ use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\Direktur\DirekturDashboardController;
 use App\Http\Controllers\Finance\AlokasiController;
 use App\Http\Controllers\Finance\CatatanKeuanganController;
+use App\Http\Controllers\Finance\FinanceAttendanceController;
 use App\Http\Controllers\Finance\JurnalUmumController;
 use App\Http\Controllers\Finance\KeuanganController;
 use App\Http\Controllers\Finance\LabaRugiController;
@@ -30,8 +31,8 @@ use App\Http\Controllers\KadivController;
 use App\Http\Controllers\Legal\LegalAttendanceController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProfilePhotoController;
-use App\Http\Controllers\SecureFileController;
 // ─── Finance Module Controllers ───────────────────────────────────────────────
+use App\Http\Controllers\SecureFileController;
 use App\Http\Controllers\Staff\AttendancePunchController;
 use App\Http\Controllers\Staff\AttendanceRecapController;
 use App\Http\Controllers\Staff\CalendarNoteController;
@@ -656,6 +657,14 @@ Route::middleware(['auth', 'role:kadiv', 'kadiv.finance', 'throttle:umum'])
 
         // Arus Kas (Gabungan Kas Masuk + Kas Keluar)
         Route::get('/arus-kas', [KeuanganController::class, 'arusKas'])->name('kadiv.keuangan.arusKas');
+
+        // Monitoring kehadiran (read-only) untuk rekap payroll Finance.
+        Route::get('/kehadiran', [FinanceAttendanceController::class, 'index'])
+            ->middleware('throttle:pencarian')
+            ->name('kadiv.keuangan.kehadiran');
+        Route::get('/rekap-kehadiran', [FinanceAttendanceController::class, 'rekap'])
+            ->middleware('throttle:pencarian')
+            ->name('kadiv.keuangan.rekapKehadiran');
 
         // Manajemen Dana (Gabungan Permintaan Dana + Verifikasi Laporan L/R)
         Route::get('/manajemen-dana', [KeuanganController::class, 'manajemenDana'])->name('kadiv.keuangan.manajemenDana');
