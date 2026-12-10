@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Security;
 
+use App\Http\Middleware\CrossOriginProtection;
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 /**
@@ -16,6 +18,21 @@ class Phase4XssTest extends TestCase
         $this->postJson('/logout', [], [
             'Origin' => 'https://attacker.example',
         ])->assertForbidden();
+    }
+
+    public function test_origin_validation_uses_request_host_not_app_url(): void
+    {
+        config(['app.url' => 'http://localhost:8000']);
+        $request = Request::create('http://dashboard.local:8000/login', 'POST', [], [], [], [
+            'HTTP_ORIGIN' => 'http://dashboard.local:8000',
+        ]);
+
+        $response = app(CrossOriginProtection::class)->handle(
+            $request,
+            fn () => response('ok')
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
     }
 
     public function test_global_middleware_rejects_xss_payload(): void

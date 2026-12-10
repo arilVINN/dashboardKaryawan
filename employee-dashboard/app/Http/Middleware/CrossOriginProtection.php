@@ -20,20 +20,10 @@ class CrossOriginProtection
         $source = $origin ?? $referer;
 
         if ($source !== null) {
-            $sourceHost = parse_url($source, PHP_URL_HOST);
-            $sourcePort = parse_url($source, PHP_URL_PORT);
-            $allowedHost = parse_url((string) config('app.url'), PHP_URL_HOST) ?: $request->getHost();
-            $allowedPort = parse_url((string) config('app.url'), PHP_URL_PORT);
-            $requestPort = $request->getPort();
+            $sourceOrigin = $this->origin($source);
+            $requestOrigin = $this->origin($request->getSchemeAndHttpHost());
 
-            $hostMatches = is_string($sourceHost)
-                && strcasecmp($sourceHost, $allowedHost) === 0;
-
-            $portMatches = $sourcePort === null
-                ? $allowedPort === null || (int) $allowedPort === $requestPort
-                : (int) $sourcePort === $requestPort;
-
-            if (! $hostMatches || ! $portMatches) {
+            if ($sourceOrigin === null || $sourceOrigin !== $requestOrigin) {
                 if ($request->expectsJson()) {
                     return new JsonResponse([
                         'success' => false,
@@ -48,5 +38,28 @@ class CrossOriginProtection
         }
 
         return $next($request);
+    }
+
+    private function origin(string $url): ?string
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $host = strtolower($parts['host']);
+        $port = $parts['port'] ?? match ($scheme) {
+            'http' => 80,
+            'https' => 443,
+            default => null,
+        };
+
+        if ($port === null) {
+            return null;
+        }
+
+        return $scheme.'://'.$host.':'.$port;
     }
 }
