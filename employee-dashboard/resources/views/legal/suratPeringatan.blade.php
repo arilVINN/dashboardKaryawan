@@ -94,6 +94,11 @@
                     {{ $suratPeringatans->links('vendor.pagination.custom-links') }}
                 </div>
             </div>
+
+            <a href="{{ route('legal.kehadiran') }}" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#146C94] hover:underline">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" /></svg>
+                Kembali ke Monitoring Kehadiran
+            </a>
         </main>
     </div>
 </body>

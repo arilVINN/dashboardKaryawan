@@ -57,15 +57,10 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                 </svg>
                 <span class="sidebar-text whitespace-nowrap transition-all duration-150">Monitoring Kehadiran</span>
-            </a>
-            <a href="{{ url('/legal/surat-peringatan') }}"
-               class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('legal/surat-peringatan*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6-2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
-                </svg>
-                <span class="sidebar-text whitespace-nowrap transition-all duration-150">Surat Peringatan Legal</span>
+                {{-- Surat Peringatan Legal tidak punya menu sendiri: diakses
+                     lewat kartu "SP Menunggu" pada halaman kehadiran. --}}
                 @if ($legalPendingCount > 0)
-                    <span class="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white sidebar-text">{{ $legalPendingCount }}</span>
+                    <span class="ml-auto rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white sidebar-text" title="{{ $legalPendingCount }} SP menunggu">{{ $legalPendingCount }}</span>
                 @endif
             </a>
         @endif

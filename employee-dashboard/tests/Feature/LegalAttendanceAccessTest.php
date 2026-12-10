@@ -145,14 +145,14 @@ class LegalAttendanceAccessTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertSee('Monitoring Kehadiran')
-            ->assertSee('Surat Peringatan Legal')
             ->assertSee('/legal/kehadiran', false)
-            ->assertSee('/legal/surat-peringatan', false);
+            // SP queue is reached from the "SP Menunggu" card, not the sidebar.
+            ->assertDontSee('Surat Peringatan Legal');
 
         $this->actingAs($this->staff)
             ->get('/')
             ->assertOk()
-            ->assertDontSee('Surat Peringatan Legal');
+            ->assertDontSee('Monitoring Kehadiran');
     }
 
     public function test_legal_attendance_filters_stay_on_legal_routes(): void
@@ -174,6 +174,26 @@ class LegalAttendanceAccessTest extends TestCase
             ->assertOk()
             ->assertSee('action="'.route('legal.kehadiran').'"', false)
             ->assertSee('Monitoring Kehadiran');
+    }
+
+    public function test_sp_queue_is_reached_from_card_with_working_breadcrumb(): void
+    {
+        $this->makeForwardedSp('KRY-A');
+
+        // Card on the attendance page links to the legal SP queue.
+        $this->actingAs($this->legal)
+            ->get(route('legal.kehadiran'))
+            ->assertOk()
+            ->assertSee('SP Menunggu')
+            ->assertSee(route('legal.suratPeringatan.index'), false);
+
+        // Queue breadcrumb (and back link) return to legal attendance.
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee(route('legal.kehadiran'), false)
+            ->assertSee('Kembali ke Monitoring Kehadiran')
+            ->assertDontSee(route('hrd.daftarKehadiran'), false);
     }
 
     public function test_legal_cannot_reach_hrd_attendance_page(): void

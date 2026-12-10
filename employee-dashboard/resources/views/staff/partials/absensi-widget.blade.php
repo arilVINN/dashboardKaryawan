@@ -80,7 +80,7 @@
             @if (session('error'))
                 <div class="mt-4 rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm">{{ session('error') }}</div>
             @endif
-            <p id="absensiGeoError" class="mt-4 hidden rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-red-700 shadow-sm">Lokasi wajib untuk absen. Aktifkan lokasi perangkat lalu coba lagi.</p>
+            <p id="absensiGeoError" class="mt-4 hidden rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-amber-700 shadow-sm">Lokasi tidak terdeteksi — absen tetap dicatat dan ditandai "Tanpa lokasi" untuk HRD.</p>
         </div>
 
         <script>
@@ -94,26 +94,60 @@
 
                 document.querySelectorAll('.js-geo-form').forEach(function (form) {
                     form.addEventListener('submit', function (event) {
-                        if (form.dataset.geoDone || !navigator.geolocation) return;
+                        if (form.dataset.geoDone) return;
+
+                        // Geolocation may be unavailable (permission denied,
+                        // insecure context) or slow; the punch must still go
+                        // through, so fall back after a short notice.
+                        if (!navigator.geolocation || !window.isSecureContext) {
+                            event.preventDefault();
+                            finish(form, null);
+                            return;
+                        }
+
                         event.preventDefault();
-                        var finish = function (pos) {
-                            if (!pos) {
-                                var err = document.getElementById('absensiGeoError');
-                                if (err) err.classList.remove('hidden');
-                                return;
-                            }
-                            var lat = form.querySelector('.js-geo-lat');
-                            var lng = form.querySelector('.js-geo-lng');
-                            var acc = form.querySelector('.js-geo-acc');
-                            if (lat) lat.value = pos.coords.latitude;
-                            if (lng) lng.value = pos.coords.longitude;
-                            if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
-                            form.dataset.geoDone = '1';
-                            form.submit();
+
+                        var done = false;
+                        var fallback = function (pos) {
+                            if (done) return;
+                            done = true;
+                            finish(form, pos);
                         };
-                        navigator.geolocation.getCurrentPosition(finish, function () { finish(null); }, { timeout: 3000, maximumAge: 60000 });
+
+                        // Long enough to allow the browser permission prompt to
+                        // be answered; the old 3s timeout always expired first.
+                        navigator.geolocation.getCurrentPosition(fallback, function () { fallback(null); }, {
+                            enableHighAccuracy: false,
+                            timeout: 15000,
+                            maximumAge: 30000,
+                        });
+
+                        // Hard stop so a hung GPS never blocks the punch.
+                        setTimeout(function () { fallback(null); }, 16000);
                     });
                 });
+
+                function finish(form, pos) {
+                    if (pos && pos.coords) {
+                        var lat = form.querySelector('.js-geo-lat');
+                        var lng = form.querySelector('.js-geo-lng');
+                        var acc = form.querySelector('.js-geo-acc');
+                        if (lat) lat.value = pos.coords.latitude;
+                        if (lng) lng.value = pos.coords.longitude;
+                        if (acc) acc.value = Math.round(pos.coords.accuracy || 0);
+                    } else {
+                        var err = document.getElementById('absensiGeoError');
+                        if (err) err.classList.remove('hidden');
+                    }
+                    form.dataset.geoDone = '1';
+
+                    if (pos) {
+                        form.submit();
+                    } else {
+                        // Show the notice briefly, then record the punch.
+                        setTimeout(function () { form.submit(); }, 1200);
+                    }
+                }
             })();
         </script>
     </section>
