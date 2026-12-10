@@ -31,6 +31,11 @@
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
+                    {{-- Toggle antar tampilan harian dan rekap bulanan --}}
+                    <div class="mt-3 inline-flex rounded-lg border border-[#D5DEE3] bg-white p-0.5">
+                        <span class="rounded-md bg-[#146C94] px-3 py-1.5 text-xs font-semibold text-white">Harian</span>
+                        <a href="{{ $rekapRoute ?? route('hrd.rekapKehadiran') }}" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Rekap Bulanan</a>
+                    </div>
                 </div>
                 @if ($canManage ?? true)
                 <div class="flex flex-wrap items-center gap-2">
@@ -266,9 +271,14 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#EEF2F5] px-5 py-3">
                     <p class="text-xs text-slate-400">
-                        Menampilkan {{ $attendances->firstItem() ?? 0 }}–{{ $attendances->lastItem() ?? 0 }} dari {{ $attendances->total() }} data
+                        @if (isset($dayPaginator))
+                            Menampilkan {{ $dayPaginator->firstItem() ?? 0 }}–{{ $dayPaginator->lastItem() ?? 0 }} dari {{ $dayPaginator->total() }} hari
+                            · {{ $attendances->count() }} data
+                        @else
+                            Menampilkan {{ $attendances->firstItem() ?? 0 }}–{{ $attendances->lastItem() ?? 0 }} dari {{ $attendances->total() }} data
+                        @endif
                     </p>
-                    {{ $attendances->links('vendor.pagination.custom-links') }}
+                    {{ isset($dayPaginator) ? $dayPaginator->links('vendor.pagination.custom-links') : $attendances->links('vendor.pagination.custom-links') }}
                 </div>
             </div>
 

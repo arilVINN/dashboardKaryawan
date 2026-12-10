@@ -3,7 +3,11 @@
 namespace App\Queries;
 
 use App\Models\Attendance;
+use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class HrdAttendanceQuery
 {
@@ -35,6 +39,37 @@ class HrdAttendanceQuery
         }
 
         return $query;
+    }
+
+    /**
+     * Paginate by distinct day so a date group is never split across pages,
+     * then load that page's rows. Returns [dayPaginator, rows].
+     *
+     * @return array{0: LengthAwarePaginator, 1: Collection}
+     */
+    public function paginateByDay(array $filters, int $daysPerPage = 5): array
+    {
+        $dayPaginator = $this->apply($filters)
+            ->reorder()
+            ->select('date')
+            ->distinct()
+            ->orderByDesc('date')
+            ->paginate($daysPerPage)
+            ->withQueryString();
+
+        $dates = collect($dayPaginator->items())
+            ->map(fn ($row) => Carbon::parse($row->date)->toDateString())
+            ->all();
+
+        $attendances = $dates === []
+            ? collect()
+            : $this->apply($filters)
+                ->whereIn(DB::raw('DATE(date)'), $dates)
+                ->orderByDesc('date')
+                ->orderBy('karyawan_id_karyawan')
+                ->get();
+
+        return [$dayPaginator, $attendances];
     }
 
     /**

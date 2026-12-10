@@ -420,6 +420,9 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::get('/daftarKehadiran', [HrdAttendanceController::class, 'index'])
         ->middleware('throttle:pencarian')
         ->name('hrd.daftarKehadiran');
+    Route::get('/rekapKehadiran', [HrdAttendanceController::class, 'rekap'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.rekapKehadiran');
     Route::post('/kehadiran/import', [HrdAttendanceController::class, 'import'])
         ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.kehadiran.import');
@@ -565,6 +568,7 @@ Route::get('/staff/kehadiran', [AttendanceRecapController::class, 'index'])
 // Legal: monitoring kehadiran (read-only) + antrean & tindak lanjut SP
 Route::middleware(['auth', 'legal.position', 'throttle:umum'])->prefix('legal')->group(function () {
     Route::get('/kehadiran', [LegalAttendanceController::class, 'monitoring'])->name('legal.kehadiran');
+    Route::get('/rekap-kehadiran', [LegalAttendanceController::class, 'rekap'])->name('legal.rekapKehadiran');
     Route::get('/surat-peringatan', [LegalAttendanceController::class, 'index'])->name('legal.suratPeringatan.index');
     Route::get('/surat-peringatan/{suratPeringatan}', [LegalAttendanceController::class, 'show'])->name('legal.suratPeringatan.show');
     Route::post('/surat-peringatan/{suratPeringatan}/terbitkan', [LegalAttendanceController::class, 'issue'])

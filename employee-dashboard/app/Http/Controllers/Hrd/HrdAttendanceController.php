@@ -30,9 +30,7 @@ class HrdAttendanceController extends Controller
             'status' => $request->query('status'),
         ];
 
-        $attendances = $query->apply($filters)
-            ->paginate(15)
-            ->withQueryString();
+        [$dayPaginator, $attendances] = $query->paginateByDay($filters);
 
         // HRD (and directors) manage attendance; Legal viewers are read-only.
         $user = auth()->user();
@@ -45,6 +43,8 @@ class HrdAttendanceController extends Controller
             'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
             'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
             'attendances' => $attendances,
+            'dayPaginator' => $dayPaginator,
+            'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
             'counts' => $query->counts($filters),
             'filters' => $filters,
             'divisis' => Divisi::query()->orderBy('nama_divisi')->get(),
@@ -71,6 +71,92 @@ class HrdAttendanceController extends Controller
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
             'spCardLabel' => 'Kandidat SP',
+            'statusOptions' => Attendance::STATUSES,
+        ]);
+    }
+
+    /**
+     * Monthly matrix: employees × workdays with per-employee totals.
+     * Shared read-only with Legal via LegalAttendanceController::rekap().
+     */
+    public function rekap(Request $request, AttendanceReconciler $reconciler)
+    {
+        $month = $request->query('month');
+        try {
+            $monthStart = is_string($month) && $month !== ''
+                ? Carbon::createFromFormat('Y-m', $month)->startOfMonth()
+                : now()->startOfMonth();
+        } catch (\Throwable) {
+            $monthStart = now()->startOfMonth();
+        }
+        $monthEnd = $monthStart->copy()->endOfMonth();
+
+        $divisiId = $request->query('divisi_id');
+        $search = $request->query('q');
+
+        $user = auth()->user();
+        $canManage = (bool) ($user && ($user->hasRole('hrd') || $user->isDirektur()));
+
+        // Workday columns: Mon–Sat minus holidays, and never future days.
+        $holidaySet = $reconciler->holidaySet($monthStart, $monthEnd);
+        $today = now()->startOfDay();
+        $workdays = [];
+        for ($d = $monthStart->copy(); $d->lte($monthEnd); $d->addDay()) {
+            if (! $reconciler->isWorkday($d, $holidaySet) || $d->gt($today)) {
+                continue;
+            }
+            $workdays[] = $d->copy();
+        }
+
+        $employees = Karyawan::query()
+            ->where('aktif', true)
+            ->with('divisi')
+            ->when($divisiId, fn ($q) => $q->where('divisi_id_divisi', $divisiId))
+            ->when($search, fn ($q) => $q->whereRaw('LOWER(nama) LIKE ?', ['%'.mb_strtolower($search).'%']))
+            ->orderBy('nama')
+            ->get();
+
+        $attendanceRows = $employees->isEmpty()
+            ? collect()
+            : Attendance::query()
+                ->with('suratIzin')
+                ->whereIn('karyawan_id_karyawan', $employees->pluck('id_karyawan')->all())
+                ->whereDate('date', '>=', $monthStart->toDateString())
+                ->whereDate('date', '<=', $monthEnd->toDateString())
+                ->get()
+                ->keyBy(fn (Attendance $a) => $a->karyawan_id_karyawan.'|'.$a->date->toDateString());
+
+        $matrix = [];
+        foreach ($employees as $employee) {
+            $totals = array_fill_keys(Attendance::STATUSES, 0);
+            $cells = [];
+
+            foreach ($workdays as $day) {
+                $attendance = $attendanceRows->get($employee->id_karyawan.'|'.$day->toDateString());
+                $cells[$day->toDateString()] = $attendance;
+                if ($attendance) {
+                    $totals[$attendance->status] = ($totals[$attendance->status] ?? 0) + 1;
+                }
+            }
+
+            $present = $totals['hadir'] + $totals['terlambat'];
+            $matrix[] = [
+                'employee' => $employee,
+                'cells' => $cells,
+                'totals' => $totals,
+                'percentage' => count($workdays) > 0 ? (int) round($present / count($workdays) * 100) : 0,
+            ];
+        }
+
+        return view('hrd.rekapKehadiran', [
+            'canManage' => $canManage,
+            'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
+            'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
+            'matrix' => $matrix,
+            'workdays' => $workdays,
+            'monthStart' => $monthStart,
+            'filters' => ['month' => $monthStart->format('Y-m'), 'divisi_id' => $divisiId, 'q' => $search],
+            'divisis' => Divisi::query()->orderBy('nama_divisi')->get(),
             'statusOptions' => Attendance::STATUSES,
         ]);
     }
