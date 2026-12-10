@@ -9,13 +9,9 @@
 </head>
 
 <body class="bg-slate-50 flex h-screen overflow-hidden">
-    {{-- Legal viewers share this page read-only and must get the staff
-         sidebar; the HRD sidebar links would bounce them off their routes. --}}
-    @if ($canManage ?? true)
-        @include('component_hrd.sidebar')
-    @else
-        @include('component.sidebar')
-    @endif
+    {{-- Each role gets its own sidebar: HRD, Legal (staff), or Kadiv Finance.
+         Falling back on canManage alone gives Finance the staff sidebar. --}}
+    @include($sidebarView ?? (($canManage ?? true) ? 'component_hrd.sidebar' : 'component.sidebar'))
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -285,6 +281,7 @@
             </div>
 
 
+            @if ($canManage ?? true)
             {{-- Modal: Impor fingerprint --}}
             <div id="modalImportFingerprint"
                  class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
@@ -452,6 +449,7 @@
                     </div>
                 </form>
             </div>
+            @endif
         </main>
     </div>
 

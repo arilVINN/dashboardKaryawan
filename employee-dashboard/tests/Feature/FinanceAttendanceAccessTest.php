@@ -101,6 +101,9 @@ class FinanceAttendanceAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Andi Karyawan')
             ->assertSee('Harian')
+            // Kadiv sidebar (not the staff one) must wrap the page.
+            ->assertSee('Keuangan Perusahaan')
+            ->assertDontSee('Kehadiran Saya')
             // No HRD management surface, no SP card for Finance.
             ->assertDontSee('Impor Fingerprint')
             ->assertDontSee('Konfirmasi Alpha')
@@ -130,6 +133,7 @@ class FinanceAttendanceAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Rekap Kehadiran Bulanan')
             ->assertSee('Andi Karyawan')
+            ->assertSee('Keuangan Perusahaan')
             ->assertSee(route('kadiv.keuangan.kehadiran'), false)
             ->assertViewHas('matrix', function (array $matrix): bool {
                 $row = collect($matrix)->first(fn ($r) => $r['employee']->id_karyawan === 'KRY-A');
