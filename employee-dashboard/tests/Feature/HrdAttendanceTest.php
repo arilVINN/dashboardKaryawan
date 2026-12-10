@@ -368,6 +368,64 @@ class HrdAttendanceTest extends TestCase
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
 
+    public function test_daily_page_paginates_whole_day_groups(): void
+    {
+        // 6 workdays (Mon–Sat, 7–12 Dec 2026).
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-12'),
+            ['KRY-A']
+        );
+
+        $params = ['from' => '2026-12-07', 'to' => '2026-12-12'];
+
+        $page1 = $this->actingAs($this->hrd)->get(route('hrd.daftarKehadiran', $params + ['page' => 1]));
+        $page1->assertOk();
+        $html1 = $page1->getContent();
+        $this->assertSame(5, substr_count($html1, 'class="bg-[#F8FAFC]"'), 'Halaman 1 memuat 5 grup tanggal');
+        $this->assertStringNotContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'), $html1);
+
+        $page2 = $this->actingAs($this->hrd)->get(route('hrd.daftarKehadiran', $params + ['page' => 2]));
+        $page2->assertOk();
+        $html2 = $page2->getContent();
+        $this->assertSame(1, substr_count($html2, 'class="bg-[#F8FAFC]"'), 'Halaman 2 memuat 1 grup tanggal');
+        $this->assertStringContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'), $html2);
+        $page2->assertSee('dari 6 hari');
+    }
+
+    public function test_monthly_recap_matrix_totals(): void
+    {
+        Carbon::setTestNow('2026-12-09 12:00:00');
+
+        foreach (['2026-12-07', '2026-12-08'] as $date) {
+            AttendancePunch::create([
+                'karyawan_id_karyawan' => 'KRY-A',
+                'type' => 'in',
+                'occurred_at' => $date.' 07:30:00',
+                'source' => 'web',
+            ]);
+        }
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-09'),
+            ['KRY-A']
+        );
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.rekapKehadiran', ['month' => '2026-12', 'q' => 'Andi']))
+            ->assertOk()
+            ->assertSee('Rekap Kehadiran Bulanan')
+            ->assertSee('Andi Wijaya')
+            ->assertViewHas('matrix', function (array $matrix): bool {
+                $row = collect($matrix)->first(fn ($r) => $r['employee']->id_karyawan === 'KRY-A');
+
+                return $row !== null
+                    && $row['totals']['hadir'] === 2
+                    && $row['totals']['alpha'] === 1
+                    && $row['percentage'] === 25; // 2 hadir / 8 hari kerja s.d. 9 Des
+            });
+    }
+
     public function test_page_renders_for_hrd_and_staff_cannot_access(): void
     {
         $this->actingAs($this->hrd)

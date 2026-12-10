@@ -9,6 +9,7 @@ use App\Models\AttendancePunch;
 use App\Models\Notifikasi;
 use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
+use App\Services\AttendanceReconciler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -28,6 +29,14 @@ class LegalAttendanceController extends Controller
             // Legal has no candidates; the card shows their SP queue instead.
             'spCardLabel' => 'SP Menunggu',
         ]);
+    }
+
+    /**
+     * Read-only monthly matrix for Legal (same data as HRD recap).
+     */
+    public function rekap(Request $request, AttendanceReconciler $reconciler)
+    {
+        return app(HrdAttendanceController::class)->rekap($request, $reconciler);
     }
 
     public function index()

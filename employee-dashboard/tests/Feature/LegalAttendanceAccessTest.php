@@ -196,6 +196,20 @@ class LegalAttendanceAccessTest extends TestCase
             ->assertDontSee(route('hrd.daftarKehadiran'), false);
     }
 
+    public function test_legal_can_open_read_only_recap_matrix(): void
+    {
+        $this->actingAs($this->legal)
+            ->get(route('legal.rekapKehadiran', ['month' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Rekap Kehadiran Bulanan')
+            ->assertSee('Harian')
+            ->assertDontSee('Impor Fingerprint');
+
+        $this->actingAs($this->staff)
+            ->get(route('legal.rekapKehadiran'))
+            ->assertRedirect();
+    }
+
     public function test_legal_cannot_reach_hrd_attendance_page(): void
     {
         $this->actingAs($this->legal)
