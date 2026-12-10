@@ -22,6 +22,7 @@ class FinanceAttendanceController extends Controller
                 'dashboardUrl' => route('kadiv.dashboard'),
                 'attendanceIndexRoute' => route('kadiv.keuangan.kehadiran'),
                 'rekapRoute' => route('kadiv.keuangan.rekapKehadiran'),
+                'sidebarView' => 'component_kadiv.sidebar',
                 // Finance has no SP queue: hide the SP card entirely.
                 'showSpCard' => false,
             ]);
@@ -35,6 +36,7 @@ class FinanceAttendanceController extends Controller
                 'dashboardUrl' => route('kadiv.dashboard'),
                 'attendanceIndexRoute' => route('kadiv.keuangan.kehadiran'),
                 'rekapRoute' => route('kadiv.keuangan.rekapKehadiran'),
+                'sidebarView' => 'component_kadiv.sidebar',
             ]);
     }
 }

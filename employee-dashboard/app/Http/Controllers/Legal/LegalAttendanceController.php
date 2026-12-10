@@ -28,6 +28,7 @@ class LegalAttendanceController extends Controller
             'spCandidateCount' => $this->assignedPendingQuery()->count(),
             // Legal has no candidates; the card shows their SP queue instead.
             'spCardLabel' => 'SP Menunggu',
+            'sidebarView' => 'component.sidebar',
         ]);
     }
 
@@ -36,7 +37,9 @@ class LegalAttendanceController extends Controller
      */
     public function rekap(Request $request, AttendanceReconciler $reconciler)
     {
-        return app(HrdAttendanceController::class)->rekap($request, $reconciler);
+        return app(HrdAttendanceController::class)
+            ->rekap($request, $reconciler)
+            ->with(['sidebarView' => 'component.sidebar']);
     }
 
     public function index()

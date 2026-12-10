@@ -9,11 +9,8 @@
 </head>
 
 <body class="bg-slate-50 flex h-screen overflow-hidden">
-    @if ($canManage ?? true)
-        @include('component_hrd.sidebar')
-    @else
-        @include('component.sidebar')
-    @endif
+    {{-- Each role gets its own sidebar (HRD / Legal staff / Kadiv Finance). --}}
+    @include($sidebarView ?? (($canManage ?? true) ? 'component_hrd.sidebar' : 'component.sidebar'))
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
