@@ -72,22 +72,36 @@
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap"><x-status-badge :status="'menunggu'" :label="'SP'.$sp->level" :dot="true" /></td>
                                     <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->trigger_start?->format('d M Y') }} – {{ $sp->trigger_end?->format('d M Y') }}</td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-xs font-medium">{{ $sp->statusLabel() }}</td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->legalKaryawan?->nama ?? '-' }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-xs font-medium">
+                                        {{ $sp->statusLabel() }}
+                                        @if ($sp->status === 'kembali_ke_hrd' && $sp->catatan)
+                                            <div class="mt-0.5 max-w-56 whitespace-normal font-normal text-slate-400" title="{{ $sp->catatan }}">{{ $sp->catatan }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-xs">
+                                        {{ $sp->legalKaryawan?->nama ?? '-' }}
+                                        @if ($sp->file)
+                                            <div><a href="{{ route('suratPeringatan.file', $sp) }}" target="_blank" class="font-medium text-[#0097B2] hover:underline">Lihat file</a></div>
+                                        @endif
+                                    </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
-                                        @if ($sp->status === 'kandidat')
+                                        @if (in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
                                             <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                                 <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
                                                     @csrf
-                                                    <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">Teruskan ke Legal</button>
+                                                    <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">{{ $sp->status === 'kembali_ke_hrd' ? 'Teruskan Lagi ke Legal' : 'Teruskan ke Legal' }}</button>
                                                 </form>
-                                                <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
+                                                @if ($sp->status === 'kandidat')
+                                                    <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
+                                                @endif
                                             </div>
-                                            <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
-                                                @csrf
-                                                <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
-                                                <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
-                                            </form>
+                                            @if ($sp->status === 'kandidat')
+                                                <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
+                                                    @csrf
+                                                    <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
+                                                    <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
+                                                </form>
+                                            @endif
                                         @else
                                             <span class="text-xs text-slate-400">—</span>
                                         @endif

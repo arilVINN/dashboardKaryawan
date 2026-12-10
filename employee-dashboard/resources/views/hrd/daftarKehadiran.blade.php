@@ -26,6 +26,7 @@
                 <div>
                     <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
                 </div>
+                @if ($canManage ?? true)
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" data-modal-open="modalInputManual"
                         class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-4 text-sm font-medium text-[#146C94] transition hover:bg-[#F1F5F9]">
@@ -42,6 +43,7 @@
                         Impor Fingerprint
                     </button>
                 </div>
+                @endif
             </div>
 
             @if ($karyawansWithoutFingerprint->isNotEmpty())
@@ -90,7 +92,7 @@
                         <div class="mt-1 text-xl font-bold leading-tight {{ $key === 'alpha' && ($counts[$key] ?? 0) > 0 ? 'text-red-700' : 'text-slate-900' }}">{{ $counts[$key] ?? 0 }}</div>
                     </div>
                 @endforeach
-                <a href="{{ route('hrd.suratPeringatan.index') }}" class="rounded-xl border border-red-200 bg-white p-3 shadow-sm transition hover:bg-red-50/50">
+                <a href="{{ $spIndexRoute ?? route('hrd.suratPeringatan.index') }}" class="rounded-xl border border-red-200 bg-white p-3 shadow-sm transition hover:bg-red-50/50">
                     <div class="flex items-center gap-1.5 text-[11px] font-medium text-red-600">
                         <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
@@ -210,6 +212,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
+                                        @if ($canManage ?? true)
                                         <div class="inline-flex items-center gap-1.5">
                                             @if ($attendance->status === 'alpha' && ! $attendance->is_confirmed)
                                                 <form method="POST" action="{{ route('hrd.kehadiran.confirmAlpha', $attendance) }}">
@@ -233,6 +236,7 @@
                                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                                             </button>
                                         </div>
+                                        @endif
                                     </td>
                                 </tr>
                                 @endforeach
@@ -240,10 +244,12 @@
                                 <tr>
                                     <td colspan="5" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
-                                        <button type="button" data-modal-open="modalImportFingerprint"
-                                            class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
-                                            Impor Data Fingerprint
-                                        </button>
+                                        @if ($canManage ?? true)
+                                            <button type="button" data-modal-open="modalImportFingerprint"
+                                                class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
+                                                Impor Data Fingerprint
+                                            </button>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforelse
