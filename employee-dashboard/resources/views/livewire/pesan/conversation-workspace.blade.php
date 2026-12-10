@@ -38,6 +38,7 @@
             <div class="min-h-0 flex-1 overflow-y-auto">
                 @forelse ($conversations as $conversation)
                     <a href="{{ route($showRoute, $conversation['anchor_message_id']) }}"
+                        data-no-loader
                         wire:key="conversation-{{ str_replace('|', '-', $conversation['key']) }}"
                         wire:click.prevent="selectConversation(@js($conversation['key']))"
                         class="flex w-full items-start gap-3 border-b border-[#F1F5F9] px-3 py-3 text-left transition hover:bg-[#F5FAFC] {{ $activeKey === $conversation['key'] ? 'border-l-2 border-l-[#146C94] bg-[#E3F1F7]' : '' }}">
