@@ -57,7 +57,7 @@ Route::get('/storage/foto-profil/{filename}', [ProfilePhotoController::class, 's
 // the owning record before streaming, so files are never publicly reachable.
 Route::get('/files/{path}', [SecureFileController::class, 'show'])
     ->middleware(['auth', 'throttle:umum'])
-    ->where('path', '(?:keuangan|pesan-lampiran|lampiran_pesan|tugas_pendukung|submissions|revisi|surat_izin|daily-journals|tower_files)/.+')
+    ->where('path', '(?:keuangan|pesan-lampiran|lampiran_pesan|tugas_pendukung|submissions|revisi|surat_izin|daily-journals|tower_files|tracking-buku|tracking-jurnal)/.+')
     ->name('files.secure');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
@@ -104,6 +104,18 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
     Route::get('/kalender-konten', function () {
         return view('kalender-konten');
     })->name('kalender-konten');
+
+    Route::get('/tracking-buku', function () {
+        abort_unless(\App\Support\BookTrackingAccess::allows(auth()->user()), 403);
+
+        return view('tracking-buku');
+    })->name('tracking-buku');
+
+    Route::get('/tracking-jurnal', function () {
+        abort_unless(\App\Support\JournalTrackingAccess::allows(auth()->user()), 403);
+
+        return view('tracking-jurnal');
+    })->name('tracking-jurnal');
 });
 
 // staff route (session auth + staff role)
@@ -568,8 +580,8 @@ Route::fallback(function (Request $request) {
 // MODUL KEUANGAN (FINANCE)
 // ═════════════════════════════════════════════════════════════════════════════
 
-// ── Khusus Kadiv Finance (harus kode_divisi = 'FIN') ─────────────────────────
-Route::middleware(['auth', 'role:kadiv', 'kadiv.finance', 'throttle:umum'])
+// ── Khusus Kadiv Finance & akun dengan akses keuangan penuh ───────────────────
+Route::middleware(['auth', 'kadiv.finance', 'throttle:umum'])
     ->prefix('kadiv/keuangan')
     ->group(function () {
 

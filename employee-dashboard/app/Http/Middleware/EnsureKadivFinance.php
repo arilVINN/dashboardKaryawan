@@ -35,7 +35,9 @@ class EnsureKadivFinance
                 ], 403);
             }
 
-            $redirectRoute = $user->isDirektur() ? 'direktur.dashboard' : 'kadiv.dashboard';
+            $redirectRoute = $user->isDirektur()
+                ? 'direktur.dashboard'
+                : ($user->hasRole('kadiv') ? 'kadiv.dashboard' : 'dashboard');
 
             return redirect()->route($redirectRoute)
                 ->with('forbidden', 'Akses ini khusus Kepala Divisi Finance & Accounting.');

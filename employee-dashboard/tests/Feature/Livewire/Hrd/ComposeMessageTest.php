@@ -58,7 +58,8 @@ class ComposeMessageTest extends TestCase
             ->assertSee('Staff Satu')
             ->assertDontSee('Staff Nonaktif')
             ->assertDontSee('HRD User')
-            ->assertDontSee('HRD Dua');
+            ->set('search', 'HRD Dua')
+            ->assertSee('HRD Dua');
     }
 
     public function test_policy_allows_only_eligible_recipients(): void
@@ -66,7 +67,7 @@ class ComposeMessageTest extends TestCase
         $this->assertTrue(Gate::forUser($this->hrd)->allows('create', [Pesan::class, $this->staff]));
         $this->assertFalse(Gate::forUser($this->hrd)->allows('create', [Pesan::class, $this->hrd]));
         $this->assertFalse(Gate::forUser($this->hrd)->allows('create', [Pesan::class, $this->inactive]));
-        $this->assertFalse(Gate::forUser($this->hrd)->allows('create', [Pesan::class, $this->otherHrd]));
+        $this->assertTrue(Gate::forUser($this->hrd)->allows('create', [Pesan::class, $this->otherHrd]));
     }
 
     public function test_sending_creates_a_message_notifies_the_recipient_and_refreshes_the_list(): void

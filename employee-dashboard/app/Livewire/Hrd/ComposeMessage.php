@@ -159,7 +159,7 @@ class ComposeMessage extends Component
         }
 
         return $query->orderBy('nama')
-            ->limit(20)
+            ->limit(100)
             ->get()
             ->map(fn (Karyawan $karyawan) => $this->present($karyawan))
             ->all();
@@ -271,7 +271,6 @@ class ComposeMessage extends Component
 
         return Karyawan::query()
             ->with(['user.role', 'jabatanRef', 'divisi'])
-            ->whereHas('user.role', fn ($query) => $query->whereRaw('LOWER(nama_role) IN (?, ?)', ['staff', 'kadiv']))
             ->whereHas('user', fn ($query) => $query->where('users2.id_user', '!=', $sender instanceof User2 ? $sender->id_user : ''))
             ->where('status_aktif', 'Aktif')
             ->where(function ($query): void {

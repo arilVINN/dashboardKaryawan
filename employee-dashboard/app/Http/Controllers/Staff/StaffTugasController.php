@@ -134,7 +134,7 @@ class StaffTugasController extends Controller
         $fileOriginalName = null;
         if ($request->hasFile('file_hasil')) {
             $uploadedFile = $request->file('file_hasil');
-            $filePath = $uploadedFile->store('submissions', 'private');
+            $filePath = FileStorage::storeWithOriginalName($uploadedFile, 'submissions');
 
             if (! $filePath) {
                 throw ValidationException::withMessages([

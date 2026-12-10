@@ -239,8 +239,10 @@ class PermintaanDanaController extends Controller
         ]);
 
         if ($request->hasFile('lampiran_proposal')) {
-            $data['lampiran_proposal'] = $request->file('lampiran_proposal')
-                ->store('keuangan/proposal', 'private');
+            $data['lampiran_proposal'] = \App\Support\FileStorage::storeWithOriginalName(
+                $request->file('lampiran_proposal'),
+                'keuangan/proposal'
+            );
         }
 
         $user = Auth::user();

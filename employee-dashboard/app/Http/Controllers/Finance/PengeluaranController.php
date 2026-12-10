@@ -71,8 +71,10 @@ class PengeluaranController extends Controller
         ]);
 
         if ($request->hasFile('bukti_pencairan')) {
-            $data['bukti_pencairan'] = $request->file('bukti_pencairan')
-                ->store('keuangan/pengeluaran', 'private');
+            $data['bukti_pencairan'] = FileStorage::storeWithOriginalName(
+                $request->file('bukti_pencairan'),
+                'keuangan/pengeluaran'
+            );
         }
 
         $count = KPengeluaran::count();
@@ -114,8 +116,10 @@ class PengeluaranController extends Controller
 
         $buktiBayar = null;
         if ($request->hasFile('bukti_pencairan')) {
-            $buktiBayar = $request->file('bukti_pencairan')
-                ->store('keuangan/pencairan', 'private');
+            $buktiBayar = FileStorage::storeWithOriginalName(
+                $request->file('bukti_pencairan'),
+                'keuangan/pencairan'
+            );
         }
 
         $pengeluaran = null;

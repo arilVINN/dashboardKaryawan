@@ -19,6 +19,7 @@ class ContentEvent extends Model
         'content_type',
         'content_pillar',
         'content_account_id',
+        'divisi_id_divisi',
         'status',
         'caption',
         'description',
@@ -47,6 +48,11 @@ class ContentEvent extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User2::class, 'created_by', 'id_user');
+    }
+
+    public function divisi(): BelongsTo
+    {
+        return $this->belongsTo(Divisi::class, 'divisi_id_divisi', 'id_divisi');
     }
 
     public function comments(): HasMany

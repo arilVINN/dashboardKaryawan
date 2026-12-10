@@ -1,5 +1,7 @@
 @if (auth()->user()?->isDirektur())
     @include('component_direktur.sidebar')
+@elseif (auth()->user()?->hasRole('staff') && ! auth()->user()?->hasRole('kadiv'))
+    @include('component.sidebar')
 @else
 @php
     $sidebarUser = auth()->user();
@@ -98,6 +100,30 @@
         </a>
 @endif
 
+        {{-- Project Tracking Buku --}}
+        @if (\App\Support\BookTrackingAccess::allows(auth()->user()))
+        <a href="{{ url('/tracking-buku') }}"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tracking-buku*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Tracking Buku</span>
+        </a>
+        @endif
+
+        {{-- Data Publish Jurnal --}}
+        @if (\App\Support\JournalTrackingAccess::allows(auth()->user()))
+        <a href="{{ url('/tracking-jurnal') }}"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tracking-jurnal*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Data Jurnal</span>
+        </a>
+        @endif
+
         {{-- Pesan --}}
         <a href="{{ url('/kadiv/pesan') }}"
             class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('kadiv/pesan*') || request()->is('kadiv/detailPesan*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
@@ -145,93 +171,7 @@
 
         {{-- Menu Keuangan (Kondisional: Kadiv Finance vs Kadiv Lain) --}}
         @if (auth()->user()?->isKadivFinance())
-            @php
-                $permintaanActive = request()->routeIs('kadiv.keuangan.manajemenDana*') || request()->routeIs('kadiv.keuangan.permintaan*') || request()->routeIs('kadiv.keuangan.laporan*');
-                $jurnalUmumActive = request()->routeIs('kadiv.keuangan.jurnalUmum*');
-                $financeGroups = [
-                    'ringkasan' => [
-                        'label' => 'Ringkasan',
-                        'icon' => 'M3 13.5 9 7.5l4 4 7-7M21 4.5v5h-5',
-                        'active' => request()->routeIs('kadiv.keuangan') || request()->routeIs('kadiv.keuangan.rekapDivisi*'),
-                        'links' => [
-                            ['label' => 'Ringkasan Keuangan', 'url' => route('kadiv.keuangan'), 'active' => request()->routeIs('kadiv.keuangan')],
-                            ['label' => 'Rekap Laba/Rugi', 'url' => route('kadiv.keuangan.rekapDivisi'), 'active' => request()->routeIs('kadiv.keuangan.rekapDivisi*')],
-                        ],
-                    ],
-                    'anggaran' => [
-                        'label' => 'Anggaran & Kas',
-                        'icon' => 'M3.75 7.5h16.5v9.75a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V7.5Zm0 0 2.25-3h12l2.25 3M15 12.75h2.25',
-                        'active' => request()->routeIs('kadiv.keuangan.alokasi*') || request()->routeIs('kadiv.keuangan.arusKas*') || request()->routeIs('kadiv.keuangan.pemasukan*') || request()->routeIs('kadiv.keuangan.pengeluaran*'),
-                        'links' => [
-                            ['label' => 'Alokasi Anggaran', 'url' => route('kadiv.keuangan.alokasi'), 'active' => request()->routeIs('kadiv.keuangan.alokasi*')],
-                            ['label' => 'Arus Kas', 'url' => route('kadiv.keuangan.arusKas'), 'active' => request()->routeIs('kadiv.keuangan.arusKas*') || request()->routeIs('kadiv.keuangan.pemasukan*') || request()->routeIs('kadiv.keuangan.pengeluaran*')],
-                        ],
-                    ],
-                ];
-            @endphp
-
-            <div class="mt-3 pt-3.5 border-t border-white/40">
-                <div class="px-3 pb-1.5">
-                    <p class="sidebar-text text-[11px] font-bold uppercase tracking-widest text-white">
-                        Keuangan Perusahaan
-                    </p>
-                </div>
-
-                <div id="finance-groups" class="mt-1 space-y-0.5">
-                    @foreach ($financeGroups as $groupKey => $group)
-                        <button type="button" data-finance-group
-                            data-finance-active="{{ $group['active'] ? 'true' : 'false' }}"
-                            data-finance-target="finance-{{ $groupKey }}-menu"
-                            data-finance-chevron="finance-{{ $groupKey }}-chevron"
-                            aria-expanded="{{ $group['active'] ? 'true' : 'false' }}"
-                            aria-controls="finance-{{ $groupKey }}-menu"
-                            class="flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition {{ $group['active'] ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
-                            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor"
-                                viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="{{ $group['icon'] }}"></path>
-                            </svg>
-                            <span class="sidebar-text whitespace-nowrap">{{ $group['label'] }}</span>
-                            <svg id="finance-{{ $groupKey }}-chevron"
-                                class="sidebar-text ml-auto h-4 w-4 shrink-0 transition-transform {{ $group['active'] ? 'rotate-180' : '' }}"
-                                fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="m6 9 6 6 6-6"></path>
-                            </svg>
-                        </button>
-
-                        <div id="finance-{{ $groupKey }}-menu"
-                            class="{{ $group['active'] ? '' : 'hidden' }} ml-[46px] space-y-0.5 border-l border-white/15 pl-3">
-                            @foreach ($group['links'] as $link)
-                                <a href="{{ $link['url'] }}"
-                                    class="block rounded-md px-2 py-1.5 text-[13px] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50 {{ $link['active'] ? 'bg-white/20 text-white font-medium' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">
-                                    <span class="sidebar-text whitespace-nowrap">{{ $link['label'] }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                    @endforeach
-
-                    {{-- Jurnal Umum — tautan langsung, di luar grup yang dapat dibuka --}}
-                    <a href="{{ route('kadiv.keuangan.jurnalUmum') }}" data-finance-direct="jurnal-umum"
-                        class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition {{ $jurnalUmumActive ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
-                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75c-1.5-1.1-3.6-1.5-6-1.5-.8 0-1.5.1-2.1.2v13c.6-.1 1.3-.2 2.1-.2 2.4 0 4.5.4 6 1.5 1.5-1.1 3.6-1.5 6-1.5.8 0 1.5.1 2.1.2v-13c-.6-.1-1.3-.2-2.1-.2-2.4 0-4.5.4-6 1.5Zm0 0v13"></path>
-                        </svg>
-                        <span class="sidebar-text whitespace-nowrap">Jurnal Umum</span>
-                    </a>
-
-                    <a href="{{ route('kadiv.keuangan.manajemenDana') }}" data-finance-direct="permintaan"
-                        class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition {{ $permintaanActive ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
-                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z">
-                            </path>
-                        </svg>
-                        <span class="sidebar-text whitespace-nowrap">{{ 'Permintaan & Verifikasi' }}</span>
-                    </a>
-                </div>
-            </div>
+            @include('components.finance-sidebar-menu')
 
         @else
             <div class="mt-3 pt-3.5 pb-1 border-t border-white/40">

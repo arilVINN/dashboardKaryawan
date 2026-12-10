@@ -119,8 +119,9 @@ class KaryawanTerbaruSeeder extends Seeder
         ],
         [
             'nama' => 'Annisa',
-            'role' => 'staff',
+            'role' => 'kadiv',
             'divisi' => 'PJ',
+            'jabatan' => 'Kepala Divisi',
             'jenis_kelamin' => 'Perempuan',
         ],
         [

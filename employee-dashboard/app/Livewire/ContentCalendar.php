@@ -39,6 +39,11 @@ class ContentCalendar extends Component
 
     public string $statusFilter = 'semua';
 
+    #[Url]
+    public string $divisionFilter = 'semua';
+
+    public string $divisiId = '';
+
     /** Detail modal for an existing event (edits autosave). */
     public bool $detailOpen = false;
 
@@ -486,7 +491,24 @@ class ContentCalendar extends Component
     {
         $this->typeFilter = 'semua';
         $this->statusFilter = 'semua';
+        $this->divisionFilter = 'semua';
         $this->popoverDate = null;
+    }
+
+    public function updatedDivisiId(): void
+    {
+        if (! $this->detailOpen || ! $this->editingId) {
+            return;
+        }
+
+        $user = $this->currentUser();
+        if (! ContentCalendarAccess::canSeeAllDivisions($user)) {
+            return;
+        }
+
+        $event = ContentEvent::findOrFail($this->editingId);
+        $this->authorize('update', $event);
+        $event->update(['divisi_id_divisi' => $this->divisiId ?: null]);
     }
 
     public function openDay(string $date): void
@@ -523,6 +545,7 @@ class ContentCalendar extends Component
         $this->todos = [];
         $this->contentLinks = [''];
         $this->commentBody = '';
+        $this->divisiId = (string) ($this->currentUser()?->karyawan?->divisi_id_divisi ?? '');
 
         $this->dispatch('content-focus-title');
     }
@@ -554,6 +577,7 @@ class ContentCalendar extends Component
         $this->contentLinks = $this->linksFromEvent($event);
         $this->commentBody = '';
         $this->creatorName = $event->creator?->karyawan?->nama ?? $event->creator?->username ?? 'Pengguna';
+        $this->divisiId = (string) ($event->divisi_id_divisi ?? $event->creator?->karyawan?->divisi_id_divisi ?? '');
         $this->creatorAgo = $event->created_at
             ? $event->created_at->copy()->locale('id')->diffForHumans()
             : '';
@@ -922,9 +946,14 @@ class ContentCalendar extends Component
         ];
 
         $account = ContentAccount::resolve($this->account);
+        $user = $this->currentUser();
+        $targetDivisiId = ContentCalendarAccess::canSeeAllDivisions($user)
+            ? ($this->divisiId !== '' ? $this->divisiId : $user?->karyawan?->divisi_id_divisi)
+            : $user?->karyawan?->divisi_id_divisi;
 
         $event = ContentEvent::create($payload + [
             'content_account_id' => $account?->id,
+            'divisi_id_divisi' => $targetDivisiId,
             'created_by' => Auth::id(),
         ]);
 
@@ -1049,10 +1078,26 @@ class ContentCalendar extends Component
 
         try {
             [$rangeStart, $rangeEnd] = $this->range();
+            $viewer = $this->currentUser();
+            $canSeeAllDivisions = ContentCalendarAccess::canSeeAllDivisions($viewer);
+            $scopedDivisionId = ContentCalendarAccess::scopedDivisionId($viewer);
 
             $events = ContentEvent::query()
-                ->with(['creator.karyawan', 'account'])
+                ->with(['creator.karyawan.divisi', 'account', 'divisi'])
                 ->inRange($rangeStart, $rangeEnd)
+                ->when($scopedDivisionId, function ($query) use ($scopedDivisionId): void {
+                    $query->where(function ($q) use ($scopedDivisionId): void {
+                        $q->where('divisi_id_divisi', $scopedDivisionId)
+                            ->orWhere(function ($legacy) use ($scopedDivisionId): void {
+                                $legacy->whereNull('divisi_id_divisi')
+                                    ->where(function ($inner) use ($scopedDivisionId): void {
+                                        $inner->whereHas('creator.karyawan', fn ($k) => $k->where('divisi_id_divisi', $scopedDivisionId))
+                                            ->orWhereNull('created_by');
+                                    });
+                            });
+                    });
+                })
+                ->when(! $scopedDivisionId && $this->divisionFilter !== 'semua', fn ($query) => $query->where('divisi_id_divisi', $this->divisionFilter))
                 ->when($activeAccount, fn ($query) => $query->where('content_account_id', $activeAccount->id))
                 ->when($this->typeFilter !== 'semua', fn ($query) => $query->where('content_type', $this->typeFilter))
                 ->when($this->statusFilter !== 'semua', fn ($query) => $query->where('status', $this->statusFilter))
@@ -1079,6 +1124,11 @@ class ContentCalendar extends Component
             $this->loadError = true;
         }
 
+        $divisionOptions = \App\Models\Divisi::query()
+            ->whereIn('kode_divisi', ['PB', 'PJ', 'AE', 'MARKOM'])
+            ->orderBy('nama_divisi')
+            ->get(['id_divisi', 'kode_divisi', 'nama_divisi']);
+
         return view('livewire.content-calendar', [
             'accounts' => $accounts,
             'activeAccount' => $activeAccount,
@@ -1095,6 +1145,8 @@ class ContentCalendar extends Component
             'hasActiveFilters' => $this->hasActiveFilters(),
             'canManageAccounts' => ContentCalendarAccess::canManageAccounts($this->currentUser()),
             'canManageOptions' => ContentCalendarAccess::canManageOptions($this->currentUser()),
+            'canSeeAllDivisions' => ContentCalendarAccess::canSeeAllDivisions($this->currentUser()),
+            'divisionOptions' => $divisionOptions,
         ]);
     }
 
@@ -1248,6 +1300,8 @@ class ContentCalendar extends Component
             'pillar_color' => $pillar['color'] ?? ContentPillar::fallback()['color'],
             'pillar_text' => $pillar['text'] ?? '#FFFFFF',
             'status' => $event->status,
+            'division_name' => $event->divisi?->nama_divisi ?? $event->creator?->karyawan?->divisi?->nama_divisi ?? '',
+            'division_code' => $event->divisi?->kode_divisi ?? $event->creator?->karyawan?->divisi?->kode_divisi ?? '',
             'creator_name' => $event->creator?->karyawan?->nama ?? $event->creator?->username ?? 'Pengguna',
             'can_edit' => $this->currentUser()?->can('update', $event) ?? false,
         ];

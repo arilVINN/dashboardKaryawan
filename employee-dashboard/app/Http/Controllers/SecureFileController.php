@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BookTracking;
 use App\Models\DailyJournal;
+use App\Models\JournalTracking;
 use App\Models\KLabaRugi;
 use App\Models\KPemasukan;
 use App\Models\KPengeluaran;
@@ -88,6 +90,18 @@ class SecureFileController extends Controller
             'tower_files' => TowerDatabase::query()
                 ->where('file_path', $path)
                 ->first(),
+            'tracking-buku' => BookTracking::query()
+                ->where('outline_file', $path)
+                ->orWhere('draft_file', $path)
+                ->orWhere('cover_file', $path)
+                ->orWhere('layout_file', $path)
+                ->orWhere('attachment_file', $path)
+                ->orWhere('ebook_file', $path)
+                ->first(),
+            'tracking-jurnal' => JournalTracking::query()
+                ->where('loa_file', $path)
+                ->orWhere('bukti_tf_file', $path)
+                ->first(),
             default => null,
         };
     }
@@ -130,6 +144,8 @@ class SecureFileController extends Controller
             'surat_izin' => $this->canViewSuratIzin($user, $record, $isExecutive, $isHrd),
             'daily-journals' => $this->canViewJournal($user, $record, $isExecutive, $isHrd),
             'tower_files' => $this->canViewTower($user, $record, $isExecutive, $isHrd),
+            'tracking-buku' => \App\Support\BookTrackingAccess::allows($user),
+            'tracking-jurnal' => \App\Support\JournalTrackingAccess::allows($user),
             default => false,
         };
     }

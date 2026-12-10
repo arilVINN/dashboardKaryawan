@@ -739,7 +739,7 @@
 
                     @if(! $isViewingOther)
                         <form wire:submit="saveJournal" class="space-y-4">
-                            @if($canAssignTodos && ! $editingJournalId)
+                            @if($canAssignTodos && $viewMode !== 'my' && ! $editingJournalId)
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">
                                         Penerima To Do <span class="text-rose-500">*</span>

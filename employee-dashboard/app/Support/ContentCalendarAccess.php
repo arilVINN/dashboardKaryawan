@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ContentEvent;
 use App\Models\Divisi;
 use App\Models\User2;
 
@@ -139,9 +140,11 @@ class ContentCalendarAccess
         }
 
         $code = strtoupper(trim((string) $karyawan->divisi?->kode_divisi));
+        $name = strtolower(trim((string) $karyawan->divisi?->nama_divisi));
 
         return $code === 'HR'
             || $code === 'MARKOM'
+            || str_contains($name, 'markom')
             || $karyawan->isMarkom();
     }
 
@@ -149,6 +152,79 @@ class ContentCalendarAccess
     {
         return strtoupper(trim((string) $division->kode_divisi)) === self::RESTRICTED_KODE
             || mb_strtolower(trim((string) $division->nama_divisi)) === self::RESTRICTED_NAMA;
+    }
+
+    /**
+     * MARKOM, HR, and Direktur/Superadmin can view and filter content across all divisions.
+     * Isolated content divisions (Buku, Jurnal, Event) only see their own division.
+     */
+    public static function canSeeAllDivisions(?User2 $user): bool
+    {
+        if (! self::allows($user)) {
+            return false;
+        }
+
+        if ($user->isDirektur()) {
+            return true;
+        }
+
+        $division = $user->karyawan?->divisi;
+        if ($division === null) {
+            return false;
+        }
+
+        return ! self::isIsolatedDivision($division);
+    }
+
+    private static function isIsolatedDivision(Divisi $division): bool
+    {
+        $code = strtoupper(trim((string) $division->kode_divisi));
+        $name = mb_strtolower(trim((string) $division->nama_divisi));
+
+        return in_array($code, ['PB', 'PJ', 'AE'], true)
+            || str_contains($name, 'publikasi buku')
+            || str_contains($name, 'penerbit buku')
+            || str_contains($name, 'publikasi jurnal')
+            || str_contains($name, 'academic event');
+    }
+
+    /**
+     * Division ID that the user's calendar is scoped to, or null when they see all.
+     */
+    public static function scopedDivisionId(?User2 $user): ?string
+    {
+        if (self::canSeeAllDivisions($user)) {
+            return null;
+        }
+
+        return $user?->karyawan?->divisi_id_divisi;
+    }
+
+    /**
+     * Whether the user can view a specific content event.
+     */
+    public static function canViewEvent(?User2 $user, ContentEvent $event): bool
+    {
+        if (! self::allows($user)) {
+            return false;
+        }
+
+        if (self::canSeeAllDivisions($user)) {
+            return true;
+        }
+
+        if ($event->divisi_id_divisi === null && $event->created_by === null) {
+            return true;
+        }
+
+        $userDivId = $user?->karyawan?->divisi_id_divisi;
+        if (! $userDivId) {
+            return false;
+        }
+
+        $eventDivId = $event->divisi_id_divisi ?? $event->creator?->karyawan?->divisi_id_divisi;
+
+        return $eventDivId === $userDivId;
     }
 
     /**

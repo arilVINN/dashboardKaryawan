@@ -15,7 +15,7 @@ class ContentEventPolicy
 
     public function view(User2 $user, ContentEvent $event): bool
     {
-        return ContentCalendarAccess::allows($user);
+        return ContentCalendarAccess::canViewEvent($user, $event);
     }
 
     public function create(User2 $user): bool
@@ -29,7 +29,8 @@ class ContentEventPolicy
      */
     public function update(User2 $user, ContentEvent $event): bool
     {
-        return ContentCalendarAccess::canManage($user);
+        return ContentCalendarAccess::canManage($user)
+            && ContentCalendarAccess::canViewEvent($user, $event);
     }
 
     /**

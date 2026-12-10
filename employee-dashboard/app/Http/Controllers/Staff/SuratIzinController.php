@@ -94,7 +94,7 @@ class SuratIzinController extends Controller
             'tanggal_selesai' => $data['tanggal_selesai'],
             'keterangan' => $data['keterangan'] ?? null,
             'file' => $request->hasFile('file')
-                ? $request->file('file')->store('surat_izin', 'private') : null,
+                ? \App\Support\FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
             'status' => 'Pending',
             'tahap' => $tahap,
         ]);

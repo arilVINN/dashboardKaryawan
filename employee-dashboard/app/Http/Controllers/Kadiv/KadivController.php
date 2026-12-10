@@ -40,7 +40,7 @@ class KadivController extends Controller
             'tanggal_izin' => $data['tanggal_izin'],
             'keterangan' => $data['keterangan'] ?? null,
             'file' => $request->hasFile('file')
-                ? $request->file('file')->store('surat_izin', 'private') : null,
+                ? \App\Support\FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
         ]);
 
         return back()->with('success', 'Surat izin berhasil dikirim');
