@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class KadivSuratIzinController extends Controller
@@ -215,13 +216,17 @@ class KadivSuratIzinController extends Controller
             'tanda_tangan' => [
                 'required',
                 'file',
-                'mimes:png,jpg,jpeg',
+                'mimes:png,jpg,jpeg,webp',
                 'max:5120',
             ],
         ]);
 
         try {
             $this->signatures->store($request->file('tanda_tangan'), $kadiv);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors([
+                'tanda_tangan' => $e->getMessage(),
+            ]);
         } catch (\Throwable $e) {
             report($e);
 
