@@ -162,7 +162,7 @@
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
-                                <th class="px-5 py-3 font-medium text-right">Detail</th>
+                                <th class="px-5 py-3 font-medium text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
@@ -199,9 +199,6 @@
                                         @if ($attendance->has_missing_location)
                                             <div class="font-medium text-amber-600">Tanpa lokasi</div>
                                         @endif
-                                        @if ($attendance->has_low_accuracy)
-                                            <div class="font-medium text-amber-600">Akurasi lokasi rendah</div>
-                                        @endif
                                         @if ($attendance->status === 'alpha')
                                             <span class="{{ $attendance->is_confirmed ? 'font-semibold text-rose-700' : 'text-slate-400' }}">
                                                 {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi HRD' : 'Alpha — belum dikonfirmasi' }}
@@ -212,9 +209,6 @@
                                         @endif
                                         @if ($attendance->suratIzin)
                                             <div class="truncate text-slate-500" title="{{ $attendance->suratIzin->judul_surat }}">{{ $attendance->suratIzin->judul_surat }}</div>
-                                        @endif
-                                        @if ($attendance->manual_note)
-                                            <div class="text-slate-500">Catatan HRD: {{ $attendance->manual_note }}</div>
                                         @endif
                                         @if ($attendance->punch_note)
                                             <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
@@ -234,16 +228,6 @@
                                                     <button type="submit" class="rounded-md border border-[#D5DEE3] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F1F5F9]">Batal Konfirmasi</button>
                                                 </form>
                                             @endif
-                                            <button type="button" data-modal-open="modalUbahStatus" class="js-override-btn rounded-md border border-[#D5DEE3] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F1F5F9]"
-                                                aria-label="Ubah status kehadiran"
-                                                data-attendance-id="{{ $attendance->id }}"
-                                                data-nama="{{ $attendance->karyawan?->nama ?? '-' }}"
-                                                data-tanggal="{{ $attendance->date?->format('d M Y') }}"
-                                                data-jam="{{ $attendance->clock_in ? substr($attendance->clock_in, 0, 5) : '-' }} – {{ $attendance->clock_out ? substr($attendance->clock_out, 0, 5) : '-' }}"
-                                                data-status="{{ $attendance->status }}"
-                                                data-keterangan="{{ trim(($attendance->late_minutes ? 'Telat '.$attendance->late_minutes.' menit. ' : '').($attendance->suratIzin?->judul_surat ?? '').($attendance->manual_note ? ' Catatan HRD: '.$attendance->manual_note : '')) }}">
-                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                                            </button>
                                         </div>
                                         @else
                                             <span class="text-xs text-slate-300">—</span>
@@ -414,58 +398,11 @@
                 </form>
             </div>
 
-            {{-- Modal: Ubah status kehadiran (bersama untuk semua baris) --}}
-            <div id="modalUbahStatus"
-                 class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
-                 role="presentation">
-                <form data-modal-panel method="POST" action="#" id="overrideForm" data-action-base="{{ url('/hrd/kehadiran/__ID__/override') }}"
-                      role="dialog" aria-modal="true" aria-labelledby="modalUbahStatusTitle"
-                      class="flex max-h-[92vh] w-full max-w-[480px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
-                    @csrf
-                    <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
-                        <div>
-                            <h3 id="modalUbahStatusTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Ubah Status Kehadiran</h3>
-                            <p class="mt-0.5 text-[12px] leading-5 text-[#4B5563]" id="overrideDetail">—</p>
-                        </div>
-                        <button type="button" data-modal-close="modalUbahStatus" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    <div class="px-6 py-4">
-                        <label class="block text-xs font-medium text-slate-600">Status baru
-                            <select name="status" id="overrideStatus" required class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm">
-                                @foreach ($statusOptions as $status)
-                                    <option value="{{ $status }}">{{ \App\Support\StatusPalette::ATTENDANCE[$status]['label'] ?? ucfirst($status) }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label class="mt-3 block text-xs font-medium text-slate-600">Alasan (wajib)
-                            <input type="text" name="note" required maxlength="500" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" placeholder="mis. izin lisan ke atasan" />
-                        </label>
-                    </div>
-                    <div class="flex items-center justify-end gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3">
-                        <button type="button" data-modal-close="modalUbahStatus" class="rounded-lg border border-[#D5DEE3] bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Batal</button>
-                        <button type="submit" class="rounded-lg bg-[#146C94] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Simpan Perubahan</button>
-                    </div>
-                </form>
-            </div>
             @endif
         </main>
     </div>
 
     <script>
-        // Isi modal ubah status dari baris yang diklik.
-        document.querySelectorAll('.js-override-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var form = document.getElementById('overrideForm');
-                form.action = form.dataset.actionBase.replace('__ID__', btn.dataset.attendanceId);
-                document.getElementById('overrideStatus').value = btn.dataset.status || '';
-                document.getElementById('overrideDetail').textContent =
-                    btn.dataset.nama + ' · ' + btn.dataset.tanggal + ' · Jam ' + btn.dataset.jam +
-                    (btn.dataset.keterangan ? ' · ' + btn.dataset.keterangan : '');
-            });
-        });
-
         // Pencarian pemetaan PIN.
         var pinSearch = document.getElementById('pinSearch');
         if (pinSearch) {

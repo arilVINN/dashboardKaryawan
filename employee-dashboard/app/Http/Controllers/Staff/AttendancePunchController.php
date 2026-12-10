@@ -65,8 +65,6 @@ class AttendancePunchController extends Controller
             'longitude' => $longitude,
             'accuracy_m' => $validated['accuracy_m'] ?? null,
             'distance_m' => Geofence::distanceMeters($latitude, $longitude),
-            'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 500) : null,
             'source' => AttendancePunch::SOURCE_WEB,
             'recorded_by' => auth()->id(),
         ]);

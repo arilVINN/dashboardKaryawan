@@ -434,7 +434,9 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('Kehadiran Karyawan')
             ->assertSee('Impor Data Fingerprint')
             ->assertSee('modalImportFingerprint', false)
-            ->assertSee('modalUbahStatus', false);
+            // Status override was removed: Input Manual is the only correction path.
+            ->assertDontSee('modalUbahStatus', false)
+            ->assertDontSee('Ubah Status Kehadiran');
 
         Karyawan::create([
             'id_karyawan' => 'KRY-STAFF',

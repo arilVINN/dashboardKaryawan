@@ -13,7 +13,6 @@ use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
 use App\Services\FingerprintAttendanceImporter;
-use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -255,8 +254,6 @@ class HrdAttendanceController extends Controller
                     'type' => $type,
                     'occurred_at' => Carbon::parse($validated['date'].' '.$validated[$field].':00'),
                     'source' => AttendancePunch::SOURCE_MANUAL_HR,
-                    'ip_address' => $request->ip(),
-                    'user_agent' => $request->userAgent() ? substr($request->userAgent(), 0, 500) : null,
                     'recorded_by' => auth()->id(),
                     'note' => $validated['note'],
                 ]);
@@ -328,30 +325,6 @@ class HrdAttendanceController extends Controller
         ]);
 
         return back()->with('success', 'Konfirmasi alpha dibatalkan.');
-    }
-
-    public function overrideStatus(Request $request, Attendance $attendance)
-    {
-        $validated = $request->validate([
-            'status' => ['required', Rule::in(Attendance::STATUSES)],
-            'note' => ['required', 'string', 'max:500'],
-        ]);
-
-        $attendance->update([
-            'manual_status' => $validated['status'],
-            'manual_status_by' => auth()->id(),
-            'manual_status_at' => now(),
-            'manual_note' => $validated['note'],
-        ]);
-
-        $label = StatusPalette::attendance($validated['status'])['label'] ?? $validated['status'];
-        $this->notifyEmployeeKaryawan(
-            $attendance->karyawan_id_karyawan,
-            'Status kehadiran diubah HRD',
-            "Status kehadiran {$attendance->date?->format('d M Y')} diubah menjadi {$label}: {$validated['note']}"
-        );
-
-        return back()->with('success', 'Status kehadiran diubah manual.');
     }
 
     private function notifyEmployeeKaryawan(string $karyawanId, string $judul, string $isi): void

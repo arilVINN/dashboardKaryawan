@@ -439,9 +439,6 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::post('/kehadiran/{attendance}/batal-konfirmasi', [HrdAttendanceController::class, 'cancelConfirmAlpha'])
         ->middleware('throttle:submit-form')
         ->name('hrd.kehadiran.cancelConfirmAlpha');
-    Route::post('/kehadiran/{attendance}/override', [HrdAttendanceController::class, 'overrideStatus'])
-        ->middleware('throttle:submit-form')
-        ->name('hrd.kehadiran.override');
     Route::get('/surat-peringatan', [HrdAttendanceController::class, 'suratPeringatanPage'])
         ->middleware('throttle:pencarian')
         ->name('hrd.suratPeringatan.index');
