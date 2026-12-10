@@ -218,6 +218,8 @@ class StaffTugasController extends Controller
                 'judul_notifikasi' => $judul,
                 'isi_notif' => $isiNotif,
                 'tugas_id_tugas' => $tugas->id_tugas,
+                'related_type' => Notifikasi::RELATED_TUGAS,
+                'related_id' => $tugas->id_tugas,
                 'tanggal_notifikasi' => now()->toDateString(),
                 'user_id_user' => $kadiv->id_user,
             ]);

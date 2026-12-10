@@ -507,6 +507,8 @@ class HrdDashboardController extends Controller
             'id_notifikasi' => Notifikasi::generateId(),
             'judul_notifikasi' => $disetujui ? 'Surat Izin Disetujui' : 'Surat Izin Ditolak',
             'isi_notif' => $pesan,
+            'related_type' => Notifikasi::RELATED_SURAT_IZIN,
+            'related_id' => $suratIzin->id_surat,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

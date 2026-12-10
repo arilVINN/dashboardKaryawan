@@ -117,6 +117,16 @@ document.addEventListener('livewire:init', () => {
     document.addEventListener('click', function (e) {
         const link = e.target.closest('a');
         if (!link) return;
+
+        // Livewire anchors handle the click in-place (e.g. opening a chat in
+        // the message workspace). No page navigation follows, so showing the
+        // page loader would leave it stuck forever.
+        if (link.hasAttribute('data-no-loader')
+            || link.hasAttribute('wire:click')
+            || link.hasAttribute('wire:click.prevent')) {
+            return;
+        }
+
         const href = link.getAttribute('href');
         if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.target === '_blank') return;
         if (link.origin !== window.location.origin) return;

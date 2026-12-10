@@ -15,13 +15,15 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class NotifyFinanceUsers
 {
-    public function __invoke(string $judul, string $isi): void
+    public function __invoke(string $judul, string $isi, ?string $relatedType = null, ?string $relatedId = null): void
     {
         foreach ($this->recipients() as $user) {
             Notifikasi::create([
                 'id_notifikasi' => Notifikasi::generateId(),
                 'judul_notifikasi' => $judul,
                 'isi_notif' => $isi,
+                'related_type' => $relatedType,
+                'related_id' => $relatedId,
                 'tanggal_notifikasi' => now()->toDateString(),
                 'user_id_user' => $user->id_user,
             ]);

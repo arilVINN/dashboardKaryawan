@@ -30,6 +30,10 @@ class ConversationWorkspace extends Component
 
     public ?string $activeKey = null;
 
+    public ?string $focusedMessageId = null;
+
+    public bool $messageNotFound = false;
+
     public string $body = '';
 
     /** @var TemporaryUploadedFile|null */
@@ -54,10 +58,36 @@ class ConversationWorkspace extends Component
 
     public bool $sending = false;
 
-    public function mount(string $mode = 'staff'): void
+    public function mount(string $mode = 'staff', ?string $messageId = null): void
     {
         $this->mode = in_array($mode, ['staff', 'kadiv', 'hrd'], true) ? $mode : 'staff';
         $this->guardRole();
+
+        if ($messageId !== null && $messageId !== '') {
+            $this->openMessage($messageId);
+        }
+    }
+
+    /**
+     * Open the conversation that contains the given message id.
+     * Unknown or inaccessible ids leave the inbox on the list view.
+     */
+    public function openMessage(string $messageId): void
+    {
+        $key = ConversationQuery::for($this->viewer(), $this->mode)->keyForMessage($messageId);
+
+        if ($key === null) {
+            $this->activeKey = null;
+            $this->focusedMessageId = null;
+            $this->messageNotFound = true;
+            $this->dispatch('pesan-not-found');
+
+            return;
+        }
+
+        $this->messageNotFound = false;
+        $this->selectConversation($key);
+        $this->focusedMessageId = $messageId;
     }
 
     public function setFilter(string $filter): void
@@ -75,6 +105,8 @@ class ConversationWorkspace extends Component
         }
 
         $this->activeKey = $key;
+        $this->focusedMessageId = null;
+        $this->messageNotFound = false;
         $this->body = '';
         $this->replyAttachment = null;
         $this->composerError = '';
@@ -85,14 +117,18 @@ class ConversationWorkspace extends Component
 
         $this->dispatch('pesan-aktif');
         $this->dispatch('chat-scroll');
+        $this->dispatchConversationUrl();
     }
 
     public function backToList(): void
     {
         $this->activeKey = null;
+        $this->focusedMessageId = null;
+        $this->messageNotFound = false;
         $this->body = '';
         $this->replyAttachment = null;
         $this->composerError = '';
+        $this->dispatch('pesan-url-closed');
     }
 
     public function removeReplyAttachment(): void
@@ -153,6 +189,7 @@ class ConversationWorkspace extends Component
             $this->replyAttachment = null;
             $this->dispatch('app-toast', message: 'Pesan terkirim', type: 'success');
             $this->dispatch('chat-scroll');
+            $this->dispatchConversationUrl();
         } catch (\Throwable $exception) {
             report($exception);
             $this->composerError = 'Pesan gagal dikirim. Periksa kembali lalu coba lagi.';
@@ -375,6 +412,7 @@ class ConversationWorkspace extends Component
             $this->closeCompose();
             $this->dispatch('pesan-aktif');
             $this->dispatch('chat-scroll');
+            $this->dispatchConversationUrl();
         } catch (\Throwable $exception) {
             report($exception);
             $this->composeError = 'Gagal mengirim pesan. Periksa kembali lalu coba lagi.';
@@ -404,7 +442,31 @@ class ConversationWorkspace extends Component
                 default => 'staffPesanSearch',
             },
             'composePanelId' => $this->mode === 'hrd' ? 'formKirimPesanHrd' : 'formPesanBaru',
+            'inboxUrl' => match ($this->mode) {
+                'kadiv' => route('kadiv.pesan'),
+                'hrd' => route('hrd.pesan'),
+                default => route('pesan'),
+            },
+            'showRoute' => match ($this->mode) {
+                'kadiv' => 'kadiv.pesan.show',
+                'hrd' => 'hrd.pesan.show',
+                default => 'pesan.show',
+            },
         ]);
+    }
+
+    private function dispatchConversationUrl(): void
+    {
+        if ($this->activeKey === null) {
+            $this->dispatch('pesan-url-closed');
+
+            return;
+        }
+
+        $conversation = ConversationQuery::for($this->viewer(), $this->mode)
+            ->conversation($this->activeKey);
+
+        $this->dispatch('pesan-url-changed', messageId: $conversation['anchor_message_id'] ?? null);
     }
 
     private function viewer(): User2
@@ -429,7 +491,7 @@ class ConversationWorkspace extends Component
         }
 
         $allowed = match ($this->mode) {
-            'hrd' => $viewer->hasRole('hrd'),
+            'hrd' => $viewer->hasRole('hrd') || $viewer->isDirektur(),
             'kadiv' => $viewer->hasRole('kadiv') || $viewer->isDirektur(),
             default => $viewer->hasRole('staff') || $viewer->isDirektur(),
         };

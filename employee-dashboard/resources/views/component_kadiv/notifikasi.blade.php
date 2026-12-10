@@ -112,8 +112,12 @@
         };
 
         const notificationUrl = (notification, fallback) => {
+            if (notification.url) {
+                return notification.url;
+            }
+
             if (notification.pesan_id_pesan) {
-                return '/kadiv/detailPesan/' + encodeURIComponent(notification.pesan_id_pesan);
+                return '/kadiv/pesan/' + encodeURIComponent(notification.pesan_id_pesan);
             }
 
             if (notification.tugas_id_tugas) {

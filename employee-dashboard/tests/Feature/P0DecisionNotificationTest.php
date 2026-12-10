@@ -317,13 +317,15 @@ class P0DecisionNotificationTest extends TestCase
         $this->actingAs($this->direktur)
             ->get('/direktur/notifikasi')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.judul_notifikasi', 'Booking Disetujui');
+            ->assertSee('Pusat Notifikasi')
+            ->assertSee('Booking Disetujui')
+            ->assertDontSee('Notifikasi orang lain');
 
         $this->actingAs($this->direktur, 'sanctum')
             ->getJson('/api/direktur/notifikasi')
             ->assertOk()
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.judul_notifikasi', 'Booking Disetujui');
     }
 
     private function createEmployee(string $suffix, string $nama, string $jabatan, string $divisi): void

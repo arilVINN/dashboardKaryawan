@@ -106,6 +106,8 @@ class VerifikasiLaporanService
                 ? 'Laporan L/R Disetujui'
                 : 'Laporan L/R Perlu Revisi',
             'isi_notif' => $pesan,
+            'related_type' => Notifikasi::RELATED_LAPORAN_LR,
+            'related_id' => $laporan->id_klr,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $laporan->user_id_user,
         ]);

@@ -46,7 +46,7 @@
                 </div>
             </div>
 
-            <livewire:pesan.conversation-workspace mode="hrd" />
+            <livewire:pesan.conversation-workspace mode="hrd" :message-id="$activeMessageId ?? null" />
         </main>
     </div>
 </body>

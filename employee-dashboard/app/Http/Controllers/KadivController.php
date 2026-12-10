@@ -66,6 +66,6 @@ class KadivController extends Controller
             $request->file('lampiran')->store('pesan', 'private');
         }
 
-        return redirect()->route('kadiv.detailPesan', $id)->with('success', 'Balasan terkirim');
+        return redirect()->route('kadiv.pesan.show', $id)->with('success', 'Balasan terkirim');
     }
 }

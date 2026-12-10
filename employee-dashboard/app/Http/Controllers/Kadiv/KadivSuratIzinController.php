@@ -118,7 +118,9 @@ class KadivSuratIzinController extends Controller
                 'Surat Izin Menunggu Persetujuan HRD',
                 'Surat izin "'.$suratIzin->judul_surat.'" ('.$suratIzin->jenis_izin.') dari '
                     .($suratIzin->karyawan?->nama ?? 'karyawan').' telah disetujui Kepala Divisi '
-                    .'dan menunggu persetujuan HRD.'
+                    .'dan menunggu persetujuan HRD.',
+                Notifikasi::RELATED_SURAT_IZIN,
+                $suratIzin->id_surat,
             );
         } catch (\Throwable $e) {
             report($e);
@@ -180,7 +182,9 @@ class KadivSuratIzinController extends Controller
         $this->notifyRequester(
             $suratIzin,
             'Surat Izin Ditolak',
-            'Surat izin "'.$suratIzin->judul_surat.'" ditolak oleh Kepala Divisi.'
+            'Surat izin "'.$suratIzin->judul_surat.'" ditolak oleh Kepala Divisi.',
+            Notifikasi::RELATED_SURAT_IZIN,
+            $suratIzin->id_surat,
         );
 
         return back()->with('success', 'Surat izin ditolak.');
@@ -189,8 +193,13 @@ class KadivSuratIzinController extends Controller
     /**
      * Kabari karyawan pemohon saat Kadiv menolak pengajuannya.
      */
-    private function notifyRequester(SuratIzin $suratIzin, string $judul, string $pesan): void
-    {
+    private function notifyRequester(
+        SuratIzin $suratIzin,
+        string $judul,
+        string $pesan,
+        ?string $relatedType = null,
+        ?string $relatedId = null,
+    ): void {
         $suratIzin->loadMissing('karyawan.user');
 
         $penerima = $suratIzin->karyawan?->user;
@@ -203,6 +212,8 @@ class KadivSuratIzinController extends Controller
             'id_notifikasi' => Notifikasi::generateId(),
             'judul_notifikasi' => $judul,
             'isi_notif' => $pesan,
+            'related_type' => $relatedType,
+            'related_id' => $relatedId,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

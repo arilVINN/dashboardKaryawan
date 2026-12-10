@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Staff;
 use App\Actions\NotifyHrdUsers;
 use App\Actions\NotifyKadivUsers;
 use App\Http\Controllers\Controller;
+use App\Models\Notifikasi;
 use App\Models\SuratIzin;
 use App\Models\User2;
 use Illuminate\Http\Request;
@@ -105,13 +106,17 @@ class SuratIzinController extends Controller
                 'Surat Izin Menunggu Persetujuan',
                 'Surat izin "'.$suratIzin->judul_surat.'" ('.$suratIzin->jenis_izin.') dari '
                     .$namaPemohon.' menunggu persetujuan Kepala Divisi.',
-                $divisionId
+                $divisionId,
+                Notifikasi::RELATED_SURAT_IZIN,
+                $suratIzin->id_surat,
             );
         } else {
             app(NotifyHrdUsers::class)(
                 'Surat Izin Masuk',
                 'Surat izin "'.$suratIzin->judul_surat.'" ('.$suratIzin->jenis_izin.') dari '
-                    .$namaPemohon.' menunggu persetujuan HRD.'
+                    .$namaPemohon.' menunggu persetujuan HRD.',
+                Notifikasi::RELATED_SURAT_IZIN,
+                $suratIzin->id_surat,
             );
         }
 
