@@ -224,6 +224,8 @@ class PengeluaranController extends Controller
             'judul_notifikasi' => 'Dana Dicairkan',
             'isi_notif' => 'Pengajuan "'.$permintaan->judul_pengajuan.'" ('.$permintaan->nomor_pengajuan.') '
                 .'telah dicairkan oleh '.$actor.'.',
+            'related_type' => Notifikasi::RELATED_PERMINTAAN_DANA,
+            'related_id' => $permintaan->id_kpd,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

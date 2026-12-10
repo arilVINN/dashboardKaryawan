@@ -87,8 +87,11 @@
                     $timeLabel = $notification->created_at
                         ? $notification->created_at->locale('id')->translatedFormat('j M, H:i')
                         : '-';
+                    $notificationUrl = $notification instanceof \App\Models\Notifikasi
+                        ? $notification->urlFor(auth()->user())
+                        : ($notification->url ?? $config['url']);
                 @endphp
-                <a href="{{ $config['url'] }}"
+                <a href="{{ $notificationUrl }}"
                     data-notification-id="{{ $notification->id_notifikasi }}"
                     class="flex items-start gap-3 px-4 py-3 transition hover:bg-[#F5FAFC] focus:bg-[#F5FAFC] focus:outline-none">
                     <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ $config['class'] }}">

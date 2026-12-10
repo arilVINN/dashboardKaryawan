@@ -71,7 +71,9 @@ class BookingController extends Controller
             app(NotifyHrdUsers::class)(
                 'Booking Masuk',
                 'Booking '.$booking->kategori.' ('.$booking->jenis.') dari '.$nama
-                    .' pada '.$tanggal.', '.$jam.' menunggu persetujuan HRD.'
+                    .' pada '.$tanggal.', '.$jam.' menunggu persetujuan HRD.',
+                Notifikasi::RELATED_BOOKING,
+                $booking->id,
             );
         });
 
@@ -142,6 +144,8 @@ class BookingController extends Controller
             'id_notifikasi' => $this->generateNotifikasiId(),
             'judul_notifikasi' => $disetujui ? 'Booking Disetujui' : 'Booking Ditolak',
             'isi_notif' => $pesan,
+            'related_type' => Notifikasi::RELATED_BOOKING,
+            'related_id' => $booking->id,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $booking->pemohon_id_user,
         ]);

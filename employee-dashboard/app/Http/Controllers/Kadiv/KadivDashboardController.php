@@ -76,6 +76,7 @@ class KadivDashboardController extends Controller
                 'isi_notif' => $notification->displayMessage(),
                 'tugas_id_tugas' => $notification->tugas_id_tugas,
                 'pesan_id_pesan' => $notification->pesan_id_pesan,
+                'url' => $notification->urlFor($user),
                 'tanggal_notifikasi' => $notification->tanggal_notifikasi,
                 'created_at' => $notification->created_at?->toISOString(),
             ])

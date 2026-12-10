@@ -316,6 +316,8 @@ class HrdAttendanceController extends Controller
                 'id_notifikasi' => Notifikasi::generateId(),
                 'judul_notifikasi' => 'SP karyawan diteruskan ke Legal',
                 'isi_notif' => "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} ({$suratPeringatan->trigger_start?->format('d M Y')} s/d {$suratPeringatan->trigger_end?->format('d M Y')}) telah dikonfirmasi HRD dan diteruskan ke Legal.",
+                'related_type' => Notifikasi::RELATED_SURAT_PERINGATAN,
+                'related_id' => (string) $suratPeringatan->id,
                 'tanggal_notifikasi' => now()->toDateString(),
                 'user_id_user' => $legal->user->id_user,
             ]);

@@ -8,6 +8,7 @@ use App\Helpers\FormatAkuntansi;
 use App\Http\Controllers\Controller;
 use App\Models\Divisi;
 use App\Models\KLabaRugi;
+use App\Models\Notifikasi;
 use App\Services\Finance\VerifikasiLaporanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -143,7 +144,9 @@ class LabaRugiController extends Controller
         app(NotifyFinanceUsers::class)(
             'Laporan L/R Baru',
             'Laporan laba/rugi periode '.$laporan->periode.' minggu ke-'.$laporan->minggu_ke
-                .' dari '.$pengirim.' menunggu verifikasi Finance.'
+                .' dari '.$pengirim.' menunggu verifikasi Finance.',
+            Notifikasi::RELATED_LAPORAN_LR,
+            $laporan->id_klr,
         );
 
         return back()->with('success', "Laporan Laba/Rugi Minggu ke-{$data['minggu_ke']} berhasil dikirim ke Finance.");

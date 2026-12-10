@@ -310,6 +310,8 @@ class KadivTaskController extends Controller
                         'isi_notif' => 'Tugas "'.$tugas->judul_tugas.'" mendapat revisi baru: '
                             .trim($validated['catatan_revisi']),
                         'tugas_id_tugas' => $tugas->id_tugas,
+                        'related_type' => Notifikasi::RELATED_TUGAS,
+                        'related_id' => $tugas->id_tugas,
                         'tanggal_notifikasi' => now()->toDateString(),
                         'user_id_user' => $tugas->karyawan->user->id_user,
                     ]);
@@ -323,6 +325,8 @@ class KadivTaskController extends Controller
                         'judul_notifikasi' => 'Tugas Disetujui',
                         'isi_notif' => 'Tugas "'.$tugas->judul_tugas.'" telah disetujui oleh '.$actor.'.',
                         'tugas_id_tugas' => $tugas->id_tugas,
+                        'related_type' => Notifikasi::RELATED_TUGAS,
+                        'related_id' => $tugas->id_tugas,
                         'tanggal_notifikasi' => now()->toDateString(),
                         'user_id_user' => $tugas->karyawan->user->id_user,
                     ]);

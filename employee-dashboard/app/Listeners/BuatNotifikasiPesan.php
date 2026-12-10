@@ -31,6 +31,8 @@ class BuatNotifikasiPesan
                 'isi_notif' => $pesan->judul_pesan,
                 'tugas_id_tugas' => $pesan->tugas_id_tugas,
                 'pesan_id_pesan' => $pesan->id_pesan,
+                'related_type' => Notifikasi::RELATED_PESAN,
+                'related_id' => $pesan->id_pesan,
                 'tanggal_notifikasi' => now()->toDateString(),
                 'user_id_user' => $pesan->penerima_id_user,
             ]);
@@ -61,6 +63,8 @@ class BuatNotifikasiPesan
             'judul_notifikasi' => 'Pesan Baru',
             'isi_notif' => $tugas->judul_tugas,
             'tugas_id_tugas' => $tugas->id_tugas,
+            'related_type' => Notifikasi::RELATED_TUGAS,
+            'related_id' => $tugas->id_tugas,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $penerima->id_user,
         ]);

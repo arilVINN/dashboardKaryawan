@@ -142,19 +142,29 @@ class DirekturDashboardController extends Controller
      */
     public function notifikasi(Request $request)
     {
-        $data = Notifikasi::query()
-            ->where('user_id_user', $request->user()->id_user)
+        $user = $request->user();
+
+        $notifikasi = Notifikasi::query()
+            ->where('user_id_user', $user->id_user)
             ->withoutExpiredBirthdays()
             ->orderByDesc('created_at')
-            ->get()
-            ->map(fn (Notifikasi $notifikasi) => [
-                'id_notifikasi' => $notifikasi->id_notifikasi,
-                'judul_notifikasi' => $notifikasi->judul_notifikasi,
-                'isi_notif' => $notifikasi->displayMessage(),
-                'tanggal_notifikasi' => $notifikasi->tanggal_notifikasi,
-                'created_at' => $notifikasi->created_at,
-            ]);
+            ->get();
 
-        return response()->json(['data' => $data->all()]);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'data' => $notifikasi->map(fn (Notifikasi $item) => [
+                    'id_notifikasi' => $item->id_notifikasi,
+                    'judul_notifikasi' => $item->judul_notifikasi,
+                    'isi_notif' => $item->displayMessage(),
+                    'tugas_id_tugas' => $item->tugas_id_tugas,
+                    'pesan_id_pesan' => $item->pesan_id_pesan,
+                    'url' => $item->urlFor($user),
+                    'tanggal_notifikasi' => $item->tanggal_notifikasi,
+                    'created_at' => $item->created_at,
+                ])->all(),
+            ]);
+        }
+
+        return view('direktur.notifikasi', compact('notifikasi'));
     }
 }

@@ -87,7 +87,9 @@ class LegalAttendanceController extends Controller
         $this->notifyUser(
             $suratPeringatan->forwarded_by,
             'SP diterbitkan Legal',
-            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah diterbitkan Legal dan dapat dilihat di halaman Surat Peringatan."
+            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah diterbitkan Legal dan dapat dilihat di halaman Surat Peringatan.",
+            Notifikasi::RELATED_SURAT_PERINGATAN,
+            (string) $suratPeringatan->id,
         );
 
         return back()->with('success', 'Surat peringatan diterbitkan.');
@@ -103,7 +105,9 @@ class LegalAttendanceController extends Controller
         $this->notifyUser(
             $suratPeringatan->forwarded_by,
             'SP selesai',
-            "Proses surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah selesai di Legal."
+            "Proses surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah selesai di Legal.",
+            Notifikasi::RELATED_SURAT_PERINGATAN,
+            (string) $suratPeringatan->id,
         );
 
         return back()->with('success', 'Surat peringatan ditandai selesai.');
@@ -126,7 +130,9 @@ class LegalAttendanceController extends Controller
         $this->notifyUser(
             $suratPeringatan->forwarded_by,
             'SP dikembalikan Legal ke HRD',
-            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} dikembalikan Legal: {$validated['catatan']}"
+            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} dikembalikan Legal: {$validated['catatan']}",
+            Notifikasi::RELATED_SURAT_PERINGATAN,
+            (string) $suratPeringatan->id,
         );
 
         return back()->with('success', 'Surat peringatan dikembalikan ke HRD.');
@@ -182,8 +188,13 @@ class LegalAttendanceController extends Controller
         abort_unless($isAssignee || $isUnassignedForwarded, 403);
     }
 
-    private function notifyUser(?string $userId, string $judul, string $isi): void
-    {
+    private function notifyUser(
+        ?string $userId,
+        string $judul,
+        string $isi,
+        ?string $relatedType = null,
+        ?string $relatedId = null,
+    ): void {
         if (! $userId) {
             return;
         }
@@ -192,6 +203,8 @@ class LegalAttendanceController extends Controller
             'id_notifikasi' => Notifikasi::generateId(),
             'judul_notifikasi' => $judul,
             'isi_notif' => $isi,
+            'related_type' => $relatedType,
+            'related_id' => $relatedId,
             'tanggal_notifikasi' => now()->toDateString(),
             'user_id_user' => $userId,
         ]);
