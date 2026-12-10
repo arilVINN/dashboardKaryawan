@@ -228,6 +228,16 @@
                 @endforeach
             </select>
 
+            @if ($canSeeAllDivisions)
+                <select wire:model.live="divisionFilter" aria-label="Filter divisi"
+                    class="h-10 w-[160px] rounded-lg border border-[#E2E8EC] bg-white px-2 text-sm text-[#172B36] focus:border-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                    <option value="semua">Semua divisi</option>
+                    @foreach ($divisionOptions as $divOpt)
+                        <option value="{{ $divOpt->id_divisi }}">{{ $divOpt->nama_divisi }}</option>
+                    @endforeach
+                </select>
+            @endif
+
             @if ($hasActiveFilters)
                 <button type="button" wire:click="resetFilters"
                     class="rounded-md px-1.5 py-1 text-[12px] font-semibold text-[#146C94] transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
@@ -434,6 +444,11 @@
                                                 <x-content-type-tag :name="$item['type_name']" :fill="$item['type_fill']" :border="$item['type_border']" :text="$item['type_text']" quiet />
                                                 @if (! empty($item['pillar_name']))
                                                     <x-content-pillar-pill :name="$item['pillar_name']" :color="$item['pillar_color']" :text="$item['pillar_text']" />
+                                                @endif
+                                                @if (! empty($item['division_name']))
+                                                    <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200">
+                                                        {{ $item['division_name'] }}
+                                                    </span>
                                                 @endif
                                                 @if (! empty($item['creator_name']))
                                                     <span class="inline-flex items-center gap-1">
@@ -705,6 +720,34 @@
                                 @else
                                     <p class="mt-1 text-[11px] text-[#8A96A3]">Format 24 jam, mis. 17:30.</p>
                                 @enderror
+                            @endif
+                        </div>
+
+                        {{-- Target Divisi (Konten Untuk Siapa) --}}
+                        <div class="min-w-0 sm:col-span-2">
+                            <p class="mb-1.5 flex items-center gap-1.5 text-[13px] text-[#4B5563]">
+                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18" />
+                                </svg>
+                                Konten untuk divisi
+                            </p>
+                            @if ($canSeeAllDivisions && ! $readOnly)
+                                <select id="content-divisi" wire:model.live="divisiId" aria-label="Konten untuk divisi"
+                                    class="h-[42px] w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-sm text-[#172B36] focus:border-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                                    <option value="">Pilih divisi tujuan</option>
+                                    @foreach ($divisionOptions as $divOpt)
+                                        <option value="{{ $divOpt->id_divisi }}">{{ $divOpt->nama_divisi }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                @php
+                                    $selectedDivName = collect($divisionOptions)->firstWhere('id_divisi', $divisiId)?->nama_divisi
+                                        ?? auth()->user()?->karyawan?->divisi?->nama_divisi
+                                        ?? '-';
+                                @endphp
+                                <div class="flex h-[42px] items-center rounded-lg border border-[#D5DEE3] bg-slate-50 px-3 text-sm font-medium text-[#172B36]">
+                                    {{ $selectedDivName }}
+                                </div>
                             @endif
                         </div>
                     </div>
