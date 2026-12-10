@@ -51,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => CheckRole::class,
             'kadiv.finance' => EnsureKadivFinance::class,
+            'cindy.finance' => \App\Http\Middleware\EnsureCindyFinanceStaff::class,
             'deny.superadmin' => DenySuperAdmin::class,
             'gateway.throttle' => ThrottleRequests::class,
             'gateway.format' => ApiResponseFormatter::class,
@@ -103,7 +104,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Helper untuk redirect pengguna browser ke dashboard peran masing-masing dengan pesan toast
             $redirectToDashboard = function (string $key, string $message, int $status = 500) use ($request) {
                 $user = $request->user() ?: auth()->user();
-                $role = strtolower($user?->role?->nama_role ?? '');
+                $role = $user instanceof \App\Models\User2
+                    ? $user->primaryRoleName()
+                    : strtolower((string) ($user?->role?->nama_role ?? ''));
 
                 $dashboardRoute = match ($role) {
                     'direktur', 'direksi' => 'direktur.dashboard',

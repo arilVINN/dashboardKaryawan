@@ -294,7 +294,7 @@ class PermintaanDanaController extends Controller
                 .$pengirim.' menunggu verifikasi Finance.'
         );
 
-        return redirect()->route('kadiv.pengajuanDana.riwayat')
+        return redirect()->route($this->pengajuanRiwayatRoute())
             ->with('success', 'Pengajuan dana berhasil dikirim ke Finance.');
     }
 
@@ -322,7 +322,7 @@ class PermintaanDanaController extends Controller
         $permintaan = $this->findOwnedPermintaan($id);
 
         if (! $permintaan->isMenunggu()) {
-            return redirect()->route('kadiv.pengajuanDana.riwayat')
+            return redirect()->route($this->pengajuanRiwayatRoute())
                 ->with('error', 'Pengajuan yang sudah diproses tidak dapat diubah.');
         }
 
@@ -337,7 +337,7 @@ class PermintaanDanaController extends Controller
         $permintaan = $this->findOwnedPermintaan($id);
 
         if (! $permintaan->isMenunggu()) {
-            return redirect()->route('kadiv.pengajuanDana.riwayat')
+            return redirect()->route($this->pengajuanRiwayatRoute())
                 ->with('error', 'Pengajuan yang sudah diproses tidak dapat diubah.');
         }
 
@@ -374,7 +374,7 @@ class PermintaanDanaController extends Controller
 
         $permintaan->update($data);
 
-        return redirect()->route('kadiv.pengajuanDana.riwayat')
+        return redirect()->route($this->pengajuanRiwayatRoute())
             ->with('success', 'Pengajuan dana '.$permintaan->nomor_pengajuan.' berhasil diperbarui.');
     }
 
@@ -386,7 +386,7 @@ class PermintaanDanaController extends Controller
         $permintaan = $this->findOwnedPermintaan($id);
 
         if (! $permintaan->isMenunggu()) {
-            return redirect()->route('kadiv.pengajuanDana.riwayat')
+            return redirect()->route($this->pengajuanRiwayatRoute())
                 ->with('error', 'Pengajuan yang sudah diproses tidak dapat dihapus.');
         }
 
@@ -397,8 +397,15 @@ class PermintaanDanaController extends Controller
         $nomor = $permintaan->nomor_pengajuan;
         $permintaan->delete();
 
-        return redirect()->route('kadiv.pengajuanDana.riwayat')
+        return redirect()->route($this->pengajuanRiwayatRoute())
             ->with('success', 'Pengajuan dana '.$nomor.' berhasil dihapus.');
+    }
+
+    private function pengajuanRiwayatRoute(): string
+    {
+        return Auth::user()?->isCindyFinanceStaff()
+            ? 'staff.pengajuanDana.riwayat'
+            : 'kadiv.pengajuanDana.riwayat';
     }
 
     private function findOwnedPermintaan(string $id): KPermintDana

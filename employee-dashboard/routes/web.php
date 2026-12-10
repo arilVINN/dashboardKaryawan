@@ -214,7 +214,51 @@ Route::middleware(['auth', 'role:staff', 'throttle:umum'])->group(function () {
 
     // Struktur Organisasi (staff)
     Route::get('/strukturOrganisasi', [StrukturOrganisasiController::class, 'index'])->name('staff.strukturOrganisasi');
+
 });
+
+// Keuangan Divisi — route khusus Cindy, terpisah dari middleware role staf umum
+Route::middleware(['auth', 'cindy.finance', 'throttle:umum'])
+    ->prefix('staff/keuangan')
+    ->group(function () {
+        Route::get('/pengajuan-dana', [PermintaanDanaController::class, 'create'])->name('staff.pengajuanDana');
+        Route::post('/pengajuan-dana', [PermintaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.store');
+        Route::get('/pengajuan-dana/riwayat', [PermintaanDanaController::class, 'riwayat'])->name('staff.pengajuanDana.riwayat');
+        Route::get('/pengajuan-dana/{id}/edit', [PermintaanDanaController::class, 'edit'])->name('staff.pengajuanDana.edit');
+        Route::put('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.update');
+        Route::delete('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.destroy');
+
+        Route::get('/penerimaan-dana', [PenerimaanDanaController::class, 'create'])->name('staff.penerimaanDana');
+        Route::post('/penerimaan-dana', [PenerimaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.penerimaanDana.store');
+        Route::get('/penerimaan-dana/riwayat', [PenerimaanDanaController::class, 'riwayat'])->name('staff.penerimaanDana.riwayat');
+        Route::post('/penerimaan-dana/{id}/berkas', [PenerimaanDanaController::class, 'updateBerkas'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.penerimaanDana.berkas');
+
+        Route::get('/catatan-keuangan', [CatatanKeuanganController::class, 'index'])->name('staff.catatanKeuangan');
+        Route::post('/catatan-keuangan', [CatatanKeuanganController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.store');
+        Route::put('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.update');
+        Route::delete('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.destroy');
+
+        Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('staff.laporanLabaRugi');
+        Route::post('/laporan-laba-rugi', [LabaRugiController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.laporanLabaRugi.store');
+    });
 
 Route::prefix('staff')->middleware([EnsureStaffRole::class, 'throttle:umum'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);

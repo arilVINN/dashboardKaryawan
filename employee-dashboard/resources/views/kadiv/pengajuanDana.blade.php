@@ -10,7 +10,7 @@
 
 <body class="bg-[#F4F7F9] flex h-screen overflow-hidden">
 
-    @include('component_kadiv.sidebar')
+    @include(auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? 'component.sidebar' : 'component_kadiv.sidebar')
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -18,7 +18,7 @@
         <main class="flex-1 overflow-y-auto bg-[#F4F7F9] p-4 pb-10 sm:p-6 lg:p-8">
             @include('component.breadcrumbs', [
                 'rootText' => 'Dashboard',
-                'rootUrl' => url('/kadiv/dashboard'),
+                'rootUrl' => auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? route('dashboard') : url('/kadiv/dashboard'),
                 'currentPage' => 'Pengajuan Dana',
                 'inline' => true,
             ])
@@ -37,7 +37,7 @@
                     <p class="mt-1 text-[12px] text-[#4B5563]">Periode {{ $periodeLabel }}</p>
                 </div>
 
-                <a href="{{ route('kadiv.pengajuanDana.riwayat') }}"
+                <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana.riwayat' : 'kadiv.pengajuanDana.riwayat') }}"
                     class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[#D5DEE3] bg-blue-500 text-white px-4 text-[13px] font-medium text-[#172B36] transition hover:bg-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
                     <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.8"
                         viewBox="0 0 24 24" aria-hidden="true">
@@ -109,7 +109,7 @@
                     </p>
                 </div>
 
-                <form method="POST" action="{{ route('kadiv.pengajuanDana.store') }}" enctype="multipart/form-data"
+                <form method="POST" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana.store' : 'kadiv.pengajuanDana.store') }}" enctype="multipart/form-data"
                     class="mt-5 space-y-5">
                     @csrf
 

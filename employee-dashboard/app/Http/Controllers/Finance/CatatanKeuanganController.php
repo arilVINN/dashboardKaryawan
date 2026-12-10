@@ -104,7 +104,7 @@ class CatatanKeuanganController extends Controller
 
         KCatatanKeuanganPub::create($this->storeFiles($request, $data));
 
-        return redirect()->route('kadiv.catatanKeuangan')
+        return redirect()->route($this->catatanRoute())
             ->with('success', 'Catatan keuangan berhasil ditambahkan.');
     }
 
@@ -125,7 +125,7 @@ class CatatanKeuanganController extends Controller
 
         $catatan->update($data);
 
-        return redirect()->route('kadiv.catatanKeuangan')
+        return redirect()->route($this->catatanRoute())
             ->with('success', 'Catatan keuangan berhasil diperbarui.');
     }
 
@@ -139,8 +139,15 @@ class CatatanKeuanganController extends Controller
 
         $catatan->delete();
 
-        return redirect()->route('kadiv.catatanKeuangan')
+        return redirect()->route($this->catatanRoute())
             ->with('success', 'Catatan keuangan berhasil dihapus.');
+    }
+
+    private function catatanRoute(): string
+    {
+        return Auth::user()?->isCindyFinanceStaff()
+            ? 'staff.catatanKeuangan'
+            : 'kadiv.catatanKeuangan';
     }
 
     /**
@@ -201,7 +208,13 @@ class CatatanKeuanganController extends Controller
 
     private function divisionId(): string
     {
-        $divisiId = Auth::user()->karyawan?->divisi_id_divisi;
+        $user = Auth::user();
+        $divisiId = $user?->karyawan?->divisi_id_divisi;
+
+        if (! $divisiId && $user instanceof \App\Models\User2 && $user->isCindyFinanceStaff()) {
+            $divisiId = \App\Models\Divisi::where('kode_divisi', 'PB')
+                ->value('id_divisi');
+        }
 
         abort_if(! $divisiId, 403);
 

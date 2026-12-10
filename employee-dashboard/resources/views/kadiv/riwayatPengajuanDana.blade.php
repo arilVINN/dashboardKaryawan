@@ -10,7 +10,7 @@
 
 <body class="bg-[#F4F7F9] flex h-screen overflow-hidden">
 
-    @include('component_kadiv.sidebar')
+    @include(auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? 'component.sidebar' : 'component_kadiv.sidebar')
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -18,9 +18,9 @@
         <main class="flex-1 overflow-y-auto bg-[#F4F7F9] p-4 pb-10 sm:p-6 lg:p-8">
             @include('component.breadcrumbs', [
                 'rootText' => 'Dashboard',
-                'rootUrl' => url('/kadiv/dashboard'),
+                'rootUrl' => auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? route('dashboard') : url('/kadiv/dashboard'),
                 'parentText' => 'Pengajuan Dana',
-                'parentUrl' => route('kadiv.pengajuanDana'),
+                'parentUrl' => route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana' : 'kadiv.pengajuanDana'),
                 'currentPage' => 'Riwayat Pengajuan Dana',
                 'inline' => true,
             ])
@@ -34,7 +34,7 @@
                     </p>
                 </div>
 
-                <a href="{{ route('kadiv.pengajuanDana') }}"
+                <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana' : 'kadiv.pengajuanDana') }}"
                     class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#008199] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
                         aria-hidden="true">
@@ -174,12 +174,12 @@
                                     <td class="whitespace-nowrap px-4 py-3 text-center">
                                         @if ($item->isMenunggu())
                                             <div class="inline-flex items-center justify-center gap-2">
-                                                <a href="{{ route('kadiv.pengajuanDana.edit', $item->id_kpd) }}"
+                                                <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana.edit' : 'kadiv.pengajuanDana.edit', $item->id_kpd) }}"
                                                     class="inline-flex h-8 items-center rounded-lg border border-[#FCD34D] bg-[#FFFBEB] px-2.5 text-[12px] font-medium text-[#B45309] transition hover:bg-[#FEF3C7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]">
                                                     Edit
                                                 </a>
                                                 <button type="button"
-                                                    onclick="bukaModalHapusPengajuan('{{ route('kadiv.pengajuanDana.destroy', $item->id_kpd) }}', '{{ $item->nomor_pengajuan }}', '{{ addslashes($item->judul_pengajuan) }}')"
+                                                    onclick="bukaModalHapusPengajuan('{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.pengajuanDana.destroy' : 'kadiv.pengajuanDana.destroy', $item->id_kpd) }}', '{{ $item->nomor_pengajuan }}', '{{ addslashes($item->judul_pengajuan) }}')"
                                                     class="inline-flex h-8 items-center rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 text-[12px] font-medium text-[#B91C1C] transition hover:bg-[#FEE2E2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]">
                                                     Hapus
                                                 </button>

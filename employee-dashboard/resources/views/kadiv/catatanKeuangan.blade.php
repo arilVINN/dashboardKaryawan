@@ -10,7 +10,7 @@
 
 <body class="bg-[#F4F7F9] flex h-screen overflow-hidden">
 
-    @include('component_kadiv.sidebar')
+    @include(auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? 'component.sidebar' : 'component_kadiv.sidebar')
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -18,7 +18,7 @@
         <main class="flex-1 overflow-y-auto bg-[#F4F7F9] p-4 pb-10 sm:p-6 lg:p-8">
             @include('component.breadcrumbs', [
                 'rootText' => 'Dashboard',
-                'rootUrl' => url('/kadiv/dashboard'),
+                'rootUrl' => auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? route('dashboard') : url('/kadiv/dashboard'),
                 'currentPage' => 'Catatan Keuangan',
                 'inline' => true,
             ])
@@ -105,7 +105,7 @@
             </div>
 
             {{-- Filter status --}}
-            <form method="GET" action="{{ route('kadiv.catatanKeuangan') }}"
+            <form method="GET" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan' : 'kadiv.catatanKeuangan') }}"
                 class="mt-3 flex flex-wrap items-end gap-3">
                 <div class="flex min-w-[10rem] flex-col gap-1">
                     <label for="filter_status_klien" class="text-[12px] font-medium text-[#4B5563]">Status Klien</label>
@@ -128,7 +128,7 @@
                     </select>
                 </div>
                 @if ($statusKlien !== '' || $statusVendor !== '')
-                    <a href="{{ route('kadiv.catatanKeuangan') }}"
+                    <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan' : 'kadiv.catatanKeuangan') }}"
                         class="inline-flex h-9 items-center rounded-lg px-2 text-[12px] font-medium text-[#0097B2] transition hover:underline">
                         Reset
                     </a>
@@ -191,7 +191,7 @@
                                     $vendorPalette = $row->status_vendor_palette;
                                     $editData = [
                                         'id_catatan' => $row->id_catatan,
-                                        'action' => route('kadiv.catatanKeuangan.update', $row->id_catatan),
+                                        'action' => route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.update' : 'kadiv.catatanKeuangan.update', $row->id_catatan),
                                         'nama_penulis' => $row->nama_penulis,
                                         'judul_buku' => $row->judul_buku,
                                         'harga_deal' => $row->harga_deal,
@@ -326,7 +326,7 @@
                                                 class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
                                                 Edit
                                             </button>
-                                            <form method="POST" action="{{ route('kadiv.catatanKeuangan.destroy', $row->id_catatan) }}"
+                                            <form method="POST" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.destroy' : 'kadiv.catatanKeuangan.destroy', $row->id_catatan) }}"
                                                 onsubmit="return confirm('Hapus catatan keuangan ini? Berkas terkait juga akan dihapus.')">
                                                 @csrf
                                                 @method('DELETE')
@@ -375,7 +375,7 @@
         class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4
                bg-[rgba(86,94,116,0.4)] backdrop-blur-sm transition-opacity duration-150 ease-in-out">
         <form id="formCatatan" data-modal-panel
-            action="{{ $isEditError ? route('kadiv.catatanKeuangan.update', $oldId) : route('kadiv.catatanKeuangan.store') }}"
+            action="{{ $isEditError ? route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.update' : 'kadiv.catatanKeuangan.update', $oldId) : route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.store' : 'kadiv.catatanKeuangan.store') }}"
             method="POST" enctype="multipart/form-data"
             class="bg-white rounded-xl w-full max-w-5xl max-h-[92vh] flex flex-col
                    shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
@@ -563,7 +563,7 @@
         const title = document.getElementById('catatanModalTitle');
         const filesBox = document.getElementById('catatanBerkasSaatIni');
         const filesLinks = document.getElementById('catatanBerkasLinks');
-        const createUrl = @json(route('kadiv.catatanKeuangan.store'));
+        const createUrl = @json(route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.store' : 'kadiv.catatanKeuangan.store'));
 
         function fillForm(data) {
             if (! data) return;

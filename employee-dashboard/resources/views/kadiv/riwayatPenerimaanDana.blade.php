@@ -10,7 +10,7 @@
 
 <body class="bg-[#F4F7F9] flex h-screen overflow-hidden">
 
-    @include('component_kadiv.sidebar')
+    @include(auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? 'component.sidebar' : 'component_kadiv.sidebar')
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -18,9 +18,9 @@
         <main class="flex-1 overflow-y-auto bg-[#F4F7F9] p-4 pb-10 sm:p-6 lg:p-8">
             @include('component.breadcrumbs', [
                 'rootText' => 'Dashboard',
-                'rootUrl' => url('/kadiv/dashboard'),
+                'rootUrl' => auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? route('dashboard') : url('/kadiv/dashboard'),
                 'parentText' => 'Penerimaan Dana',
-                'parentUrl' => route('kadiv.penerimaanDana'),
+                'parentUrl' => route(auth()->user()?->isCindyFinanceStaff() ? 'staff.penerimaanDana' : 'kadiv.penerimaanDana'),
                 'currentPage' => 'Riwayat Penerimaan Dana',
                 'inline' => true,
             ])
@@ -34,7 +34,7 @@
                     </p>
                 </div>
 
-                <a href="{{ route('kadiv.penerimaanDana') }}"
+                <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.penerimaanDana' : 'kadiv.penerimaanDana') }}"
                     class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#008199] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
                         aria-hidden="true">
@@ -158,7 +158,7 @@
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3 text-center">
                                         <button type="button" data-lampiran-open
-                                            data-action="{{ route('kadiv.penerimaanDana.berkas', $item->id_penerimaan) }}"
+                                            data-action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.penerimaanDana.berkas' : 'kadiv.penerimaanDana.berkas', $item->id_penerimaan) }}"
                                             data-judul="{{ $item->judul_penerimaan }}"
                                             class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
                                             Lengkapi berkas

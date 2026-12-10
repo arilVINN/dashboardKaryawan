@@ -65,9 +65,7 @@ class User2 extends Authenticatable
      */
     public function daftarRole(): array
     {
-        $nama = $this->relationLoaded('role')
-            ? strtolower((string) $this->role?->nama_role)
-            : strtolower((string) ($this->role()->value('nama_role') ?? ''));
+        $nama = strtolower(trim($this->primaryRoleName()));
 
         $daftar = array_filter([$nama]);
 
@@ -80,6 +78,15 @@ class User2 extends Authenticatable
         }
 
         return array_values(array_unique(array_merge($daftar, $tambahan->all())));
+    }
+
+    public function primaryRoleName(): string
+    {
+        $namaRole = $this->role_id_role
+            ? (string) ($this->role()->value('nama_role') ?? '')
+            : '';
+
+        return strtolower(trim($namaRole));
     }
 
     /**
@@ -210,5 +217,10 @@ class User2 extends Authenticatable
     {
         return $this->isDirektur()
             || ($this->hasRole('kadiv') && ($this->karyawan?->isFinance() ?? false));
+    }
+
+    public function isCindyFinanceStaff(): bool
+    {
+        return strtolower(trim((string) $this->username)) === 'cindy';
     }
 }

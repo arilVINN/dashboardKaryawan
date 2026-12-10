@@ -31,7 +31,9 @@ class CheckRole
             return redirect()->route('login');
         }
 
-        $userRole = strtolower($user->role?->nama_role ?? '');
+        $userRole = $user instanceof User2
+            ? $user->primaryRoleName()
+            : strtolower((string) ($user->role?->nama_role ?? ''));
 
         // Direktur / Direksi memiliki hak akses Super-Admin ke seluruh modul.
         if ($user instanceof User2 && $user->isDirektur()) {

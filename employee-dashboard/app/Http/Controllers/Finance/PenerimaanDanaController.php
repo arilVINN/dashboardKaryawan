@@ -98,7 +98,7 @@ class PenerimaanDanaController extends Controller
                 .$pengirim.' sebesar '.$penerimaan->nominal_formatted.' menunggu verifikasi Finance.'
         );
 
-        return redirect()->route('kadiv.penerimaanDana.riwayat')
+        return redirect()->route($this->penerimaanRiwayatRoute())
             ->with('success', 'Penerimaan dana berhasil dicatat.');
     }
 
@@ -137,8 +137,15 @@ class PenerimaanDanaController extends Controller
 
         $penerimaan->save();
 
-        return redirect()->route('kadiv.penerimaanDana.riwayat')
+        return redirect()->route($this->penerimaanRiwayatRoute())
             ->with('success', 'Berkas penerimaan dana berhasil diperbarui.');
+    }
+
+    private function penerimaanRiwayatRoute(): string
+    {
+        return Auth::user()?->isCindyFinanceStaff()
+            ? 'staff.penerimaanDana.riwayat'
+            : 'kadiv.penerimaanDana.riwayat';
     }
 
     /**
