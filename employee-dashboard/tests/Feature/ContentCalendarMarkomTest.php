@@ -29,6 +29,8 @@ class ContentCalendarMarkomTest extends TestCase
 
     private User2 $kadivPb;
 
+    private User2 $kadivMarkom;
+
     private User2 $staffHr;
 
     private User2 $direktur;
@@ -54,11 +56,16 @@ class ContentCalendarMarkomTest extends TestCase
             'id_divisi' => 'DV-HR', 'kode_divisi' => 'HR',
             'nama_divisi' => 'HR', 'status_aktif' => 'Aktif',
         ]);
+        $markom = Divisi::create([
+            'id_divisi' => 'DV-MARKOM', 'kode_divisi' => 'MARKOM',
+            'nama_divisi' => 'MARKOM', 'status_aktif' => 'Aktif',
+        ]);
 
         $this->staffPb = $this->makeUser('U-SPB', 'staffpb', 'Staff PB', 'Staff', $pb, 'RL-STAFF');
         $this->markomPb = $this->makeUser('U-MPB', 'markompb', 'Markom PB', 'Markom', $pb, 'RL-STAFF');
         $this->layouterPb = $this->makeUser('U-LPB', 'layouterpb', 'Layouter PB', 'Layouter', $pb, 'RL-STAFF');
         $this->kadivPb = $this->makeUser('U-KPB', 'kadivpb', 'Kadiv PB', 'Kepala Divisi Publikasi Buku', $pb, 'RL-KADIV');
+        $this->kadivMarkom = $this->makeUser('U-KMK', 'kadivmk', 'Kadiv Markom', 'Kepala Divisi', $markom, 'RL-KADIV');
         $this->staffHr = $this->makeUser('U-SHR', 'staffhr', 'Staff HR', 'Staff', $hr, 'RL-STAFF');
         $this->direktur = $this->makeUser('U-DIR', 'direkturtest', 'Direktur', 'Direktur Utama', $hr, 'RL-DIR');
 
@@ -105,7 +112,7 @@ class ContentCalendarMarkomTest extends TestCase
         $this->assertFalse($this->layouterPb->karyawan->isMarkom());
     }
 
-    public function test_layouter_in_publikasi_buku_is_view_and_comment_only(): void
+    public function test_layouter_in_publikasi_buku_is_view_only(): void
     {
         $this->assertTrue(ContentCalendarAccess::allows($this->layouterPb));
         $this->assertFalse(ContentCalendarAccess::canManage($this->layouterPb));
@@ -121,28 +128,26 @@ class ContentCalendarMarkomTest extends TestCase
             ->assertSet('readOnly', true)
             ->set('commentBody', 'Komentar layouter')
             ->call('addComment')
-            ->assertHasNoErrors();
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('content_event_comments', [
+        $this->assertDatabaseMissing('content_event_comments', [
             'content_event_id' => $this->event->id,
             'user_id_user' => $this->layouterPb->id_user,
             'body' => 'Komentar layouter',
         ]);
     }
 
-    public function test_publikasi_buku_access_rules(): void
+    public function test_markom_and_company_leadership_can_manage_the_shared_calendar(): void
     {
-        foreach ([$this->staffPb, $this->markomPb, $this->layouterPb, $this->kadivPb] as $user) {
+        foreach ([$this->staffPb, $this->markomPb, $this->layouterPb, $this->kadivPb, $this->kadivMarkom] as $user) {
             $this->assertTrue(ContentCalendarAccess::allows($user));
         }
 
-        // Hanya kadiv + markom yang bisa CRUD di Publikasi Buku.
-        $this->assertTrue(ContentCalendarAccess::canManage($this->kadivPb));
+        $this->assertFalse(ContentCalendarAccess::canManage($this->kadivPb));
         $this->assertTrue(ContentCalendarAccess::canManage($this->markomPb));
+        $this->assertTrue(ContentCalendarAccess::canManage($this->kadivMarkom));
         $this->assertFalse(ContentCalendarAccess::canManage($this->staffPb));
-
-        // Divisi lain (HR) dan direksi tetap memiliki akses penuh.
-        $this->assertTrue(ContentCalendarAccess::canManage($this->staffHr));
+        $this->assertFalse(ContentCalendarAccess::canManage($this->staffHr));
         $this->assertTrue(ContentCalendarAccess::canManage($this->direktur));
     }
 
@@ -153,28 +158,33 @@ class ContentCalendarMarkomTest extends TestCase
         $this->assertFalse(Gate::forUser($this->staffPb)->allows('update', $this->event));
         $this->assertFalse(Gate::forUser($this->staffPb)->allows('delete', $this->event));
 
-        foreach ([$this->markomPb, $this->kadivPb, $this->staffHr] as $user) {
-            $this->assertTrue(Gate::forUser($user)->allows('create', ContentEvent::class));
-            $this->assertTrue(Gate::forUser($user)->allows('update', $this->event));
+        foreach ([$this->kadivPb, $this->staffHr] as $user) {
+            $this->assertFalse(Gate::forUser($user)->allows('create', ContentEvent::class));
+            $this->assertFalse(Gate::forUser($user)->allows('update', $this->event));
+            $this->assertFalse(Gate::forUser($user)->allows('delete', $this->event));
         }
 
-        $this->assertTrue(Gate::forUser($this->kadivPb)->allows('delete', $this->event));
-        $this->assertFalse(Gate::forUser($this->markomPb)->allows('delete', $this->event));
-        $this->assertFalse(Gate::forUser($this->staffHr)->allows('delete', $this->event));
+        foreach ([$this->markomPb, $this->kadivMarkom, $this->direktur] as $user) {
+            $this->assertTrue(Gate::forUser($user)->allows('create', ContentEvent::class));
+            $this->assertTrue(Gate::forUser($user)->allows('update', $this->event));
+            $this->assertTrue(Gate::forUser($user)->allows('delete', $this->event));
+        }
+
     }
 
-    public function test_view_only_staff_can_comment_but_cannot_open_create_form(): void
+    public function test_view_only_staff_cannot_comment_or_open_create_form(): void
     {
         Livewire::actingAs($this->staffPb)
             ->test(ContentCalendar::class)
             ->call('openEvent', $this->event->id)
             ->assertSet('detailOpen', true)
             ->assertSet('readOnly', true)
+            ->assertDontSeeHtml('id="content-comment"')
             ->set('commentBody', 'Komentar dari staff PB')
             ->call('addComment')
-            ->assertHasNoErrors();
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('content_event_comments', [
+        $this->assertDatabaseMissing('content_event_comments', [
             'content_event_id' => $this->event->id,
             'user_id_user' => $this->staffPb->id_user,
             'body' => 'Komentar dari staff PB',

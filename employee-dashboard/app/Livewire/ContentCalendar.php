@@ -7,6 +7,7 @@ use App\Models\ContentEvent;
 use App\Models\ContentEventComment;
 use App\Models\ContentPillar;
 use App\Models\ContentType;
+use App\Models\Divisi;
 use App\Models\User2;
 use App\Support\ContentCalendarAccess;
 use App\Support\OptionColor;
@@ -613,7 +614,7 @@ class ContentCalendar extends Component
 
         $event = ContentEvent::findOrFail($this->editingId);
 
-        $this->authorize('view', $event);
+        $this->authorize('update', $event);
 
         $validated = $this->validate([
             'commentBody' => ['required', 'string', 'max:1000'],
@@ -634,6 +635,7 @@ class ContentCalendar extends Component
     {
         $comment = ContentEventComment::findOrFail($id);
 
+        abort_unless(ContentCalendarAccess::canManage($this->currentUser()), 403);
         abort_unless((int) $comment->content_event_id === (int) $this->editingId, 403);
         abort_unless((string) $comment->user_id_user === (string) Auth::id(), 403);
 
@@ -727,9 +729,7 @@ class ContentCalendar extends Component
 
         $event = ContentEvent::with(['creator.karyawan'])->findOrFail($this->editingId);
 
-        // Everyone with calendar access may tick a to-do, even when the rest of
-        // the event is read-only for them.
-        $this->authorize('view', $event);
+        $this->authorize('update', $event);
 
         $todos = $this->normalizeTodos($event->todos ?? []);
 
@@ -1060,7 +1060,8 @@ class ContentCalendar extends Component
                     'body' => $comment->body,
                     'author' => $comment->author?->karyawan?->nama ?? $comment->author?->username ?? 'Pengguna',
                     'ago' => $comment->created_at?->copy()->locale('id')->diffForHumans() ?? '',
-                    'can_delete' => (string) $comment->user_id_user === (string) Auth::id(),
+                    'can_delete' => ContentCalendarAccess::canManage($this->currentUser())
+                        && (string) $comment->user_id_user === (string) Auth::id(),
                 ])
                 ->all();
         }
@@ -1124,8 +1125,7 @@ class ContentCalendar extends Component
             $this->loadError = true;
         }
 
-        $divisionOptions = \App\Models\Divisi::query()
-            ->whereIn('kode_divisi', ['PB', 'PJ', 'AE', 'MARKOM'])
+        $divisionOptions = Divisi::query()
             ->orderBy('nama_divisi')
             ->get(['id_divisi', 'kode_divisi', 'nama_divisi']);
 
@@ -1144,6 +1144,7 @@ class ContentCalendar extends Component
             'monthLabel' => $this->periodLabel(),
             'hasActiveFilters' => $this->hasActiveFilters(),
             'canManageAccounts' => ContentCalendarAccess::canManageAccounts($this->currentUser()),
+            'canManageEvents' => ContentCalendarAccess::canManage($this->currentUser()),
             'canManageOptions' => ContentCalendarAccess::canManageOptions($this->currentUser()),
             'canSeeAllDivisions' => ContentCalendarAccess::canSeeAllDivisions($this->currentUser()),
             'divisionOptions' => $divisionOptions,

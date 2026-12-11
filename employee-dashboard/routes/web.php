@@ -6,10 +6,12 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\Direktur\DirekturDashboardController;
 use App\Http\Controllers\Finance\AlokasiController;
+use App\Http\Controllers\Finance\CatatanKeuanganController;
 use App\Http\Controllers\Finance\JurnalUmumController;
 use App\Http\Controllers\Finance\KeuanganController;
 use App\Http\Controllers\Finance\LabaRugiController;
 use App\Http\Controllers\Finance\PemasukanController;
+use App\Http\Controllers\Finance\PenerimaanDanaController;
 use App\Http\Controllers\Finance\PengeluaranController;
 use App\Http\Controllers\Finance\PermintaanDanaController;
 use App\Http\Controllers\Hrd\HrdDashboardController;
@@ -42,6 +44,8 @@ use App\Models\BookingRequest;
 use App\Models\Carousel;
 use App\Models\Divisi;
 use App\Services\BirthdayNotificationService;
+use App\Support\BookTrackingAccess;
+use App\Support\JournalTrackingAccess;
 use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -106,13 +110,13 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
     })->name('kalender-konten');
 
     Route::get('/tracking-buku', function () {
-        abort_unless(\App\Support\BookTrackingAccess::allows(auth()->user()), 403);
+        abort_unless(BookTrackingAccess::allows(auth()->user()), 403);
 
         return view('tracking-buku');
     })->name('tracking-buku');
 
     Route::get('/tracking-jurnal', function () {
-        abort_unless(\App\Support\JournalTrackingAccess::allows(auth()->user()), 403);
+        abort_unless(JournalTrackingAccess::allows(auth()->user()), 403);
 
         return view('tracking-jurnal');
     })->name('tracking-jurnal');
@@ -230,7 +234,51 @@ Route::middleware(['auth', 'role:staff', 'throttle:umum'])->group(function () {
 
     // Struktur Organisasi (staff)
     Route::get('/strukturOrganisasi', [StrukturOrganisasiController::class, 'index'])->name('staff.strukturOrganisasi');
+
 });
+
+// Keuangan Divisi — route khusus Cindy, terpisah dari middleware role staf umum
+Route::middleware(['auth', 'cindy.finance', 'throttle:umum'])
+    ->prefix('staff/keuangan')
+    ->group(function () {
+        Route::get('/pengajuan-dana', [PermintaanDanaController::class, 'create'])->name('staff.pengajuanDana');
+        Route::post('/pengajuan-dana', [PermintaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.store');
+        Route::get('/pengajuan-dana/riwayat', [PermintaanDanaController::class, 'riwayat'])->name('staff.pengajuanDana.riwayat');
+        Route::get('/pengajuan-dana/{id}/edit', [PermintaanDanaController::class, 'edit'])->name('staff.pengajuanDana.edit');
+        Route::put('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.update');
+        Route::delete('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.pengajuanDana.destroy');
+
+        Route::get('/penerimaan-dana', [PenerimaanDanaController::class, 'create'])->name('staff.penerimaanDana');
+        Route::post('/penerimaan-dana', [PenerimaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.penerimaanDana.store');
+        Route::get('/penerimaan-dana/riwayat', [PenerimaanDanaController::class, 'riwayat'])->name('staff.penerimaanDana.riwayat');
+        Route::post('/penerimaan-dana/{id}/berkas', [PenerimaanDanaController::class, 'updateBerkas'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.penerimaanDana.berkas');
+
+        Route::get('/catatan-keuangan', [CatatanKeuanganController::class, 'index'])->name('staff.catatanKeuangan');
+        Route::post('/catatan-keuangan', [CatatanKeuanganController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.store');
+        Route::put('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.update');
+        Route::delete('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.catatanKeuangan.destroy');
+
+        Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('staff.laporanLabaRugi');
+        Route::post('/laporan-laba-rugi', [LabaRugiController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.laporanLabaRugi.store');
+    });
 
 Route::prefix('staff')->middleware([EnsureStaffRole::class, 'throttle:umum'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index']);
@@ -674,6 +722,28 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])
         Route::delete('/pengajuan-dana/{id}', [PermintaanDanaController::class, 'destroy'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('kadiv.pengajuanDana.destroy');
+
+        // Penerimaan Dana
+        Route::get('/penerimaan-dana', [PenerimaanDanaController::class, 'create'])->name('kadiv.penerimaanDana');
+        Route::post('/penerimaan-dana', [PenerimaanDanaController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.store');
+        Route::get('/penerimaan-dana/riwayat', [PenerimaanDanaController::class, 'riwayat'])->name('kadiv.penerimaanDana.riwayat');
+        Route::post('/penerimaan-dana/{id}/berkas', [PenerimaanDanaController::class, 'updateBerkas'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.penerimaanDana.berkas');
+
+        // Catatan Keuangan (Publikasi Buku)
+        Route::get('/catatan-keuangan', [CatatanKeuanganController::class, 'index'])->name('kadiv.catatanKeuangan');
+        Route::post('/catatan-keuangan', [CatatanKeuanganController::class, 'store'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.store');
+        Route::put('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'update'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.update');
+        Route::delete('/catatan-keuangan/{id}', [CatatanKeuanganController::class, 'destroy'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.catatanKeuangan.destroy');
 
         // Laporan Laba/Rugi per Kadiv
         Route::get('/laporan-laba-rugi', [LabaRugiController::class, 'index'])->name('kadiv.laporanLabaRugi');

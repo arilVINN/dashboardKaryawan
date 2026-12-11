@@ -6,6 +6,9 @@
 
     $legacyJenis = [
         'izin sakit' => 'Sakit',
+        'izin' => 'Izin',
+        'telat' => 'Telat',
+        'alpha' => 'Alpha',
         'cuti tahunan' => 'Tahunan',
         'izin keperluan pribadi' => 'Tidak Masuk',
         'cuti melahirkan' => 'Melahirkan',
@@ -51,7 +54,7 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 9mm 9mm 10mm 9mm;
+            margin: 6mm 9mm 7mm 9mm;
         }
 
         * {
@@ -81,22 +84,22 @@
 
         .logo-cell {
             width: 22mm;
-            padding: 1.8mm 0;
+            padding: 0.8mm 0;
             text-align: center;
         }
 
         .logo {
-            width: 17mm;
-            height: 17mm;
+            width: 15mm;
+            height: 15mm;
         }
 
         .header-center {
-            padding-top: 1.5mm;
+            padding-top: 0.5mm;
             text-align: center;
         }
 
         .company-name {
-            margin-bottom: 2mm;
+            margin-bottom: 1mm;
             font-size: 9.5pt;
             font-weight: bold;
         }
@@ -104,7 +107,7 @@
         .title-box {
             width: 138mm;
             margin: 0 auto;
-            padding: 2.1mm 2mm;
+            padding: 1.4mm 2mm;
             font-size: 10pt;
             font-weight: bold;
             letter-spacing: 0.2pt;
@@ -144,7 +147,7 @@
         }
 
         .info-table td {
-            padding: 1mm 2mm;
+            padding: 0.6mm 2mm;
             vertical-align: bottom;
             line-height: 1.3;
         }
@@ -185,14 +188,16 @@
 
         .keterangan-row td {
             vertical-align: top;
-            padding-top: 1.4mm;
+            padding-top: 0.8mm;
         }
 
         .keterangan-value {
-            padding-bottom: 1.2mm !important;
+            padding-bottom: 0.6mm !important;
             border-bottom: 1px solid #000000;
             word-wrap: break-word;
             overflow-wrap: break-word;
+            font-size: 7.2pt;
+            line-height: 1.15;
         }
 
         .keperluan-value {
@@ -200,8 +205,8 @@
         }
 
         .jenis-table {
-            margin-top: 2mm;
-            margin-bottom: 4mm;
+            margin-top: 1mm;
+            margin-bottom: 2mm;
             page-break-inside: avoid;
         }
 
@@ -220,19 +225,19 @@
         }
 
         .group-title {
-            margin-bottom: 2mm;
+            margin-bottom: 1mm;
             font-size: 8.5pt;
             font-weight: bold;
         }
 
         .group-title-spaced {
-            margin-top: 4mm;
+            margin-top: 2mm;
         }
 
         .option {
-            margin-bottom: 2.2mm;
-            font-size: 8pt;
-            line-height: 1.3;
+            margin-bottom: 1.1mm;
+            font-size: 7.5pt;
+            line-height: 1.15;
         }
 
         .jenis-table td .option:last-child {
@@ -271,8 +276,8 @@
         }
 
         .approval {
-            margin-top: 6mm;
-            padding: 0 3mm 4mm;
+            margin-top: 2mm;
+            padding: 0 3mm 2mm;
             page-break-inside: avoid;
         }
 
@@ -289,13 +294,13 @@
         }
 
         .approval-signature-slot {
-            height: 20mm;
+            height: 14mm;
             text-align: center;
         }
 
         .signature-image {
             width: 55mm;
-            height: 18.3mm;
+            height: 13mm;
             margin-top: 1mm;
         }
 
@@ -410,14 +415,14 @@
                     <div class="group-title">1. Izin</div>
                     @foreach ($groups['Izin'] as $jenis)
                         <div class="option">
-                            <span class="checkbox {{ $selectedJenis === $jenis ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis ? '&#10004;' : '' !!}</span>{{ $jenis }}@if (in_array($jenis, $jamOptions, true)), jam<span class="time-line">{{ $selectedJenis === $jenis ? ($jamPengajuan ?? '') : '' }}</span>@endif
+                            <span class="checkbox {{ $selectedJenis === $jenis && $kategori === 'Izin' ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis && $kategori === 'Izin' ? '&#10004;' : '' !!}</span>{{ $jenis }}@if (in_array($jenis, $jamOptions, true)), jam<span class="time-line">{{ $selectedJenis === $jenis && $kategori === 'Izin' ? ($jamPengajuan ?? '') : '' }}</span>@endif
                         </div>
                     @endforeach
 
                     <div class="group-title group-title-spaced">2. Cuti</div>
                     @foreach ($groups['Cuti'] as $jenis)
                         <div class="option">
-                            <span class="checkbox {{ $selectedJenis === $jenis ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis ? '&#10004;' : '' !!}</span>{{ $jenis }}
+                            <span class="checkbox {{ $selectedJenis === $jenis && $kategori === 'Cuti' ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis && $kategori === 'Cuti' ? '&#10004;' : '' !!}</span>{{ $jenis }}
                         </div>
                     @endforeach
                 </td>
@@ -425,7 +430,7 @@
                     <div class="group-title">3. Dinas Luar</div>
                     @foreach ($groups['Dinas Luar'] as $jenis)
                         <div class="option">
-                            <span class="checkbox {{ $selectedJenis === $jenis ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis ? '&#10004;' : '' !!}</span>{{ $jenis }}
+                            <span class="checkbox {{ $selectedJenis === $jenis && $kategori === 'Dinas Luar' ? 'checkbox-checked' : '' }}">{!! $selectedJenis === $jenis && $kategori === 'Dinas Luar' ? '&#10004;' : '' !!}</span>{{ $jenis }}
                         </div>
                     @endforeach
                 </td>

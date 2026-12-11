@@ -7,8 +7,8 @@ return [
     | Divisions that can open the content calendar
     |--------------------------------------------------------------------------
     |
-    | Employees in these divisions can view the calendar and edit or comment
-    | on its events. Matching is case-insensitive and checks stable division
+    | Employees in these divisions can view the shared calendar. Markom and
+    | company leadership can make changes. Matching checks stable division
     | codes first, then display names, then explicit ids.
     |
     */

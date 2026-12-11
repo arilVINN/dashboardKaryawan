@@ -56,7 +56,7 @@ class BookingRequestTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('success', 'Permintaan booking berhasil dikirim dan menunggu persetujuan.');
         $this->actingAs($this->staff)
-            ->from('/pesan')
+            ->from(url('/pesan'))
             ->post('/booking', $this->bookingData(['jam_mulai' => '10:30', 'jam_selesai' => '11:30']))
             ->assertRedirect('/pesan')
             ->assertSessionHasErrors('jam_mulai');
@@ -71,7 +71,7 @@ class BookingRequestTest extends TestCase
         ]);
         $this->actingAs($this->staff)->post('/booking', $vehicleBooking)->assertRedirect();
         $this->actingAs($this->staff)
-            ->from('/pesan')
+            ->from(url('/pesan'))
             ->post('/booking', array_merge($vehicleBooking, ['jam_mulai' => '10:30', 'jam_selesai' => '11:30']))
             ->assertRedirect('/pesan')
             ->assertSessionHasErrors([
@@ -105,7 +105,7 @@ class BookingRequestTest extends TestCase
         ]);
 
         $this->actingAs($this->staff)
-            ->from('/pesan')
+            ->from(url('/pesan'))
             ->post('/booking', $this->bookingData(['jam_mulai' => '10:30', 'jam_selesai' => '11:30']))
             ->assertRedirect('/pesan')
             ->assertSessionHasErrors('jam_mulai');

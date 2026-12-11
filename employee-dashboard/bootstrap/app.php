@@ -2,10 +2,15 @@
 
 use App\Http\Middleware\ApiResponseFormatter;
 use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\CrossOriginProtection;
 use App\Http\Middleware\DenySuperAdmin;
 use App\Http\Middleware\EnsureAccountSecurity;
+use App\Http\Middleware\EnsureCindyFinanceStaff;
 use App\Http\Middleware\EnsureKadivFinance;
 use App\Http\Middleware\EnsureTokenAccountSecurity;
+use App\Http\Middleware\GlobalThreatProtection;
+use App\Http\Middleware\SecurityHeaders;
+use App\Models\User2;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -29,6 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(SecurityHeaders::class);
+        $middleware->append(GlobalThreatProtection::class);
+        $middleware->append(CrossOriginProtection::class);
+
         // Trust only explicitly configured proxies. Trusting "*" lets a client
         // spoof X-Forwarded-For, which resets IP-keyed login throttling.
         $trustedProxies = array_values(array_filter(array_map(
@@ -38,15 +47,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->trustProxies(at: $trustedProxies);
 
-        $middleware->validateCsrfTokens(except: [
-            'login',
-            'api/login',
-            'staff/pesan/send',
-        ]);
+        // All web POST/PUT/PATCH/DELETE requests require Laravel's CSRF token.
+        // API routes use Sanctum bearer tokens and are not session-CSRF routes.
 
         $middleware->alias([
             'role' => CheckRole::class,
             'kadiv.finance' => EnsureKadivFinance::class,
+            'cindy.finance' => EnsureCindyFinanceStaff::class,
             'deny.superadmin' => DenySuperAdmin::class,
             'gateway.throttle' => ThrottleRequests::class,
             'gateway.format' => ApiResponseFormatter::class,
@@ -99,7 +106,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Helper untuk redirect pengguna browser ke dashboard peran masing-masing dengan pesan toast
             $redirectToDashboard = function (string $key, string $message, int $status = 500) use ($request) {
                 $user = $request->user() ?: auth()->user();
-                $role = strtolower($user?->role?->nama_role ?? '');
+                $role = $user instanceof User2
+                    ? $user->primaryRoleName()
+                    : strtolower((string) ($user?->role?->nama_role ?? ''));
 
                 $dashboardRoute = match ($role) {
                     'direktur', 'direksi' => 'direktur.dashboard',

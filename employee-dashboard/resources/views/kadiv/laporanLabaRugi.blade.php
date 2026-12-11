@@ -10,7 +10,7 @@
 
 <body class="bg-[#F4F7F9] flex h-screen overflow-hidden">
 
-    @include('component_kadiv.sidebar')
+    @include(auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? 'component.sidebar' : 'component_kadiv.sidebar')
 
     <div class="flex-1 flex flex-col h-screen min-w-0 overflow-hidden">
         @include('component.topbar')
@@ -18,7 +18,7 @@
         <main class="flex-1 overflow-y-auto bg-[#F4F7F9] p-4 pb-10 sm:p-6 lg:p-8">
             @include('component.breadcrumbs', [
                 'rootText' => 'Dashboard',
-                'rootUrl' => url('/kadiv/dashboard'),
+                'rootUrl' => auth()->user()?->isCindyFinanceStaff() && ! auth()->user()?->hasRole('kadiv') && ! auth()->user()?->isDirektur() ? route('dashboard') : url('/kadiv/dashboard'),
                 'currentPage' => 'Laporan Laba / Rugi',
                 'inline' => true,
             ])
@@ -87,7 +87,7 @@
 
             <div class="mt-5 flex flex-wrap items-center gap-3">
                 <div class="inline-flex h-9 shrink-0 items-stretch overflow-hidden rounded-lg border border-[#D5DEE3] bg-white">
-                    <a href="{{ route('kadiv.laporanLabaRugi', ['periode' => $prevPeriode, 'minggu_ke' => $mingguKe]) }}"
+                    <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi' : 'kadiv.laporanLabaRugi', ['periode' => $prevPeriode, 'minggu_ke' => $mingguKe]) }}"
                         aria-label="Periode sebelumnya"
                         class="inline-flex h-9 w-9 items-center justify-center text-[#4B5563] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#146C94]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
@@ -99,7 +99,7 @@
                         class="flex min-w-[140px] items-center justify-center border-x border-[#D5DEE3] px-3 text-[13px] font-medium text-[#172B36]">
                         {{ $periodeLabel }}
                     </span>
-                    <a href="{{ route('kadiv.laporanLabaRugi', ['periode' => $nextPeriode, 'minggu_ke' => $mingguKe]) }}"
+                    <a href="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi' : 'kadiv.laporanLabaRugi', ['periode' => $nextPeriode, 'minggu_ke' => $mingguKe]) }}"
                         aria-label="Periode berikutnya"
                         class="inline-flex h-9 w-9 items-center justify-center text-[#4B5563] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#146C94]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
@@ -109,7 +109,7 @@
                     </a>
                 </div>
 
-                <form method="GET" action="{{ route('kadiv.laporanLabaRugi') }}">
+                <form method="GET" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi' : 'kadiv.laporanLabaRugi') }}">
                     <input type="hidden" name="periode" value="{{ $periode }}">
                     <select name="minggu_ke" onchange="this.form.submit()" aria-label="Minggu"
                         class="h-9 w-full rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] font-medium text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94] sm:w-[180px]">
@@ -270,7 +270,7 @@
                 </button>
             </div>
 
-            <form method="POST" action="{{ route('kadiv.laporanLabaRugi.store') }}" enctype="multipart/form-data"
+            <form method="POST" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi.store' : 'kadiv.laporanLabaRugi.store') }}" enctype="multipart/form-data"
                 class="mt-4 space-y-4">
                 @csrf
 

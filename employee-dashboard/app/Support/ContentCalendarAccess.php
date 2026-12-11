@@ -8,11 +8,6 @@ use App\Models\User2;
 
 class ContentCalendarAccess
 {
-    /** Divisi dengan aturan CRUD khusus (kode / nama). */
-    private const RESTRICTED_KODE = 'PB';
-
-    private const RESTRICTED_NAMA = 'publikasi buku';
-
     /** @var array<string, bool> */
     private static array $cache = [];
 
@@ -73,11 +68,7 @@ class ContentCalendarAccess
     }
 
     /**
-     * Whether the user may create/edit/delete content-calendar events.
-     *
-     * In Publikasi Buku only the division head (kadiv) and Markom may manage
-     * events; other employees may view the calendar and add comments.
-     * Other divisions (including HR) keep full access as before.
+     * Markom users and company leadership may manage the shared calendar.
      */
     public static function canManage(?User2 $user): bool
     {
@@ -89,103 +80,42 @@ class ContentCalendarAccess
             return true;
         }
 
-        $division = $user->karyawan?->divisi;
-
-        if ($division === null) {
-            return false;
-        }
-
-        if (self::isRestrictedDivision($division)) {
-            return (bool) $user->karyawan?->isKadiv()
-                || (bool) $user->karyawan?->isMarkom();
-        }
-
-        return true;
-    }
-
-    /**
-     * Only division heads (kadiv) and directors may add social media accounts.
-     */
-    public static function canManageAccounts(?User2 $user): bool
-    {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if ($user->isDirektur()) {
-            return true;
-        }
-
-        return (bool) $user->karyawan?->isKadiv();
-    }
-
-    /**
-     * Only HR and Markom may add new jenis konten / konten pillar options.
-     * Everyone who can open the calendar can still use the existing options.
-     */
-    public static function canManageOptions(?User2 $user): bool
-    {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if ($user->isDirektur()) {
-            return true;
-        }
-
         $karyawan = $user->karyawan;
-
         if ($karyawan === null) {
             return false;
         }
 
-        $code = strtoupper(trim((string) $karyawan->divisi?->kode_divisi));
-        $name = strtolower(trim((string) $karyawan->divisi?->nama_divisi));
+        $division = $karyawan->divisi;
+        $code = strtoupper(trim((string) $division?->kode_divisi));
+        $name = mb_strtolower(trim((string) $division?->nama_divisi));
 
-        return $code === 'HR'
+        return $karyawan->isMarkom()
             || $code === 'MARKOM'
-            || str_contains($name, 'markom')
-            || $karyawan->isMarkom();
-    }
-
-    private static function isRestrictedDivision(Divisi $division): bool
-    {
-        return strtoupper(trim((string) $division->kode_divisi)) === self::RESTRICTED_KODE
-            || mb_strtolower(trim((string) $division->nama_divisi)) === self::RESTRICTED_NAMA;
+            || str_contains($name, 'markom');
     }
 
     /**
-     * MARKOM, HR, and Direktur/Superadmin can view and filter content across all divisions.
-     * Isolated content divisions (Buku, Jurnal, Event) only see their own division.
+     * Markom users and company leadership may manage shared social media accounts.
+     */
+    public static function canManageAccounts(?User2 $user): bool
+    {
+        return self::canManage($user);
+    }
+
+    /**
+     * Markom users and company leadership may manage shared content types and pillars.
+     */
+    public static function canManageOptions(?User2 $user): bool
+    {
+        return self::canManage($user);
+    }
+
+    /**
+     * Every division allowed to open the calendar sees the shared content list.
      */
     public static function canSeeAllDivisions(?User2 $user): bool
     {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if ($user->isDirektur()) {
-            return true;
-        }
-
-        $division = $user->karyawan?->divisi;
-        if ($division === null) {
-            return false;
-        }
-
-        return ! self::isIsolatedDivision($division);
-    }
-
-    private static function isIsolatedDivision(Divisi $division): bool
-    {
-        $code = strtoupper(trim((string) $division->kode_divisi));
-        $name = mb_strtolower(trim((string) $division->nama_divisi));
-
-        return in_array($code, ['PB', 'PJ', 'AE'], true)
-            || str_contains($name, 'publikasi buku')
-            || str_contains($name, 'penerbit buku')
-            || str_contains($name, 'publikasi jurnal')
-            || str_contains($name, 'academic event');
+        return self::allows($user);
     }
 
     /**
@@ -205,26 +135,7 @@ class ContentCalendarAccess
      */
     public static function canViewEvent(?User2 $user, ContentEvent $event): bool
     {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if (self::canSeeAllDivisions($user)) {
-            return true;
-        }
-
-        if ($event->divisi_id_divisi === null && $event->created_by === null) {
-            return true;
-        }
-
-        $userDivId = $user?->karyawan?->divisi_id_divisi;
-        if (! $userDivId) {
-            return false;
-        }
-
-        $eventDivId = $event->divisi_id_divisi ?? $event->creator?->karyawan?->divisi_id_divisi;
-
-        return $eventDivId === $userDivId;
+        return self::allows($user);
     }
 
     /**

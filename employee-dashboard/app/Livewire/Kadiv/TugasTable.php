@@ -7,6 +7,7 @@ use App\Models\Tugas;
 use App\Models\User2;
 use App\Queries\KadivStaffQuery;
 use App\Queries\KadivTugasQuery;
+use App\Support\FileStorage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Url;
@@ -186,7 +187,7 @@ class TugasTable extends Component
         }
 
         try {
-            $filePath = $this->attachment ? \App\Support\FileStorage::storeWithOriginalName($this->attachment, 'tugas_pendukung') : null;
+            $filePath = $this->attachment ? FileStorage::storeWithOriginalName($this->attachment, 'tugas_pendukung') : null;
             $deadline = Carbon::parse($this->tenggat)->format('Y-m-d H:i:s');
 
             foreach ($recipients as $karyawanId) {

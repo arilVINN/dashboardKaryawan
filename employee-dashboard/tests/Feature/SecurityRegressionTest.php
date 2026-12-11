@@ -165,7 +165,7 @@ class SecurityRegressionTest extends TestCase
         );
     }
 
-    public function test_hrd_rejects_javascript_link(): void
+    public function test_hrd_rejects_javascript_link_with_field_error(): void
     {
         $hrd = $this->createHrd();
         $staff = $this->createStaff('KRY-S1', 'staffsatu');
@@ -182,7 +182,7 @@ class SecurityRegressionTest extends TestCase
             ->assertJsonStructure(['data' => ['link_lampiran']]);
     }
 
-    public function test_staff_submit_rejects_javascript_link(): void
+    public function test_staff_submit_rejects_javascript_link_with_field_error(): void
     {
         $staff = $this->createStaff('KRY-S1', 'staffsatu');
         $tugas = Tugas::create([

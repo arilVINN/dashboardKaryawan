@@ -65,7 +65,7 @@ class HrdKaryawanController extends Controller
         Gate::authorize('deactivate', $karyawan);
 
         // 1 & 2. Proteksi penonaktifan akun HRD terakhir & penonaktifan akun diri sendiri
-        $authUser = $request->user() ?: auth()->user();
+        $authUser = auth()->user();
         if ($errorMsg = HrdProtectionService::validateDeactivation($authUser, $karyawan)) {
             return back()->with('error', $errorMsg);
         }

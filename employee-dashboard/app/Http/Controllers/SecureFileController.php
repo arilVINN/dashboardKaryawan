@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\BookTracking;
 use App\Models\DailyJournal;
 use App\Models\JournalTracking;
+use App\Models\KCatatanKeuanganPub;
 use App\Models\KLabaRugi;
 use App\Models\KPemasukan;
+use App\Models\KPenerimaanDana;
 use App\Models\KPengeluaran;
 use App\Models\KPermintDana;
 use App\Models\Pesan;
@@ -15,7 +17,9 @@ use App\Models\SuratIzin;
 use App\Models\TowerDatabase;
 use App\Models\Tugas;
 use App\Models\User2;
+use App\Support\BookTrackingAccess;
 use App\Support\FileStorage;
+use App\Support\JournalTrackingAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
@@ -56,7 +60,7 @@ class SecureFileController extends Controller
         /** @var FilesystemAdapter $filesystem */
         $filesystem = Storage::disk($disk);
 
-        return $filesystem->download($path, basename($path), [
+        return $filesystem->download($path, $this->downloadName($record, $path), [
             'Content-Type' => $this->mime($path),
             // Sensitive documents must not be cached by shared proxies or the
             // browser history of a shared workstation.
@@ -118,6 +122,24 @@ class SecureFileController extends Controller
             str_starts_with($path, 'keuangan/pemasukan/') => KPemasukan::query()
                 ->where('bukti_dokumen', $path)
                 ->first(),
+            str_starts_with($path, 'keuangan/penerimaan/invoice/') => KPenerimaanDana::query()
+                ->where('invoice', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/penerimaan/bukti-transfer/') => KPenerimaanDana::query()
+                ->where('bukti_transfer', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-dp-klien/') => KCatatanKeuanganPub::query()
+                ->where('bukti_tf_dp', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-pelunasan-klien/') => KCatatanKeuanganPub::query()
+                ->where('bukti_tf_pelunasan', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-dp-vendor/') => KCatatanKeuanganPub::query()
+                ->where('bukti_dp_vendor', $path)
+                ->first(),
+            str_starts_with($path, 'keuangan/catatan-keuangan/bukti-pelunasan-vendor/') => KCatatanKeuanganPub::query()
+                ->where('bukti_pelunasan_vendor', $path)
+                ->first(),
             str_starts_with($path, 'keuangan/pengeluaran/'),
             str_starts_with($path, 'keuangan/pencairan/') => KPengeluaran::query()
                 ->where('bukti_pencairan', $path)
@@ -138,14 +160,14 @@ class SecureFileController extends Controller
 
         return match ($prefix) {
             'keuangan' => $this->canViewFinance($user, $record),
-            'pesan-lampiran', 'lampiran_pesan' => $this->canViewMessage($user, $record, $isExecutive, $isHrd),
+            'pesan-lampiran', 'lampiran_pesan' => $this->canViewMessage($user, $record, $isExecutive),
             'tugas_pendukung' => $this->canViewTask($user, $record, $isExecutive, $isHrd),
             'submissions', 'revisi' => $this->canViewSubmission($user, $record, $isExecutive, $isHrd),
             'surat_izin' => $this->canViewSuratIzin($user, $record, $isExecutive, $isHrd),
             'daily-journals' => $this->canViewJournal($user, $record, $isExecutive, $isHrd),
             'tower_files' => $this->canViewTower($user, $record, $isExecutive, $isHrd),
-            'tracking-buku' => \App\Support\BookTrackingAccess::allows($user),
-            'tracking-jurnal' => \App\Support\JournalTrackingAccess::allows($user),
+            'tracking-buku' => BookTrackingAccess::allows($user),
+            'tracking-jurnal' => JournalTrackingAccess::allows($user),
             default => false,
         };
     }
@@ -168,16 +190,28 @@ class SecureFileController extends Controller
                 && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi;
         }
 
+        if ($record instanceof KPenerimaanDana) {
+            return $record->user_id_user === $user->id_user
+                || ($this->isKadiv($user)
+                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+        }
+
+        if ($record instanceof KCatatanKeuanganPub) {
+            return $record->user_id_user === $user->id_user
+                || ($this->isKadiv($user)
+                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+        }
+
         return false;
     }
 
-    private function canViewMessage(User2 $user, Model $record, bool $isExecutive, bool $isHrd): bool
+    private function canViewMessage(User2 $user, Model $record, bool $isExecutive): bool
     {
         if (! $record instanceof Pesan) {
             return false;
         }
 
-        if ($isExecutive || $isHrd) {
+        if ($isExecutive) {
             return true;
         }
 
@@ -195,6 +229,28 @@ class SecureFileController extends Controller
         }
 
         return false;
+    }
+
+    private function downloadName(Model $record, string $path): string
+    {
+        if ($record instanceof SubmitTugas) {
+            $originalName = match (true) {
+                $record->file_hasil === $path => $record->file_hasil_name,
+                $record->file_revisi === $path => $record->file_revisi_name,
+                default => null,
+            };
+
+            if (is_string($originalName) && trim($originalName) !== '') {
+                $name = basename(str_replace('\\', '/', trim($originalName)));
+                $name = preg_replace('/[\x00-\x1F\x7F]/', '_', $name) ?? '';
+
+                if ($name !== '' && $name !== '.' && $name !== '..') {
+                    return $name;
+                }
+            }
+        }
+
+        return FileStorage::originalFilename($path);
     }
 
     private function canViewTask(User2 $user, Model $record, bool $isExecutive, bool $isHrd): bool

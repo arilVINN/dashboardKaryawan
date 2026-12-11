@@ -59,6 +59,27 @@ class TugasApiTest extends TestCase
     }
 
     #[Test]
+    public function cindy_staff_can_open_all_division_finance_menus(): void
+    {
+        $cindy = User2::where('username', 'cindy')->firstOrFail();
+
+        $menus = [
+            '/staff/keuangan/pengajuan-dana',
+            '/staff/keuangan/penerimaan-dana',
+            '/staff/keuangan/catatan-keuangan',
+            '/staff/keuangan/laporan-laba-rugi',
+        ];
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            foreach ($menus as $url) {
+                $this->actingAs($cindy)
+                    ->get($url)
+                    ->assertOk();
+            }
+        }
+    }
+
+    #[Test]
     public function staff_bisa_melihat_daftar_tugas()
     {
         $user = User2::where('username', 'cindy')->first();

@@ -470,7 +470,7 @@
 
     {{-- Modal Tambah / Edit Data Jurnal --}}
     @if ($showModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)]">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>
@@ -669,7 +669,7 @@
 
     {{-- Modal Quick Upload File (LOA / Bukti TF) --}}
     @if ($showFileModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)]">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
                     <div>

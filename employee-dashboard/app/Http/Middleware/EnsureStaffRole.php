@@ -45,7 +45,7 @@ class EnsureStaffRole
                 return response()->json(['message' => 'Akses hanya diberikan kepada Staff.'], 403);
             }
 
-            $userRole = strtolower($user->role?->nama_role ?? '');
+            $userRole = $user->primaryRoleName();
             $dashboardRoute = self::DASHBOARD_ROUTES[$userRole] ?? 'login';
 
             return redirect()->route($dashboardRoute)

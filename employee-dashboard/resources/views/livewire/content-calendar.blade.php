@@ -549,7 +549,7 @@
             @change="if ($wire.get('formOpen')) dirty = true"
             @keydown.tab="trap($event)">
             <div data-modal-panel role="dialog" aria-modal="true" aria-labelledby="content-modal-title" tabindex="-1"
-                class="flex max-h-[90vh] w-[92vw] max-w-[980px] flex-col overflow-hidden rounded-[14px] bg-white shadow-2xl focus:outline-none">
+                class="flex h-[85vh] w-[92vw] max-w-[980px] flex-col overflow-hidden rounded-[14px] bg-white shadow-2xl focus:outline-none">
 
                 {{-- Top row --}}
                 <div class="flex items-center justify-between gap-3 px-7 pt-5">
@@ -583,12 +583,6 @@
                                 </button>
                             @endif
                         @endif
-                        <button type="button" @click="requestClose()" aria-label="Tutup modal"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-slate-100 hover:text-[#172B36] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12"></path>
-                            </svg>
-                        </button>
                     </div>
                 </div>
 
@@ -804,9 +798,9 @@
                                 @foreach ($todos as $index => $todo)
                                     <li wire:key="content-todo-{{ $index }}" class="flex items-center gap-2">
                                         @if ($readOnly)
-                                            <input type="checkbox" @checked($todo['done']) wire:click="toggleTodo({{ $index }})"
-                                                aria-label="{{ $todo['done'] ? 'Batalkan '.$todo['text'] : 'Tandai '.$todo['text'] }}"
-                                                class="h-4 w-4 shrink-0 cursor-pointer rounded border-[#CBD5E1] text-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                                            <input type="checkbox" @checked($todo['done']) disabled
+                                                aria-label="{{ $todo['done'] ? 'Selesai: '.$todo['text'] : $todo['text'] }}"
+                                                class="h-4 w-4 shrink-0 rounded border-[#CBD5E1] text-[#146C94]">
                                             <span class="min-w-0 flex-1 py-1.5 text-sm {{ $todo['done'] ? 'text-[#8A96A3] line-through' : 'text-[#172B36]' }}">
                                                 {{ $todo['text'] }}
                                             </span>
@@ -932,7 +926,7 @@
                     @if ($formOpen)
                         <div class="mt-6 border-t border-[#E8EDF2] pt-5">
                             <label for="content-form-comment" class="block text-[14px] font-semibold text-[#172B36]">Komentar</label>
-                            @if (! $readOnly)
+                            @if ($canManageEvents)
                                 <textarea id="content-form-comment" wire:model="commentBody" rows="2" maxlength="1000"
                                     placeholder="Tulis komentar pertama untuk event ini (opsional)..."
                                     class="mt-2 min-h-[76px] w-full resize-y rounded-lg border border-[#D5DEE3] bg-white p-3 text-sm leading-relaxed text-[#172B36] placeholder:text-[#8A96A3] focus:border-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]"></textarea>
@@ -986,21 +980,23 @@
                                 <p class="text-sm text-[#4B5563]">Belum ada komentar.</p>
                             @endif
 
-                            <div class="mt-3">
-                                <label for="content-comment" class="sr-only">Tulis komentar</label>
-                                <textarea id="content-comment" wire:model="commentBody" rows="2" maxlength="1000"
-                                    placeholder="Tulis komentar..."
-                                    class="min-h-[76px] w-full resize-y rounded-lg border border-[#D5DEE3] bg-white p-3 text-sm leading-relaxed text-[#172B36] placeholder:text-[#8A96A3] focus:border-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]"></textarea>
-                                @error('commentBody')
-                                    <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
-                                @enderror
-                                <div class="mt-2 flex justify-end">
-                                    <button type="button" wire:click="addComment"
-                                        class="inline-flex h-9 items-center rounded-lg bg-[#0097B2] px-4 text-sm font-semibold text-white transition hover:bg-[#0086A0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
-                                        Kirim
-                                    </button>
+                            @if ($canManageEvents)
+                                <div class="mt-3">
+                                    <label for="content-comment" class="sr-only">Tulis komentar</label>
+                                    <textarea id="content-comment" wire:model="commentBody" rows="2" maxlength="1000"
+                                        placeholder="Tulis komentar..."
+                                        class="min-h-[76px] w-full resize-y rounded-lg border border-[#D5DEE3] bg-white p-3 text-sm leading-relaxed text-[#172B36] placeholder:text-[#8A96A3] focus:border-[#146C94] focus:outline-none focus:ring-2 focus:ring-[#146C94]"></textarea>
+                                    @error('commentBody')
+                                        <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
+                                    @enderror
+                                    <div class="mt-2 flex justify-end">
+                                        <button type="button" wire:click="addComment"
+                                            class="inline-flex h-9 items-center rounded-lg bg-[#0097B2] px-4 text-sm font-semibold text-white transition hover:bg-[#0086A0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
+                                            Kirim
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
                         </div>
                     @endif
 
@@ -1016,7 +1012,7 @@
                 </div>
 
                 {{-- Footer --}}
-                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF2] px-7 py-4">
+                <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E8EDF2] bg-white px-7 py-4">
                     @if ($formOpen)
                         <span></span>
                         <div class="ml-auto flex items-center gap-2">
@@ -1040,7 +1036,7 @@
                                     Hapus
                                 </button>
                             @endif
-                            <button type="button" @click="requestClose()"
+                            <button type="button" @click="requestClose()" aria-label="Tutup modal"
                                 class="inline-flex h-9 items-center rounded-lg border border-[#E2E8EC] bg-white px-4 text-sm font-medium text-[#4B5563] transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
                                 Tutup
                             </button>

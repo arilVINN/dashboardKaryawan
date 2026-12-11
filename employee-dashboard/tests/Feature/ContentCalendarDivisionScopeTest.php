@@ -10,7 +10,6 @@ use App\Models\Karyawan;
 use App\Models\Role;
 use App\Models\User2;
 use App\Support\ContentCalendarAccess;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -77,7 +76,7 @@ class ContentCalendarDivisionScopeTest extends TestCase
         ]);
     }
 
-    public function test_divisions_are_isolated_while_markom_sees_and_filters_all_divisions(): void
+    public function test_allowed_divisions_share_read_only_calendar_and_markom_can_manage_all_divisions(): void
     {
         $bukuEvent = ContentEvent::create([
             'title' => 'Konten Buku Baru',
@@ -106,26 +105,22 @@ class ContentCalendarDivisionScopeTest extends TestCase
             'created_by' => $this->eventKadiv->id_user,
         ]);
 
-        // Buku only sees Buku
-        Livewire::actingAs($this->bukuKadiv)
-            ->test(ContentCalendar::class)
-            ->assertSee('Konten Buku Baru')
-            ->assertDontSee('Konten Jurnal Baru')
-            ->assertDontSee('Konten Academic Event');
+        foreach ([$this->bukuKadiv, $this->jurnalKadiv, $this->eventKadiv] as $viewer) {
+            Livewire::actingAs($viewer)
+                ->test(ContentCalendar::class)
+                ->set('view', 'daftar')
+                ->assertSee('Konten Buku Baru')
+                ->assertSee('Konten Jurnal Baru')
+                ->assertSee('Konten Academic Event')
+                ->assertDontSee('id="content-add-event"');
+        }
 
-        // Jurnal only sees Jurnal
         Livewire::actingAs($this->jurnalKadiv)
             ->test(ContentCalendar::class)
-            ->assertSee('Konten Jurnal Baru')
-            ->assertDontSee('Konten Buku Baru')
-            ->assertDontSee('Konten Academic Event');
-
-        // Event only sees Event
-        Livewire::actingAs($this->eventKadiv)
-            ->test(ContentCalendar::class)
-            ->assertSee('Konten Academic Event')
-            ->assertDontSee('Konten Buku Baru')
-            ->assertDontSee('Konten Jurnal Baru');
+            ->call('openEvent', $bukuEvent->id)
+            ->assertSet('readOnly', true)
+            ->call('moveEvent', $bukuEvent->id, now()->addDay()->toDateString())
+            ->assertForbidden();
 
         // Markom sees all 3 + division labels and can filter by division
         Livewire::actingAs($this->markomStaff)
@@ -153,16 +148,14 @@ class ContentCalendarDivisionScopeTest extends TestCase
 
         Livewire::actingAs($this->bukuKadiv)
             ->test(ContentCalendar::class)
+            ->set('view', 'daftar')
             ->assertSee('Promo Buku Dari Markom');
 
         Livewire::actingAs($this->jurnalKadiv)
             ->test(ContentCalendar::class)
-            ->assertDontSee('Promo Buku Dari Markom');
-
-        // Buku cannot directly open Jurnal's event modal
-        Livewire::actingAs($this->bukuKadiv)
-            ->test(ContentCalendar::class)
+            ->set('view', 'daftar')
+            ->assertSee('Promo Buku Dari Markom')
             ->call('openEvent', $jurnalEvent->id)
-            ->assertForbidden();
+            ->assertSet('readOnly', true);
     }
 }

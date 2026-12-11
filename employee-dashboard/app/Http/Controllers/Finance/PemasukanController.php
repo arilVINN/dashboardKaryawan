@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Divisi;
 use App\Models\KPemasukan;
 use App\Services\Finance\JurnalEntryService;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,7 +68,7 @@ class PemasukanController extends Controller
         ]);
 
         if ($request->hasFile('bukti_dokumen')) {
-            $data['bukti_dokumen'] = \App\Support\FileStorage::storeWithOriginalName(
+            $data['bukti_dokumen'] = FileStorage::storeWithOriginalName(
                 $request->file('bukti_dokumen'),
                 'keuangan/pemasukan'
             );

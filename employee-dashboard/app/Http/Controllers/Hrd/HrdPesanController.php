@@ -136,7 +136,7 @@ class HrdPesanController extends Controller
 
         $filePath = null;
         if ($request->hasFile('file_lampiran')) {
-            $filePath = \App\Support\FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'lampiran_pesan');
+            $filePath = FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'lampiran_pesan');
         }
 
         $pesan = Pesan::create([
@@ -268,7 +268,7 @@ class HrdPesanController extends Controller
         }
 
         $storedPath = $request->hasFile('file_lampiran')
-            ? \App\Support\FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'pesan-lampiran')
+            ? FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'pesan-lampiran')
             : null;
 
         try {

@@ -149,7 +149,7 @@ class HrdStaffCrudTest extends TestCase
     public function test_departure_date_cannot_be_in_the_future(): void
     {
         $this->actingAs($this->hrd)
-            ->from('/hrd/detailKaryawan/KRY-1')
+            ->from(url('/hrd/detailKaryawan/KRY-1'))
             ->patch('/hrd/detailKaryawan/KRY-1/keluar', [
                 'tanggal_keluar' => now()->addDay()->toDateString(),
             ])
