@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Notifikasi;
 use App\Models\SuratIzin;
 use App\Models\User2;
+use App\Support\FileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -97,7 +98,7 @@ class SuratIzinController extends Controller
             'tanggal_selesai' => $data['tanggal_selesai'],
             'keterangan' => $data['keterangan'] ?? null,
             'file' => $request->hasFile('file')
-                ? \App\Support\FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
+                ? FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
             'status' => 'Pending',
             'tahap' => $tahap,
         ]);

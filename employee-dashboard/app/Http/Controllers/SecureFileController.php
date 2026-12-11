@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\BookTracking;
 use App\Models\DailyJournal;
-use App\Models\KCatatanKeuanganPub;
 use App\Models\JournalTracking;
+use App\Models\KCatatanKeuanganPub;
 use App\Models\KLabaRugi;
 use App\Models\KPemasukan;
 use App\Models\KPenerimaanDana;
@@ -17,7 +17,9 @@ use App\Models\SuratIzin;
 use App\Models\TowerDatabase;
 use App\Models\Tugas;
 use App\Models\User2;
+use App\Support\BookTrackingAccess;
 use App\Support\FileStorage;
+use App\Support\JournalTrackingAccess;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
@@ -164,8 +166,8 @@ class SecureFileController extends Controller
             'surat_izin' => $this->canViewSuratIzin($user, $record, $isExecutive, $isHrd),
             'daily-journals' => $this->canViewJournal($user, $record, $isExecutive, $isHrd),
             'tower_files' => $this->canViewTower($user, $record, $isExecutive, $isHrd),
-            'tracking-buku' => \App\Support\BookTrackingAccess::allows($user),
-            'tracking-jurnal' => \App\Support\JournalTrackingAccess::allows($user),
+            'tracking-buku' => BookTrackingAccess::allows($user),
+            'tracking-jurnal' => JournalTrackingAccess::allows($user),
             default => false,
         };
     }

@@ -44,6 +44,8 @@ use App\Models\BookingRequest;
 use App\Models\Carousel;
 use App\Models\Divisi;
 use App\Services\BirthdayNotificationService;
+use App\Support\BookTrackingAccess;
+use App\Support\JournalTrackingAccess;
 use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -108,13 +110,13 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
     })->name('kalender-konten');
 
     Route::get('/tracking-buku', function () {
-        abort_unless(\App\Support\BookTrackingAccess::allows(auth()->user()), 403);
+        abort_unless(BookTrackingAccess::allows(auth()->user()), 403);
 
         return view('tracking-buku');
     })->name('tracking-buku');
 
     Route::get('/tracking-jurnal', function () {
-        abort_unless(\App\Support\JournalTrackingAccess::allows(auth()->user()), 403);
+        abort_unless(JournalTrackingAccess::allows(auth()->user()), 403);
 
         return view('tracking-jurnal');
     })->name('tracking-jurnal');

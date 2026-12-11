@@ -10,6 +10,7 @@ use App\Models\Divisi;
 use App\Models\KLabaRugi;
 use App\Models\Notifikasi;
 use App\Services\Finance\VerifikasiLaporanService;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -99,7 +100,7 @@ class LabaRugiController extends Controller
         }
 
         // Upload file bukti laporan
-        $data['bukti_laporan'] = \App\Support\FileStorage::storeWithOriginalName(
+        $data['bukti_laporan'] = FileStorage::storeWithOriginalName(
             $request->file('bukti_laporan'),
             'keuangan/laporan'
         );

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User2;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -11,7 +12,7 @@ class EnsureCindyFinanceStaff
     {
         $user = $request->user();
 
-        if (! $user instanceof \App\Models\User2) {
+        if (! $user instanceof User2) {
             return redirect()->route('login');
         }
 

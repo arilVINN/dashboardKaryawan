@@ -7,6 +7,7 @@ use App\Models\ContentEvent;
 use App\Models\ContentEventComment;
 use App\Models\ContentPillar;
 use App\Models\ContentType;
+use App\Models\Divisi;
 use App\Models\User2;
 use App\Support\ContentCalendarAccess;
 use App\Support\OptionColor;
@@ -1124,7 +1125,7 @@ class ContentCalendar extends Component
             $this->loadError = true;
         }
 
-        $divisionOptions = \App\Models\Divisi::query()
+        $divisionOptions = Divisi::query()
             ->orderBy('nama_divisi')
             ->get(['id_divisi', 'kode_divisi', 'nama_divisi']);
 

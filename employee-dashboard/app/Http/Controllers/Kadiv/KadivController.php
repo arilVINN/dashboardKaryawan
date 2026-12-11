@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kadiv;
 
 use App\Http\Controllers\Controller;
 use App\Models\SuratIzin;
+use App\Support\FileStorage;
 use Illuminate\Http\Request;
 
 /**
@@ -40,7 +41,7 @@ class KadivController extends Controller
             'tanggal_izin' => $data['tanggal_izin'],
             'keterangan' => $data['keterangan'] ?? null,
             'file' => $request->hasFile('file')
-                ? \App\Support\FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
+                ? FileStorage::storeWithOriginalName($request->file('file'), 'surat_izin') : null,
         ]);
 
         return back()->with('success', 'Surat izin berhasil dikirim');

@@ -12,6 +12,7 @@ use App\Models\KPengeluaran;
 use App\Models\KPermintDana;
 use App\Models\Notifikasi;
 use App\Services\Finance\PermintaanDanaService;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -272,7 +273,7 @@ class PermintaanDanaController extends Controller
         ]);
 
         if ($request->hasFile('lampiran_proposal')) {
-            $data['lampiran_proposal'] = \App\Support\FileStorage::storeWithOriginalName(
+            $data['lampiran_proposal'] = FileStorage::storeWithOriginalName(
                 $request->file('lampiran_proposal'),
                 'keuangan/proposal'
             );

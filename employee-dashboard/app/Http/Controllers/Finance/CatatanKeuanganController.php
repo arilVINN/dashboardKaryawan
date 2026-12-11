@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Models\Divisi;
 use App\Models\KCatatanKeuanganPub;
+use App\Models\User2;
 use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -211,8 +213,8 @@ class CatatanKeuanganController extends Controller
         $user = Auth::user();
         $divisiId = $user?->karyawan?->divisi_id_divisi;
 
-        if (! $divisiId && $user instanceof \App\Models\User2 && $user->isCindyFinanceStaff()) {
-            $divisiId = \App\Models\Divisi::where('kode_divisi', 'PB')
+        if (! $divisiId && $user instanceof User2 && $user->isCindyFinanceStaff()) {
+            $divisiId = Divisi::where('kode_divisi', 'PB')
                 ->value('id_divisi');
         }
 

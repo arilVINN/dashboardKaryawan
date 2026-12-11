@@ -353,7 +353,7 @@ class ConversationWorkspaceTest extends TestCase
 
     public function test_hrd_cannot_see_other_users_conversations_and_can_message_any_active_user(): void
     {
-        \App\Models\Role::firstOrCreate(['id_role' => 'ROLE-SA'], ['nama_role' => 'superadmin']);
+        Role::firstOrCreate(['id_role' => 'ROLE-SA'], ['nama_role' => 'superadmin']);
         $other = $this->account('KRY-O', 'Staff Lain', 'DIV-IT', 'ROLE-STAFF', 'staff.lain');
         $superadmin = $this->account('KRY-SA', 'Jeffry Bos', 'DIV-IT', 'ROLE-SA', 'superadmin');
         $this->message('P-1', $this->kadiv, $other, 'Pesan pribadi');
