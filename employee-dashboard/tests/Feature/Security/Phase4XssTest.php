@@ -41,7 +41,7 @@ class Phase4XssTest extends TestCase
             'username' => 'staff',
             'password' => '<script>alert(1)</script>',
         ])->assertUnprocessable()
-            ->assertJsonPath('data.payload.0', 'Payload tidak aman: kode HTML atau XSS terdeteksi.');
+            ->assertJsonPath('data.password.0', 'Payload tidak aman: kode HTML atau XSS terdeteksi.');
     }
 
     public function test_global_middleware_rejects_sql_injection_payload(): void

@@ -251,7 +251,7 @@
     {{-- Modal Tambah / Edit Naskah --}}
     @if ($showModal)
         <div wire:click.self="closeModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                     <div>
@@ -402,7 +402,7 @@
     {{-- Modal Quick Upload File (Green Column Slot) --}}
     @if ($showFileModal)
         <div wire:click.self="closeFileModal"
-            class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-emerald-50/70">
                     <div>

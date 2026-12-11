@@ -106,9 +106,9 @@ class DivisionHierarchyTest extends TestCase
             $this->assertTrue($division->penanggungJawab()->isKadiv());
         }
 
-        $this->assertNull(
-            Divisi::where('nama_divisi', 'Publikasi Jurnal')->firstOrFail()->penanggungJawab()
-        );
+        $jurnalLead = Divisi::where('nama_divisi', 'Publikasi Jurnal')->firstOrFail()->penanggungJawab();
+        $this->assertSame('Annisa', $jurnalLead?->nama);
+        $this->assertTrue($jurnalLead?->isKadiv());
 
         $this->assertSame([
             'Direktur Utama',

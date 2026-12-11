@@ -13,8 +13,9 @@ use Illuminate\Support\Str;
  * Builds the "one conversation per participant pair" view of the pesan data.
  *
  * - Staff and Kadiv only see conversations they participate in.
- * - HRD sees every conversation in the organisation (monitoring), but can
- *   only reply to conversations they participate in.
+ * - HRD can open organisation conversations by message id for monitoring, but
+ *   the inbox list only shows conversations they participate in and they can
+ *   only reply to those conversations.
  *
  * The class deliberately reads the existing `pesans` table without touching
  * the schema: replies keep pointing at their root (balasan_dari_id_pesan), and
@@ -56,6 +57,10 @@ class ConversationQuery
     public function conversations(string $search = '', string $filter = ''): array
     {
         $items = array_values($this->meta());
+
+        if ($this->mode === 'hrd') {
+            $items = array_values(array_filter($items, fn (array $item): bool => $item['is_participant']));
+        }
 
         $needle = mb_strtolower(trim($search));
         if ($needle !== '') {
@@ -325,10 +330,12 @@ class ConversationQuery
             'penerima.role',
         ]);
 
-        $query->where(function ($inner): void {
-            $inner->where('pengirim_id_user', $this->viewer->id_user)
-                ->orWhere('penerima_id_user', $this->viewer->id_user);
-        });
+        if ($this->mode !== 'hrd') {
+            $query->where(function ($inner): void {
+                $inner->where('pengirim_id_user', $this->viewer->id_user)
+                    ->orWhere('penerima_id_user', $this->viewer->id_user);
+            });
+        }
 
         return $this->messages = $query
             ->orderBy('created_at')

@@ -60,7 +60,7 @@ class SecureFileController extends Controller
         /** @var FilesystemAdapter $filesystem */
         $filesystem = Storage::disk($disk);
 
-        return $filesystem->download($path, basename($path), [
+        return $filesystem->download($path, $this->downloadName($record, $path), [
             'Content-Type' => $this->mime($path),
             // Sensitive documents must not be cached by shared proxies or the
             // browser history of a shared workstation.
@@ -160,7 +160,7 @@ class SecureFileController extends Controller
 
         return match ($prefix) {
             'keuangan' => $this->canViewFinance($user, $record),
-            'pesan-lampiran', 'lampiran_pesan' => $this->canViewMessage($user, $record, $isExecutive, $isHrd),
+            'pesan-lampiran', 'lampiran_pesan' => $this->canViewMessage($user, $record, $isExecutive),
             'tugas_pendukung' => $this->canViewTask($user, $record, $isExecutive, $isHrd),
             'submissions', 'revisi' => $this->canViewSubmission($user, $record, $isExecutive, $isHrd),
             'surat_izin' => $this->canViewSuratIzin($user, $record, $isExecutive, $isHrd),
@@ -205,13 +205,13 @@ class SecureFileController extends Controller
         return false;
     }
 
-    private function canViewMessage(User2 $user, Model $record, bool $isExecutive, bool $isHrd): bool
+    private function canViewMessage(User2 $user, Model $record, bool $isExecutive): bool
     {
         if (! $record instanceof Pesan) {
             return false;
         }
 
-        if ($isExecutive || $isHrd) {
+        if ($isExecutive) {
             return true;
         }
 
@@ -229,6 +229,28 @@ class SecureFileController extends Controller
         }
 
         return false;
+    }
+
+    private function downloadName(Model $record, string $path): string
+    {
+        if ($record instanceof SubmitTugas) {
+            $originalName = match (true) {
+                $record->file_hasil === $path => $record->file_hasil_name,
+                $record->file_revisi === $path => $record->file_revisi_name,
+                default => null,
+            };
+
+            if (is_string($originalName) && trim($originalName) !== '') {
+                $name = basename(str_replace('\\', '/', trim($originalName)));
+                $name = preg_replace('/[\x00-\x1F\x7F]/', '_', $name) ?? '';
+
+                if ($name !== '' && $name !== '.' && $name !== '..') {
+                    return $name;
+                }
+            }
+        }
+
+        return FileStorage::originalFilename($path);
     }
 
     private function canViewTask(User2 $user, Model $record, bool $isExecutive, bool $isHrd): bool

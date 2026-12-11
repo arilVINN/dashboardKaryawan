@@ -13,7 +13,7 @@ class GlobalThreatProtection
     {
         $payload = $request->all();
 
-        foreach ($this->flatten($payload) as $value) {
+        foreach ($this->flatten($payload) as $field => $value) {
             if (! is_string($value) || $value === '') {
                 continue;
             }
@@ -21,26 +21,28 @@ class GlobalThreatProtection
             $decoded = $this->decode($value);
 
             if ($this->containsXss($decoded)) {
-                return $this->reject($request, 'Payload tidak aman: kode HTML atau XSS terdeteksi.');
+                return $this->reject($request, 'Payload tidak aman: kode HTML atau XSS terdeteksi.', (string) $field);
             }
 
             if ($this->containsSqlInjection($decoded)) {
-                return $this->reject($request, 'Payload tidak aman: pola SQL injection terdeteksi.');
+                return $this->reject($request, 'Payload tidak aman: pola SQL injection terdeteksi.', (string) $field);
             }
         }
 
         return $next($request);
     }
 
-    private function flatten(array $values): array
+    private function flatten(array $values, string $prefix = ''): array
     {
         $flattened = [];
 
-        foreach ($values as $value) {
+        foreach ($values as $key => $value) {
+            $field = $prefix === '' ? (string) $key : $prefix.'.'.$key;
+
             if (is_array($value)) {
-                $flattened = [...$flattened, ...$this->flatten($value)];
+                $flattened = [...$flattened, ...$this->flatten($value, $field)];
             } elseif (is_string($value)) {
-                $flattened[] = $value;
+                $flattened[$field] = $value;
             }
         }
 
@@ -78,23 +80,19 @@ class GlobalThreatProtection
         ) === 1;
     }
 
-    private function reject(Request $request, string $message): Response
+    private function reject(Request $request, string $message, string $field): Response
     {
         if ($request->is('api/*') || $request->expectsJson()) {
             return new JsonResponse([
                 'success' => false,
                 'code' => 422,
                 'message' => 'Validation Failed',
-                'data' => [
-                    'payload' => [$message],
-                ],
-                'errors' => [
-                    'payload' => [$message],
-                ],
+                'data' => [$field => [$message]],
+                'errors' => [$field => [$message]],
             ], 422);
         }
 
         return back()->withInput($request->except(['password', 'password_confirmation']))
-            ->withErrors(['payload' => $message]);
+            ->withErrors([$field => $message]);
     }
 }

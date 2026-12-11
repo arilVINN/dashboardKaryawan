@@ -139,7 +139,7 @@ class Phase2StorageTest extends TestCase
             ->assertOk();
     }
 
-    public function test_message_attachment_is_limited_to_participants_hrd_and_executives(): void
+    public function test_message_attachment_is_limited_to_participants_and_executives(): void
     {
         Storage::fake('private');
         Storage::fake('public');

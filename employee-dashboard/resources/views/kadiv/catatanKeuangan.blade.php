@@ -373,7 +373,7 @@
     @endphp
     <div id="modalCatatan"
         class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4
-               bg-[rgba(86,94,116,0.4)] backdrop-blur-sm transition-opacity duration-150 ease-in-out">
+               bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out">
         <form id="formCatatan" data-modal-panel
             action="{{ $isEditError ? route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.update' : 'kadiv.catatanKeuangan.update', $oldId) : route(auth()->user()?->isCindyFinanceStaff() ? 'staff.catatanKeuangan.store' : 'kadiv.catatanKeuangan.store') }}"
             method="POST" enctype="multipart/form-data"
