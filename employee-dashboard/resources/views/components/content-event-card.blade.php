@@ -59,6 +59,11 @@
                 @if (! empty($event['pillar_name']))
                     <x-content-pillar-pill :name="$event['pillar_name']" :color="$event['pillar_color']" :text="$event['pillar_text']" />
                 @endif
+                @if (! empty($event['division_name']))
+                    <span class="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 border border-slate-200">
+                        {{ $event['division_name'] }}
+                    </span>
+                @endif
             </span>
             <x-status-badge variant="content" dot solid :status="$event['status']" />
         </span>

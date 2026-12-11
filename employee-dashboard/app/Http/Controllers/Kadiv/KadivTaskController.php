@@ -109,7 +109,7 @@ class KadivTaskController extends Controller
         $fileName = null;
         if ($request->hasFile('file_pendukung')) {
             $uploadedFile = $request->file('file_pendukung');
-            $filePath = $uploadedFile->store('tugas_pendukung', 'private');
+            $filePath = FileStorage::storeWithOriginalName($uploadedFile, 'tugas_pendukung');
             $fileName = $uploadedFile->getClientOriginalName();
         }
 
@@ -177,7 +177,7 @@ class KadivTaskController extends Controller
         $fileName = $tugas->file_pendukung_name;
         if ($request->hasFile('file_pendukung')) {
             $uploadedFile = $request->file('file_pendukung');
-            $filePath = $uploadedFile->store('tugas_pendukung', 'private');
+            $filePath = FileStorage::storeWithOriginalName($uploadedFile, 'tugas_pendukung');
             $fileName = $uploadedFile->getClientOriginalName();
         }
 
@@ -276,7 +276,7 @@ class KadivTaskController extends Controller
         $fileName = null;
         if ($request->hasFile('file_revisi')) {
             $uploadedFile = $request->file('file_revisi');
-            $filePath = $uploadedFile->store('revisi', 'private');
+            $filePath = FileStorage::storeWithOriginalName($uploadedFile, 'revisi');
             $fileName = $uploadedFile->getClientOriginalName();
         }
 

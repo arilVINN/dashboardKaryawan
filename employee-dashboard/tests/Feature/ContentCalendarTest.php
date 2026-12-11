@@ -35,7 +35,7 @@ class ContentCalendarTest extends TestCase
 
     private Divisi $markomDivision;
 
-    private User2 $staffHr;
+    private User2 $vega;
 
     private User2 $otherStaffHr;
 
@@ -91,7 +91,7 @@ class ContentCalendarTest extends TestCase
             'status_aktif' => 'Aktif',
         ]);
 
-        $this->staffHr = $this->makeUser('U-STAFF-HR', 'staffhr', 'Staff HR', 'Staff', $this->hr, 'RL-STAFF');
+        $this->vega = $this->makeUser('U-STAFF-HR', 'vega', 'Vega', 'Markom', $this->markomDivision, 'RL-STAFF');
         $this->otherStaffHr = $this->makeUser('U-STAFF-HR-2', 'staffhr2', 'Staff HR Lain', 'Staff', $this->hr, 'RL-STAFF');
         $this->staffMarkom = $this->makeUser('U-STAFF-MK', 'staffmk', 'Staff MarKom', 'Staff', $this->markom, 'RL-STAFF');
         $this->staffMarkomDivision = $this->makeUser('U-STAFF-MARKOM', 'staffmarkom', 'Staff Markom Division', 'Staff', $this->markomDivision, 'RL-STAFF');
@@ -176,21 +176,28 @@ class ContentCalendarTest extends TestCase
 
     public function test_page_renders_for_every_role(): void
     {
-        foreach ([$this->staffHr, $this->staffMarkom, $this->kadivHr, $this->hrd] as $user) {
+        foreach ([$this->vega, $this->staffMarkom, $this->kadivHr, $this->hrd] as $user) {
             $this->actingAs($user)
                 ->get('/kalender-konten')
                 ->assertOk()
                 ->assertSee('Kalender Konten - Silindo Official')
                 ->assertSee('Silindo TikTok')
-                ->assertSee('Tambah konten')
                 ->assertSee('Semua jenis')
                 ->assertSee('Semua status');
         }
+
+        Livewire::actingAs($this->vega)
+            ->test(ContentCalendar::class)
+            ->assertSee('Tambah konten');
+
+        Livewire::actingAs($this->kadivHr)
+            ->test(ContentCalendar::class)
+            ->assertDontSee('Tambah konten');
     }
 
     public function test_account_dropdown_defaults_and_lists_active_accounts(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->assertSet('account', 'silindo-official')
             ->assertSee('Silindo Official')
@@ -203,20 +210,20 @@ class ContentCalendarTest extends TestCase
             'is_active' => false,
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->assertDontSee($inactive->name);
     }
 
     public function test_calendar_only_shows_the_selected_accounts_events(): void
     {
-        $this->event($this->staffHr, ['title' => 'Event Official']);
-        $this->event($this->staffHr, [
+        $this->event($this->vega, ['title' => 'Event Official']);
+        $this->event($this->vega, [
             'title' => 'Event TikTok',
             'content_account_id' => $this->secondAccount->id,
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSet('account', 'silindo-official')
@@ -226,7 +233,7 @@ class ContentCalendarTest extends TestCase
             ->assertSee('Event TikTok')
             ->assertDontSee('Event Official');
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->set('view', 'minggu')
@@ -235,7 +242,7 @@ class ContentCalendarTest extends TestCase
             ->assertSee('Event TikTok')
             ->assertDontSee('Event Official');
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->set('view', 'daftar')
@@ -246,7 +253,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_selecting_an_account_dispatches_the_page_title_event(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('account', 'silindo-tiktok')
             ->assertSet('account', 'silindo-tiktok')
@@ -255,12 +262,12 @@ class ContentCalendarTest extends TestCase
 
     public function test_an_invalid_account_falls_back_to_the_first_active_account(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('account', 'akun-tidak-ada')
             ->assertSet('account', 'silindo-official');
 
-        $this->actingAs($this->staffHr)
+        $this->actingAs($this->vega)
             ->get('/kalender-konten?account=akun-tidak-ada')
             ->assertOk()
             ->assertSee('Kalender Konten - Silindo Official');
@@ -268,7 +275,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_create_assigns_the_active_account(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('account', 'silindo-tiktok')
             ->call('openCreate', '2026-11-12')
@@ -285,7 +292,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_reset_filters_keeps_the_active_account(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('account', 'silindo-tiktok')
             ->set('typeFilter', 'reels')
@@ -298,12 +305,12 @@ class ContentCalendarTest extends TestCase
 
     public function test_page_title_follows_the_account_query_parameter(): void
     {
-        $this->actingAs($this->staffHr)
+        $this->actingAs($this->vega)
             ->get('/kalender-konten')
             ->assertOk()
             ->assertSee('<title>Kalender Konten - Silindo Official - PT Silindo</title>', false);
 
-        $this->actingAs($this->staffHr)
+        $this->actingAs($this->vega)
             ->get('/kalender-konten?account=silindo-tiktok')
             ->assertOk()
             ->assertSee('<title>Kalender Konten - Silindo TikTok - PT Silindo</title>', false)
@@ -312,7 +319,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_staff_can_create_an_event(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->call('openCreate', '2026-11-12')
@@ -340,7 +347,7 @@ class ContentCalendarTest extends TestCase
             'status' => 'process',
             'content_url' => 'https://example.test/konten',
             'caption' => 'Caption kampanye Ramadan',
-            'created_by' => $this->staffHr->id_user,
+            'created_by' => $this->vega->id_user,
         ]);
 
         $event = ContentEvent::where('title', 'Kampanye Ramadan')->firstOrFail();
@@ -353,7 +360,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_create_requires_title_date_and_content_type(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', '')
@@ -365,7 +372,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_title_is_limited_to_150_characters(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', str_repeat('a', 151))
@@ -376,7 +383,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_every_content_link_must_be_http_or_https(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event')
@@ -385,7 +392,7 @@ class ContentCalendarTest extends TestCase
             ->call('save')
             ->assertHasErrors(['contentLinks.1']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event')
@@ -397,7 +404,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_multiple_links_are_saved_and_loaded_again(): void
     {
-        $event = $this->event($this->staffHr, [
+        $event = $this->event($this->vega, [
             'title' => 'Event Multi Link',
             'event_date' => '2026-11-12',
             'content_links' => ['https://example.test/satu', 'https://example.test/dua'],
@@ -409,7 +416,7 @@ class ContentCalendarTest extends TestCase
             $event->fresh()->content_links
         );
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('contentLinks', ['https://example.test/satu', 'https://example.test/dua']);
@@ -417,7 +424,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_links_can_be_added_and_removed_in_the_form(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event Link')
@@ -444,13 +451,13 @@ class ContentCalendarTest extends TestCase
 
     public function test_link_changes_autosave_in_the_detail_modal(): void
     {
-        $event = $this->event($this->staffHr, [
+        $event = $this->event($this->vega, [
             'title' => 'Event Link Autosave',
             'content_links' => ['https://example.test/satu'],
             'content_url' => 'https://example.test/satu',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('contentLinks.1', 'https://example.test/dua')
@@ -462,7 +469,7 @@ class ContentCalendarTest extends TestCase
             $event->fresh()->content_links
         );
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->call('removeLink', 0)
@@ -477,7 +484,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_post_time_uses_24_hour_format(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event')
@@ -489,7 +496,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_post_time_field_is_a_manual_text_input(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->assertSeeHtml('id="content-time" type="text"')
@@ -498,7 +505,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_manual_post_time_is_normalized_on_save(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event jam manual')
@@ -516,7 +523,7 @@ class ContentCalendarTest extends TestCase
     public function test_manual_post_time_accepts_compact_and_hour_only_input(): void
     {
         foreach (['1730' => '17:30', '930' => '09:30', '9' => '09:00'] as $input => $expected) {
-            Livewire::actingAs($this->staffHr)
+            Livewire::actingAs($this->vega)
                 ->test(ContentCalendar::class)
                 ->call('openCreate', '2026-11-12')
                 ->set('title', 'Event '.$input)
@@ -534,9 +541,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_detail_post_time_autosave_normalizes_manual_input(): void
     {
-        $event = $this->event($this->staffHr, ['post_time' => '09:00']);
+        $event = $this->event($this->vega, ['post_time' => '09:00']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('post_time', '1730')
@@ -550,7 +557,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_content_type_must_exist_in_the_managed_list(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event')
@@ -561,7 +568,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_card_shows_date_time_type_and_status(): void
     {
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Reels Produk',
             'event_date' => '2026-11-10',
             'post_time' => '17:00',
@@ -569,7 +576,7 @@ class ContentCalendarTest extends TestCase
             'status' => 'publish',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSee('Reels Produk')
@@ -584,13 +591,13 @@ class ContentCalendarTest extends TestCase
 
     public function test_event_card_type_tags_match_the_form_border_colour(): void
     {
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Reels Produk',
             'content_type' => 'carousel',
             'status' => 'publish',
         ]);
 
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->html();
@@ -600,7 +607,7 @@ class ContentCalendarTest extends TestCase
             $html
         );
 
-        $formHtml = Livewire::actingAs($this->staffHr)
+        $formHtml = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('content_type', 'carousel')
@@ -614,12 +621,12 @@ class ContentCalendarTest extends TestCase
 
     public function test_event_card_background_follows_status_with_grey_revisi_and_white_plan(): void
     {
-        $this->event($this->staffHr, ['title' => 'Event Publish', 'event_date' => '2026-11-10', 'status' => 'publish']);
-        $this->event($this->staffHr, ['title' => 'Event Process', 'event_date' => '2026-11-11', 'status' => 'process']);
-        $this->event($this->staffHr, ['title' => 'Event Revisi', 'event_date' => '2026-11-12', 'status' => 'revisi']);
-        $this->event($this->staffHr, ['title' => 'Event Plan', 'event_date' => '2026-11-13', 'status' => 'plan']);
+        $this->event($this->vega, ['title' => 'Event Publish', 'event_date' => '2026-11-10', 'status' => 'publish']);
+        $this->event($this->vega, ['title' => 'Event Process', 'event_date' => '2026-11-11', 'status' => 'process']);
+        $this->event($this->vega, ['title' => 'Event Revisi', 'event_date' => '2026-11-12', 'status' => 'revisi']);
+        $this->event($this->vega, ['title' => 'Event Plan', 'event_date' => '2026-11-13', 'status' => 'plan']);
 
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->html();
@@ -639,9 +646,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_event_card_status_pills_match_the_form_border_colour(): void
     {
-        $this->event($this->staffHr, ['title' => 'Event Publish', 'status' => 'publish']);
+        $this->event($this->vega, ['title' => 'Event Publish', 'status' => 'publish']);
 
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->html();
@@ -651,7 +658,7 @@ class ContentCalendarTest extends TestCase
             $html
         );
 
-        $formHtml = Livewire::actingAs($this->staffHr)
+        $formHtml = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('formStatus', 'publish')
@@ -665,13 +672,13 @@ class ContentCalendarTest extends TestCase
 
     public function test_card_hides_the_time_line_when_no_time_is_set(): void
     {
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Tanpa Jam',
             'event_date' => '2026-11-10',
             'post_time' => null,
         ]);
 
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->html();
@@ -683,12 +690,12 @@ class ContentCalendarTest extends TestCase
 
     public function test_week_view_shows_the_date_line(): void
     {
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Kartu Mingguan',
             'event_date' => '2026-11-10',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('view', 'minggu')
             ->set('week', '2026-11-09')
@@ -698,11 +705,11 @@ class ContentCalendarTest extends TestCase
 
     public function test_month_view_orders_cards_by_time_and_caps_at_two(): void
     {
-        $this->event($this->staffHr, ['title' => 'Siang', 'event_date' => '2026-11-10', 'post_time' => '12:00']);
-        $this->event($this->staffHr, ['title' => 'Pagi', 'event_date' => '2026-11-10', 'post_time' => '08:00']);
-        $this->event($this->staffHr, ['title' => 'Sore', 'event_date' => '2026-11-10', 'post_time' => '17:00']);
+        $this->event($this->vega, ['title' => 'Siang', 'event_date' => '2026-11-10', 'post_time' => '12:00']);
+        $this->event($this->vega, ['title' => 'Pagi', 'event_date' => '2026-11-10', 'post_time' => '08:00']);
+        $this->event($this->vega, ['title' => 'Sore', 'event_date' => '2026-11-10', 'post_time' => '17:00']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSeeInOrder(['Pagi', 'Siang'])
@@ -711,11 +718,11 @@ class ContentCalendarTest extends TestCase
 
     public function test_week_view_lists_every_card_sorted_by_time(): void
     {
-        $this->event($this->staffHr, ['title' => 'Tanpa jam', 'event_date' => '2026-11-10', 'post_time' => null]);
-        $this->event($this->staffHr, ['title' => 'Sore', 'event_date' => '2026-11-10', 'post_time' => '17:00']);
-        $this->event($this->staffHr, ['title' => 'Pagi', 'event_date' => '2026-11-10', 'post_time' => '07:00']);
+        $this->event($this->vega, ['title' => 'Tanpa jam', 'event_date' => '2026-11-10', 'post_time' => null]);
+        $this->event($this->vega, ['title' => 'Sore', 'event_date' => '2026-11-10', 'post_time' => '17:00']);
+        $this->event($this->vega, ['title' => 'Pagi', 'event_date' => '2026-11-10', 'post_time' => '07:00']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('view', 'minggu')
             ->set('week', '2026-11-09')
@@ -724,9 +731,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_period_titles_use_indonesian_and_monday_first_weeks(): void
     {
-        $this->event($this->staffHr, ['title' => 'Reels Produk']);
+        $this->event($this->vega, ['title' => 'Reels Produk']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('view', 'bulan')
             ->set('month', '2026-11')
@@ -740,7 +747,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_previous_and_next_move_the_visible_period(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->call('previous')
@@ -757,10 +764,10 @@ class ContentCalendarTest extends TestCase
 
     public function test_type_and_status_filters_apply_live(): void
     {
-        $this->event($this->staffHr, ['title' => 'Reels On Process', 'content_type' => 'reels', 'status' => 'process']);
-        $this->event($this->staffHr, ['title' => 'Carousel Publish', 'content_type' => 'carousel', 'status' => 'publish']);
+        $this->event($this->vega, ['title' => 'Reels On Process', 'content_type' => 'reels', 'status' => 'process']);
+        $this->event($this->vega, ['title' => 'Carousel Publish', 'content_type' => 'carousel', 'status' => 'publish']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->set('typeFilter', 'carousel')
@@ -774,9 +781,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_reset_only_appears_when_a_filter_is_active(): void
     {
-        $this->event($this->staffHr, ['title' => 'Reels Produk']);
+        $this->event($this->vega, ['title' => 'Reels Produk']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertDontSee('Reset')
@@ -788,7 +795,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_month_without_events_renders_the_empty_calendar_grid(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-12')
             ->assertDontSee('Belum ada event bulan ini')
@@ -804,9 +811,9 @@ class ContentCalendarTest extends TestCase
             'type' => Holiday::TYPE_NATIONAL,
         ]);
 
-        $this->event($this->staffHr, ['title' => 'Reels Produk']);
+        $this->event($this->vega, ['title' => 'Reels Produk']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertDontSee('Hari Libur Contoh');
@@ -814,7 +821,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_status_options_use_the_content_workflow(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->assertSee('Revisi')
@@ -827,7 +834,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_legacy_status_values_are_rejected(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event status lama')
@@ -839,7 +846,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_todos_are_saved_with_a_new_event(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event dengan to-do')
@@ -862,14 +869,14 @@ class ContentCalendarTest extends TestCase
 
     public function test_todos_are_toggled_and_removed_from_the_detail_modal(): void
     {
-        $event = $this->event($this->staffHr, [
+        $event = $this->event($this->vega, [
             'todos' => [
                 ['text' => 'Siapkan brief', 'done' => false],
                 ['text' => 'Desain carousel', 'done' => true],
             ],
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('todos.0.text', 'Siapkan brief')
@@ -885,7 +892,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_todo_text_is_limited_to_200_characters(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Event')
@@ -896,26 +903,27 @@ class ContentCalendarTest extends TestCase
             ->assertHasErrors(['todos.0.text']);
     }
 
-    public function test_other_staff_can_edit_todo_items(): void
+    public function test_other_divisions_can_only_view_todo_items(): void
     {
-        $event = $this->event($this->staffHr, [
+        $event = $this->event($this->vega, [
             'todos' => [['text' => 'Siapkan brief', 'done' => false]],
         ]);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->assertSet('readOnly', false)
+            ->assertSet('readOnly', true)
             ->assertSee('Siapkan brief')
-            ->assertSeeHtml('wire:click="toggleTodo(0)"')
-            ->assertSeeHtml('wire:click="addTodo"')
-            ->assertSeeHtml('wire:click="removeTodo(0)"')
-            ->assertSeeHtml('wire:model.blur.live="todos.0.text"');
+            ->assertSeeHtml('disabled')
+            ->assertDontSeeHtml('wire:click="toggleTodo(0)"')
+            ->assertDontSeeHtml('wire:click="addTodo"')
+            ->assertDontSeeHtml('wire:click="removeTodo(0)"')
+            ->assertDontSeeHtml('wire:model.blur.live="todos.0.text"');
     }
 
-    public function test_non_creators_can_toggle_and_edit_todos(): void
+    public function test_other_divisions_cannot_change_todos(): void
     {
-        $event = $this->event($this->staffHr, [
+        $event = $this->event($this->vega, [
             'todos' => [
                 ['text' => 'Siapkan brief', 'done' => false],
                 ['text' => 'Desain carousel', 'done' => false],
@@ -925,25 +933,26 @@ class ContentCalendarTest extends TestCase
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
+            ->assertSet('readOnly', true)
             ->call('toggleTodo', 0)
-            ->assertDispatched('content-saved');
+            ->assertForbidden();
 
-        $this->assertTrue($event->fresh()->todos[0]['done']);
+        $this->assertFalse($event->fresh()->todos[0]['done']);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('todos.0.text', 'Diubah orang lain');
 
-        $this->assertSame('Diubah orang lain', $event->fresh()->todos[0]['text']);
+        $this->assertSame('Siapkan brief', $event->fresh()->todos[0]['text']);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->call('addTodo')
-            ->set('todos.2.text', 'Tambahan orang lain');
+            ->assertForbidden();
 
-        $this->assertCount(3, $event->fresh()->todos);
+        $this->assertCount(2, $event->fresh()->todos);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
@@ -955,13 +964,13 @@ class ContentCalendarTest extends TestCase
 
     public function test_only_hr_and_marketing_communication_can_open_the_calendar(): void
     {
-        foreach ([$this->staffHr, $this->staffMarkom, $this->hrd] as $user) {
+        foreach ([$this->vega, $this->staffMarkom, $this->hrd] as $user) {
             $this->actingAs($user)->get('/kalender-konten')->assertOk();
         }
 
         $this->actingAs($this->staffIt)->get('/kalender-konten')->assertForbidden();
 
-        $this->assertTrue(ContentCalendarAccess::allows($this->staffHr));
+        $this->assertTrue(ContentCalendarAccess::allows($this->vega));
         $this->assertTrue(ContentCalendarAccess::allows($this->staffMarkom));
         $this->assertFalse(ContentCalendarAccess::allows($this->staffIt));
     }
@@ -990,39 +999,44 @@ class ContentCalendarTest extends TestCase
 
     public function test_menu_link_is_hidden_outside_allowed_divisions(): void
     {
-        $this->actingAs($this->staffHr)->get('/')->assertOk()->assertSee('Kalender Konten');
+        $this->actingAs($this->vega)->get('/')->assertOk()->assertSee('Kalender Konten');
         $this->actingAs($this->staffIt)->get('/')->assertOk()->assertDontSee('Kalender Konten');
     }
 
-    public function test_allowed_employees_can_comment_on_an_event(): void
+    public function test_non_markom_cannot_add_calendar_comments(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event HR']);
+        $event = $this->event($this->vega, ['title' => 'Event HR']);
 
-        foreach ([$this->staffHr, $this->otherStaffHr, $this->hrd, $this->staffMarkom] as $index => $user) {
+        Livewire::actingAs($this->vega)
+            ->test(ContentCalendar::class)
+            ->call('openEvent', $event->id)
+            ->set('commentBody', 'Komentar Markom')
+            ->call('addComment')
+            ->assertHasNoErrors();
+
+        foreach ([$this->otherStaffHr, $this->hrd, $this->staffMarkom] as $user) {
             Livewire::actingAs($user)
                 ->test(ContentCalendar::class)
                 ->call('openEvent', $event->id)
-                ->set('commentBody', 'Komentar '.$index)
+                ->assertDontSeeHtml('id="content-comment"')
+                ->set('commentBody', 'Tidak diizinkan')
                 ->call('addComment')
-                ->assertHasNoErrors();
+                ->assertForbidden();
         }
-
-        $this->assertSame(4, ContentEventComment::where('content_event_id', $event->id)->count());
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->assertSee('Komentar 0')
-            ->assertSee('Komentar 3');
+            ->assertSee('Komentar Markom');
     }
 
-    public function test_employees_can_only_delete_their_own_comments(): void
+    public function test_non_markom_cannot_delete_calendar_comments(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event HR']);
+        $event = $this->event($this->vega, ['title' => 'Event HR']);
 
         $creatorComment = ContentEventComment::create([
             'content_event_id' => $event->id,
-            'user_id_user' => $this->staffHr->id_user,
+            'user_id_user' => $this->vega->id_user,
             'body' => 'Komentar kreator',
         ]);
 
@@ -1035,37 +1049,39 @@ class ContentCalendarTest extends TestCase
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->call('deleteComment', $otherComment->id);
+            ->call('deleteComment', $otherComment->id)
+            ->assertForbidden();
 
-        $this->assertDatabaseMissing('content_event_comments', ['id' => $otherComment->id]);
+        $this->assertDatabaseHas('content_event_comments', ['id' => $otherComment->id]);
 
-        Livewire::actingAs($this->otherStaffHr)
-            ->test(ContentCalendar::class)
-            ->call('openEvent', $event->id)
-            ->call('deleteComment', $creatorComment->id);
-
-        $this->assertDatabaseHas('content_event_comments', ['id' => $creatorComment->id]);
-
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->call('deleteComment', $creatorComment->id);
 
         $this->assertDatabaseMissing('content_event_comments', ['id' => $creatorComment->id]);
+
+        Livewire::actingAs($this->staffMarkomDivision)
+            ->test(ContentCalendar::class)
+            ->call('openEvent', $event->id)
+            ->call('deleteComment', $otherComment->id)
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('content_event_comments', ['id' => $otherComment->id]);
     }
 
     public function test_comment_body_is_required_and_limited(): void
     {
-        $event = $this->event($this->staffHr);
+        $event = $this->event($this->vega);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('commentBody', '')
             ->call('addComment')
             ->assertHasErrors(['commentBody']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('commentBody', str_repeat('a', 1001))
@@ -1075,11 +1091,11 @@ class ContentCalendarTest extends TestCase
 
     public function test_comments_are_removed_with_the_event(): void
     {
-        $event = $this->event($this->staffHr);
+        $event = $this->event($this->vega);
 
         $comment = ContentEventComment::create([
             'content_event_id' => $event->id,
-            'user_id_user' => $this->staffHr->id_user,
+            'user_id_user' => $this->vega->id_user,
             'body' => 'Komentar',
         ]);
 
@@ -1088,26 +1104,25 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseMissing('content_event_comments', ['id' => $comment->id]);
     }
 
-    public function test_other_staff_can_edit_but_cannot_delete_an_event(): void
+    public function test_other_divisions_can_only_view_an_event(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event Staff Lain']);
+        $event = $this->event($this->vega, ['title' => 'Event Staff Lain']);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->assertSet('readOnly', false)
+            ->assertSet('readOnly', true)
             ->assertSet('canDelete', false)
             ->assertSet('title', 'Event Staff Lain')
-            ->assertSee('content-date')
-            ->assertSee('content-link-0')
+            ->assertDontSee('content-date')
             ->assertDontSeeHtml('wire:click="deleteEvent"');
     }
 
     public function test_creator_autosaves_a_field_and_shows_the_saved_indicator(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Judul Lama']);
+        $event = $this->event($this->vega, ['title' => 'Judul Lama']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('readOnly', false)
@@ -1121,9 +1136,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_caption_is_autosaved_from_the_detail_modal(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event Caption']);
+        $event = $this->event($this->vega, ['title' => 'Event Caption']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('caption', '')
@@ -1137,7 +1152,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_caption_field_sits_above_the_description_field(): void
     {
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->html();
@@ -1152,7 +1167,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_create_form_has_comment_field(): void
     {
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->html();
@@ -1162,7 +1177,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_comment_from_create_form_is_saved_with_the_event(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->call('openCreate', '2026-11-12')
@@ -1176,16 +1191,16 @@ class ContentCalendarTest extends TestCase
 
         $this->assertDatabaseHas('content_event_comments', [
             'content_event_id' => $event->id,
-            'user_id_user' => $this->staffHr->id_user,
+            'user_id_user' => $this->vega->id_user,
             'body' => 'Komentar dari form create',
         ]);
     }
 
     public function test_autosave_rejects_an_invalid_value(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Judul Lama']);
+        $event = $this->event($this->vega, ['title' => 'Judul Lama']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->set('title', '')
@@ -1195,41 +1210,32 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Judul Lama']);
     }
 
-    public function test_every_allowed_user_can_edit_or_drag_an_event_while_only_creator_can_delete(): void
+    public function test_non_markom_cannot_edit_drag_or_delete_calendar_events(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event HR']);
+        $event = $this->event($this->vega, ['title' => 'Event HR']);
 
-        $this->assertTrue(Gate::forUser($this->staffHr)->allows('delete', $event));
-
-        foreach ([$this->staffHr, $this->otherStaffHr, $this->kadivHr, $this->hrd, $this->staffMarkom] as $user) {
-            $this->assertTrue(Gate::forUser($user)->allows('update', $event));
-        }
+        $this->assertTrue(Gate::forUser($this->vega)->allows('delete', $event));
 
         foreach ([$this->otherStaffHr, $this->kadivHr, $this->hrd, $this->staffMarkom] as $user) {
+            $this->assertFalse(Gate::forUser($user)->allows('create', ContentEvent::class));
+            $this->assertFalse(Gate::forUser($user)->allows('update', $event));
             $this->assertFalse(Gate::forUser($user)->allows('delete', $event));
+        }
+
+        foreach ([$this->vega, $this->staffMarkomDivision] as $user) {
+            $this->assertTrue(Gate::forUser($user)->allows('update', $event));
+            $this->assertTrue(Gate::forUser($user)->allows('delete', $event));
         }
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->assertSet('readOnly', false)
+            ->assertSet('readOnly', true)
             ->assertSet('canDelete', false)
-            ->set('title', 'Diubah Staff Lain')
-            ->call('saveField', 'title')
-            ->assertHasNoErrors();
+            ->call('moveEvent', $event->id, '2026-11-20')
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Diubah Staff Lain']);
-
-        Livewire::actingAs($this->hrd)
-            ->test(ContentCalendar::class)
-            ->call('moveEvent', $event->id, '2026-11-20');
-
-        $this->assertDatabaseHas('content_events', [
-            'id' => $event->id,
-            'event_date' => '2026-11-20',
-        ]);
-
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->staffMarkomDivision)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('canDelete', true)
@@ -1238,37 +1244,39 @@ class ContentCalendarTest extends TestCase
         $this->assertDatabaseMissing('content_events', ['id' => $event->id]);
     }
 
-    public function test_hrd_can_view_comment_and_edit(): void
+    public function test_hrd_can_view_but_cannot_comment_or_edit(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Event HR']);
+        $event = $this->event($this->vega, ['title' => 'Event HR']);
 
         Livewire::actingAs($this->hrd)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
-            ->assertSet('readOnly', false)
+            ->assertSet('readOnly', true)
             ->assertSee('Komentar')
+            ->assertDontSeeHtml('id="content-comment"');
+
+        Livewire::actingAs($this->hrd)
+            ->test(ContentCalendar::class)
+            ->call('openEvent', $event->id)
             ->set('commentBody', 'Mohon cek brief')
             ->call('addComment')
-            ->assertHasNoErrors()
-            ->set('title', 'Event HRD')
-            ->call('saveField', 'title')
-            ->assertHasNoErrors();
+            ->assertForbidden();
 
-        $this->assertDatabaseHas('content_event_comments', [
+        $this->assertDatabaseMissing('content_event_comments', [
             'content_event_id' => $event->id,
             'user_id_user' => $this->hrd->id_user,
             'body' => 'Mohon cek brief',
         ]);
 
-        $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Event HRD']);
+        $this->assertDatabaseHas('content_events', ['id' => $event->id, 'title' => 'Event HR']);
     }
 
-    public function test_only_creator_can_delete_an_event(): void
+    public function test_non_markom_cannot_delete_an_event(): void
     {
-        $event = $this->event($this->staffHr);
+        $event = $this->event($this->vega);
 
         $this->assertFalse(Gate::forUser($this->otherStaffHr)->allows('delete', $event));
-        $this->assertTrue(Gate::forUser($this->staffHr)->allows('delete', $event));
+        $this->assertTrue(Gate::forUser($this->staffMarkomDivision)->allows('delete', $event));
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
@@ -1279,7 +1287,7 @@ class ContentCalendarTest extends TestCase
 
         $this->assertDatabaseHas('content_events', ['id' => $event->id]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->staffMarkomDivision)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('canDelete', true)
@@ -1290,25 +1298,25 @@ class ContentCalendarTest extends TestCase
 
     public function test_calendar_displays_creator_name_on_events(): void
     {
-        $this->event($this->staffHr, ['title' => 'Konten Dengan Pembuat']);
+        $this->event($this->vega, ['title' => 'Konten Dengan Pembuat']);
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSee('Konten Dengan Pembuat')
-            ->assertSee('Staff HR')
+            ->assertSee('Vega')
             ->set('view', 'minggu')
             ->set('week', '2026-11-09')
-            ->assertSee('Staff HR')
+            ->assertSee('Vega')
             ->set('view', 'daftar')
-            ->assertSee('Staff HR');
+            ->assertSee('Vega');
     }
 
     public function test_drag_moves_the_event_date_and_can_be_undone(): void
     {
-        $event = $this->event($this->staffHr, ['event_date' => '2026-11-10']);
+        $event = $this->event($this->vega, ['event_date' => '2026-11-10']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->call('moveEvent', $event->id, '2026-11-12')
@@ -1321,36 +1329,41 @@ class ContentCalendarTest extends TestCase
         ]);
     }
 
-    public function test_week_cards_are_draggable_for_every_allowed_user(): void
+    public function test_non_markom_cards_are_not_draggable(): void
     {
-        $this->event($this->staffHr, ['event_date' => '2026-11-10']);
+        $this->event($this->vega, ['event_date' => '2026-11-10']);
 
-        foreach ([$this->staffHr, $this->otherStaffHr] as $user) {
-            Livewire::actingAs($user)
-                ->test(ContentCalendar::class)
-                ->set('view', 'minggu')
-                ->set('week', '2026-11-09')
-                ->assertSeeHtml('draggable="true"');
-        }
-    }
-
-    public function test_other_staff_can_drag_an_event(): void
-    {
-        $event = $this->event($this->staffHr, ['event_date' => '2026-11-10']);
+        Livewire::actingAs($this->vega)
+            ->test(ContentCalendar::class)
+            ->set('view', 'minggu')
+            ->set('week', '2026-11-09')
+            ->assertSeeHtml('draggable="true"');
 
         Livewire::actingAs($this->otherStaffHr)
             ->test(ContentCalendar::class)
-            ->call('moveEvent', $event->id, '2026-11-12');
+            ->set('view', 'minggu')
+            ->set('week', '2026-11-09')
+            ->assertDontSeeHtml('draggable="true"');
+    }
+
+    public function test_other_divisions_cannot_drag_an_event(): void
+    {
+        $event = $this->event($this->vega, ['event_date' => '2026-11-10']);
+
+        Livewire::actingAs($this->otherStaffHr)
+            ->test(ContentCalendar::class)
+            ->call('moveEvent', $event->id, '2026-11-12')
+            ->assertForbidden();
 
         $this->assertDatabaseHas('content_events', [
             'id' => $event->id,
-            'event_date' => '2026-11-12',
+            'event_date' => '2026-11-10',
         ]);
     }
 
     public function test_closing_a_dirty_create_modal_is_guarded_on_the_server(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Belum disimpan')
@@ -1375,7 +1388,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_create_saves_the_selected_content_pillar(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Konten Edukasi')
@@ -1393,7 +1406,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_invalid_content_pillar_is_rejected(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->set('title', 'Konten Salah Pillar')
@@ -1405,9 +1418,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_content_pillar_autosaves_from_the_detail_modal(): void
     {
-        $event = $this->event($this->staffHr, ['title' => 'Pillar Autosave']);
+        $event = $this->event($this->vega, ['title' => 'Pillar Autosave']);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openEvent', $event->id)
             ->assertSet('content_pillar', '')
@@ -1419,13 +1432,13 @@ class ContentCalendarTest extends TestCase
 
     public function test_content_pillar_pill_is_rendered_on_calendar_cards(): void
     {
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Kartu Pillar',
             'event_date' => '2026-11-10',
             'content_pillar' => 'entertain',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSee('Kartu Pillar')
@@ -1450,16 +1463,24 @@ class ContentCalendarTest extends TestCase
     {
         Livewire::actingAs($this->staffMarkom)
             ->test(ContentCalendar::class)
-            ->call('openCreate', '2026-11-12')
+            ->assertDontSee('Tambah konten')
             ->assertDontSee('Tambah jenis baru')
-            ->assertDontSee('Tambah pillar baru')
+            ->assertDontSee('Tambah pillar baru');
+
+        Livewire::actingAs($this->staffMarkom)
+            ->test(ContentCalendar::class)
+            ->call('openCreate', '2026-11-12')
+            ->assertForbidden();
+
+        Livewire::actingAs($this->staffMarkom)
+            ->test(ContentCalendar::class)
             ->call('openOptionForm', 'type')
             ->assertForbidden();
     }
 
     public function test_hr_can_add_a_content_type_with_a_custom_colour_and_use_it(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openOptionForm', 'type')
             ->assertSet('optionForm', 'type')
@@ -1475,13 +1496,13 @@ class ContentCalendarTest extends TestCase
             'color' => '#DC2626',
         ]);
 
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Podcast Card',
             'event_date' => '2026-11-10',
             'content_type' => 'podcast',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSee('Podcast Card')
@@ -1490,7 +1511,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_hr_can_add_a_pillar_with_a_custom_colour_and_use_it(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openOptionForm', 'pillar')
             ->set('optionName', 'Inspirasi')
@@ -1504,13 +1525,13 @@ class ContentCalendarTest extends TestCase
             'color' => '#0891B2',
         ]);
 
-        $this->event($this->staffHr, [
+        $this->event($this->vega, [
             'title' => 'Pillar Baru Card',
             'event_date' => '2026-11-10',
             'content_pillar' => 'inspirasi',
         ]);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->set('month', '2026-11')
             ->assertSee('Pillar Baru Card')
@@ -1520,7 +1541,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_option_name_is_validated_and_invalid_colour_falls_back(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openOptionForm', 'type')
             ->set('optionName', 'Reels')
@@ -1539,7 +1560,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_hex_field_is_read_only_and_not_editable(): void
     {
-        $html = Livewire::actingAs($this->staffHr)
+        $html = Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openOptionForm', 'type')
             ->html();
@@ -1551,7 +1572,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_option_slugs_get_a_unique_suffix(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openOptionForm', 'type')
             ->set('optionName', 'Podcast A B')
@@ -1569,7 +1590,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_new_option_is_selected_when_created_from_the_event_form(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->call('openOptionForm', 'pillar')
@@ -1583,7 +1604,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_manager_sees_delete_buttons_on_type_and_pillar_rows(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->assertSeeHtml('aria-label="Hapus Reels"')
@@ -1601,7 +1622,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_delete_confirmation_can_be_opened_and_cancelled(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('requestDeleteOption', 'type', 'reels')
             ->assertSet('optionToDeleteKind', 'type')
@@ -1618,9 +1639,9 @@ class ContentCalendarTest extends TestCase
 
     public function test_option_used_by_an_event_cannot_be_deleted(): void
     {
-        $this->event($this->staffHr);
+        $this->event($this->vega);
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('requestDeleteOption', 'type', 'reels')
             ->call('deleteOption')
@@ -1631,7 +1652,7 @@ class ContentCalendarTest extends TestCase
 
     public function test_unused_option_can_be_deleted_and_selected_value_is_cleared(): void
     {
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('openCreate', '2026-11-12')
             ->call('openOptionForm', 'type')
@@ -1653,7 +1674,7 @@ class ContentCalendarTest extends TestCase
     {
         ContentType::whereIn('slug', ['single-image', 'carousel'])->delete();
 
-        Livewire::actingAs($this->staffHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->call('requestDeleteOption', 'type', 'reels')
             ->call('deleteOption')
@@ -1675,9 +1696,9 @@ class ContentCalendarTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_only_kadiv_can_see_and_use_add_account(): void
+    public function test_non_markom_cannot_see_or_use_add_account(): void
     {
-        foreach ([$this->staffHr, $this->staffMarkom, $this->hrd] as $user) {
+        foreach ([$this->staffMarkom, $this->hrd, $this->kadivHr] as $user) {
             Livewire::actingAs($user)
                 ->test(ContentCalendar::class)
                 ->assertDontSeeHtml('id="content-add-account"')
@@ -1691,7 +1712,7 @@ class ContentCalendarTest extends TestCase
                 ->assertForbidden();
         }
 
-        Livewire::actingAs($this->kadivHr)
+        Livewire::actingAs($this->vega)
             ->test(ContentCalendar::class)
             ->assertSeeHtml('id="content-add-account"')
             ->call('openAccountForm')

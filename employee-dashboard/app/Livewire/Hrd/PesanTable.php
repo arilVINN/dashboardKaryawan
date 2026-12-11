@@ -83,14 +83,19 @@ class PesanTable extends Component
 
     public function render()
     {
+        $userId = auth()->user()?->id_user;
+
         $query = Pesan::with(['pengirim.karyawan', 'penerima.karyawan'])
-            ->whereNull('balasan_dari_id_pesan');
+            ->whereNull('balasan_dari_id_pesan')
+            ->where(function ($builder) use ($userId): void {
+                $builder->where('pengirim_id_user', $userId)
+                    ->orWhere('penerima_id_user', $userId);
+            });
 
         if (in_array($this->tipe, ['pesan', 'surat'], true)) {
             $query->where('tipe', $this->tipe);
         }
 
-        $userId = auth()->user()?->id_user;
         if ($this->arah === 'masuk') {
             $query->where('penerima_id_user', $userId);
         } elseif ($this->arah === 'keluar') {

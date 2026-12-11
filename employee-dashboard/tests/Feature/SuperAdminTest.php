@@ -188,7 +188,7 @@ class SuperAdminTest extends TestCase
         $this->assertTrue(Hash::check('barupassword', $user->fresh()->password));
     }
 
-    public function test_superadmin_has_full_content_calendar_access(): void
+    public function test_superadmin_can_manage_the_content_calendar(): void
     {
         ContentType::insert([
             ['slug' => 'reels', 'name' => 'Reels', 'sort_order' => 1],

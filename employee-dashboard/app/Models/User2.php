@@ -207,16 +207,23 @@ class User2 extends Authenticatable
         return (bool) array_intersect($this->daftarRole(), self::SUPERADMIN_ROLES);
     }
 
+    public const FINANCE_PRIVILEGED_USERNAMES = ['yovita'];
+
     /**
-     * Cek apakah user ini adalah Kepala Divisi Finance & Accounting.
-     * Criteria: role = 'kadiv' AND the employee's division is Finance.
-     * Direktur/Direksi inherits finance *read* access (for monitoring), but
-     * the finance policies block them from approving/rejecting/verifying.
+     * Cek apakah user ini adalah Kepala Divisi Finance & Accounting
+     * atau akun staff yang diberi hak akses fitur keuangan penuh.
      */
     public function isKadivFinance(): bool
     {
-        return $this->isDirektur()
-            || ($this->hasRole('kadiv') && ($this->karyawan?->isFinance() ?? false));
+        if ($this->isDirektur()) {
+            return true;
+        }
+
+        if (in_array(strtolower(trim((string) $this->username)), self::FINANCE_PRIVILEGED_USERNAMES, true)) {
+            return true;
+        }
+
+        return $this->hasRole('kadiv') && ($this->karyawan?->isFinance() ?? false);
     }
 
     public function isCindyFinanceStaff(): bool

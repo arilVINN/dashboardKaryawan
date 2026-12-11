@@ -2,16 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\ContentEvent;
 use App\Models\Divisi;
 use App\Models\User2;
 
 class ContentCalendarAccess
 {
-    /** Divisi dengan aturan CRUD khusus (kode / nama). */
-    private const RESTRICTED_KODE = 'PB';
-
-    private const RESTRICTED_NAMA = 'publikasi buku';
-
     /** @var array<string, bool> */
     private static array $cache = [];
 
@@ -72,11 +68,7 @@ class ContentCalendarAccess
     }
 
     /**
-     * Whether the user may create/edit/delete content-calendar events.
-     *
-     * In Publikasi Buku only the division head (kadiv) and Markom may manage
-     * events; other employees may view the calendar and add comments.
-     * Other divisions (including HR) keep full access as before.
+     * Markom users and company leadership may manage the shared calendar.
      */
     public static function canManage(?User2 $user): bool
     {
@@ -88,67 +80,62 @@ class ContentCalendarAccess
             return true;
         }
 
-        $division = $user->karyawan?->divisi;
-
-        if ($division === null) {
-            return false;
-        }
-
-        if (self::isRestrictedDivision($division)) {
-            return (bool) $user->karyawan?->isKadiv()
-                || (bool) $user->karyawan?->isMarkom();
-        }
-
-        return true;
-    }
-
-    /**
-     * Only division heads (kadiv) and directors may add social media accounts.
-     */
-    public static function canManageAccounts(?User2 $user): bool
-    {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if ($user->isDirektur()) {
-            return true;
-        }
-
-        return (bool) $user->karyawan?->isKadiv();
-    }
-
-    /**
-     * Only HR and Markom may add new jenis konten / konten pillar options.
-     * Everyone who can open the calendar can still use the existing options.
-     */
-    public static function canManageOptions(?User2 $user): bool
-    {
-        if (! self::allows($user)) {
-            return false;
-        }
-
-        if ($user->isDirektur()) {
-            return true;
-        }
-
         $karyawan = $user->karyawan;
-
         if ($karyawan === null) {
             return false;
         }
 
-        $code = strtoupper(trim((string) $karyawan->divisi?->kode_divisi));
+        $division = $karyawan->divisi;
+        $code = strtoupper(trim((string) $division?->kode_divisi));
+        $name = mb_strtolower(trim((string) $division?->nama_divisi));
 
-        return $code === 'HR'
+        return $karyawan->isMarkom()
             || $code === 'MARKOM'
-            || $karyawan->isMarkom();
+            || str_contains($name, 'markom');
     }
 
-    private static function isRestrictedDivision(Divisi $division): bool
+    /**
+     * Markom users and company leadership may manage shared social media accounts.
+     */
+    public static function canManageAccounts(?User2 $user): bool
     {
-        return strtoupper(trim((string) $division->kode_divisi)) === self::RESTRICTED_KODE
-            || mb_strtolower(trim((string) $division->nama_divisi)) === self::RESTRICTED_NAMA;
+        return self::canManage($user);
+    }
+
+    /**
+     * Markom users and company leadership may manage shared content types and pillars.
+     */
+    public static function canManageOptions(?User2 $user): bool
+    {
+        return self::canManage($user);
+    }
+
+    /**
+     * Every division allowed to open the calendar sees the shared content list.
+     */
+    public static function canSeeAllDivisions(?User2 $user): bool
+    {
+        return self::allows($user);
+    }
+
+    /**
+     * Division ID that the user's calendar is scoped to, or null when they see all.
+     */
+    public static function scopedDivisionId(?User2 $user): ?string
+    {
+        if (self::canSeeAllDivisions($user)) {
+            return null;
+        }
+
+        return $user?->karyawan?->divisi_id_divisi;
+    }
+
+    /**
+     * Whether the user can view a specific content event.
+     */
+    public static function canViewEvent(?User2 $user, ContentEvent $event): bool
+    {
+        return self::allows($user);
     }
 
     /**

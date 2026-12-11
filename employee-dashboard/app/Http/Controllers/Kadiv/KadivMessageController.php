@@ -123,7 +123,7 @@ class KadivMessageController extends Controller
         }
 
         $storedPath = $request->hasFile('file_lampiran')
-            ? $request->file('file_lampiran')->store('pesan-lampiran', 'private')
+            ? FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'pesan-lampiran')
             : null;
 
         try {
@@ -216,7 +216,7 @@ class KadivMessageController extends Controller
         $storedPath = null;
         try {
             if ($request->hasFile('file_lampiran')) {
-                $storedPath = $request->file('file_lampiran')->store('pesan-lampiran', 'private');
+                $storedPath = FileStorage::storeWithOriginalName($request->file('file_lampiran'), 'pesan-lampiran');
             }
 
             $message = DB::transaction(fn () => Pesan::create([

@@ -277,7 +277,7 @@ class ConversationWorkspace extends Component
             });
         }
 
-        return $query->orderBy('nama')->limit(30)->get()
+        return $query->orderBy('nama')->limit(100)->get()
             ->map(fn (Karyawan $karyawan): array => $this->presentEmployee($karyawan))
             ->all();
     }
@@ -374,13 +374,6 @@ class ConversationWorkspace extends Component
         if ($this->mode === 'staff'
             && $recipient->karyawan?->divisi_id_divisi !== $validated['composeDivisiId']) {
             $this->addError('composeRecipientId', 'Penerima harus berada di divisi yang sama.');
-
-            return;
-        }
-
-        if ($this->mode === 'hrd'
-            && ! in_array(strtolower((string) $recipient->role?->nama_role), ['staff', 'kadiv'], true)) {
-            $this->addError('composeRecipientId', 'Penerima harus Staff atau Kadiv.');
 
             return;
         }
@@ -536,8 +529,6 @@ class ConversationWorkspace extends Component
             if ($this->composeDivisiId !== '') {
                 $query->where('divisi_id_divisi', $this->composeDivisiId);
             }
-        } else {
-            $query->whereHas('user.role', fn ($inner) => $inner->whereRaw('LOWER(nama_role) IN (?, ?)', ['staff', 'kadiv']));
         }
 
         return $query;

@@ -537,7 +537,7 @@ class HrdManagementApiTest extends TestCase
             ->get('/hrd/pesan')
             ->assertOk()
             ->assertSee('Mohon data terbaru.')
-            ->assertSee('Pesan antar pengguna untuk dipantau HRD.')
+            ->assertDontSee('Pesan antar pengguna untuk dipantau HRD.')
             ->assertSee('Ketua Divisi');
 
         $this->actingAs($this->hrd)
@@ -546,13 +546,13 @@ class HrdManagementApiTest extends TestCase
             ->assertViewIs('hrd.daftarPesan')
             ->assertSee('Daftar Pesan')
             ->assertDontSee('Pusat Pesan &amp; Komunikasi')
-            ->assertSee('PSN-PRIVATE');
+            ->assertDontSee('PSN-PRIVATE');
 
         $this->actingAs($this->hrd)
             ->getJson('/api/hrd/pesan')
             ->assertOk()
-            ->assertJsonPath('data.metrics.total', 2)
-            ->assertJsonCount(2, 'data.list_pesan');
+            ->assertJsonPath('data.metrics.total', 1)
+            ->assertJsonCount(1, 'data.list_pesan');
 
         $this->actingAs($this->hrd)
             ->get('/hrd/detailPesan/PSN-HRD-001')
@@ -562,10 +562,7 @@ class HrdManagementApiTest extends TestCase
 
         $this->actingAs($this->hrd)
             ->get('/hrd/detailPesan/PSN-PRIVATE')
-            ->assertOk()
-            ->assertSee('Pesan antar pengguna untuk dipantau HRD.')
-            ->assertDontSee('Kirim balasan')
-            ->assertSee('tidak dapat dibalas');
+            ->assertForbidden();
 
         $this->actingAs($otherUser)
             ->get('/hrd/detailPesan/PSN-HRD-001')
