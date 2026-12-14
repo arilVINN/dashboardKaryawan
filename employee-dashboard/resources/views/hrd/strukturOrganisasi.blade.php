@@ -538,6 +538,7 @@
     {{-- MODAL DETAIL PROFIL KARYAWAN                                   --}}
     {{-- ============================================================== --}}
     <div id="employee-profile-modal"
+        data-modal-backdrop="employee-profile-modal"
         class="modal-overlay-in fixed inset-0 z-50 hidden items-center justify-center bg-[rgba(15,40,55,.45)] p-4"
         role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="employee-profile-title">
 
@@ -602,9 +603,9 @@
         {{-- MODAL ATUR POSISI DIVISI DI BAGAN (MUDAH & INSTAN)             --}}
         {{-- ============================================================== --}}
         <div id="modalLayoutDivisi"
-            onclick="if (event.target === this) closeModal('modalLayoutDivisi')"
+            data-modal-backdrop="modalLayoutDivisi"
             class="modal-overlay-in fixed inset-0 z-50 hidden items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
-            <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
+            <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh] md:-translate-y-16">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <div class="flex items-center gap-2.5">
                         <span class="p-2 bg-sky-100 text-sky-700 rounded-xl">
@@ -617,7 +618,7 @@
                             <p class="text-[11px] text-slate-400">Tentukan divisi berada di bawah Direktur Utama, Dir. Operasional, atau Baris Operasional.</p>
                         </div>
                     </div>
-                    <button type="button" onclick="closeModal('modalLayoutDivisi')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+                    <button type="button" data-org-modal-close="modalLayoutDivisi" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="Tutup">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -692,7 +693,7 @@
                         <input type="number" name="urutan" id="layout_urutan" min="1" value="1"
                             class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                         <p class="mt-1 text-[11px] text-slate-400">
-                            Pertukaran urutan hanya berlaku untuk divisi pada baris utama, bukan divisi turunan.
+                            Urutan dimulai dari 1 secara terpisah di tiap area utama. Pertukaran hanya berlaku untuk baris utama, bukan divisi turunan.
                         </p>
                     </div>
 
@@ -701,7 +702,7 @@
                     </div>
 
                     <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                        <button type="button" onclick="closeModal('modalLayoutDivisi')"
+                        <button type="button" data-org-modal-close="modalLayoutDivisi"
                             class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
                             Batal
                         </button>
@@ -717,7 +718,7 @@
         {{-- ============================================================== --}}
         {{-- MODAL EDIT KARYAWAN / POSISI (SINKRON KE KARYAWANS)            --}}
         {{-- ============================================================== --}}
-        <div id="modalEditNode" class="modal-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] hidden p-4">
+        <div id="modalEditNode" data-modal-backdrop="modalEditNode" class="modal-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] hidden p-4">
             <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[90vh]">
                 <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                     <div class="flex items-center gap-2">
@@ -851,23 +852,28 @@
     <script>
         const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
         let currentZoom = 1;
+        let modalBackgroundClickBlockedUntil = 0;
 
         window.openModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
             m.classList.remove('hidden');
             m.classList.add('flex');
+            m.classList.remove('opacity-0', 'pointer-events-none');
+            m.classList.add('opacity-100');
             m.style.display = 'flex';
-            document.body.classList.add('overflow-hidden');
+            syncModalBackgroundState();
         };
 
         window.closeModal = function(modalId) {
             const m = document.getElementById(modalId);
             if (!m) return;
+            const wasOpen = !m.classList.contains('hidden');
             m.classList.add('hidden');
             m.classList.remove('flex');
             m.style.display = 'none';
-            document.body.classList.remove('overflow-hidden');
+            if (wasOpen) modalBackgroundClickBlockedUntil = Date.now() + 500;
+            syncModalBackgroundState();
             if (modalId === 'modalLayoutDivisi') {
                 const btn = document.getElementById('btnSubmitLayout');
                 if (btn) {
@@ -876,6 +882,50 @@
                 }
             }
         };
+
+        function hasOpenModal() {
+            const modalIds = ['employee-profile-modal', 'modalLayoutDivisi', 'modalEditNode'];
+            return modalIds.some((modalId) => {
+                const modal = document.getElementById(modalId);
+                return modal && !modal.classList.contains('hidden');
+            });
+        }
+
+        function syncModalBackgroundState() {
+            const modalIsOpen = hasOpenModal();
+            document.body.classList.toggle('overflow-hidden', modalIsOpen);
+            Array.from(document.body.children).forEach((element) => {
+                if (element.classList.contains('modal-overlay-in') || element.tagName === 'SCRIPT') return;
+
+                if (modalIsOpen) element.setAttribute('inert', '');
+                else element.removeAttribute('inert');
+            });
+        }
+
+        document.addEventListener('click', function(event) {
+            if (!(event.target instanceof Element)) return;
+
+            if (!hasOpenModal() && Date.now() < modalBackgroundClickBlockedUntil) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                modalBackgroundClickBlockedUntil = Date.now() + 500;
+                return;
+            }
+
+            const closeButton = event.target.closest('[data-org-modal-close]');
+            if (closeButton) {
+                closeModal(closeButton.dataset.orgModalClose);
+                event.stopPropagation();
+                return;
+            }
+
+            const backdrop = event.target.closest('[data-modal-backdrop]');
+            if (backdrop && event.target === backdrop) {
+                if (backdrop.dataset.modalBackdrop === 'employee-profile-modal') closeProfileModal();
+                else closeModal(backdrop.dataset.modalBackdrop);
+                event.stopPropagation();
+            }
+        }, true);
 
         // =========================================================================
         // PROFIL ANGGOTA
@@ -923,30 +973,22 @@
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            document.body.classList.add('overflow-hidden');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+            syncModalBackgroundState();
         }
 
         function closeProfileModal() {
             const modal = document.getElementById('employee-profile-modal');
             if (!modal) return;
+            const wasOpen = !modal.classList.contains('hidden');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
-            document.body.classList.remove('overflow-hidden');
+            if (wasOpen) modalBackgroundClickBlockedUntil = Date.now() + 500;
+            syncModalBackgroundState();
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            ['employee-profile-modal', 'modalLayoutDivisi', 'modalEditNode'].forEach((modalId) => {
-                const modalEl = document.getElementById(modalId);
-                if (modalEl) {
-                    modalEl.addEventListener('click', (e) => {
-                        if (e.target === modalEl) {
-                            if (modalId === 'employee-profile-modal') closeProfileModal();
-                            else closeModal(modalId);
-                        }
-                    });
-                }
-            });
-
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     closeProfileModal();
