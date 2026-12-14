@@ -13,14 +13,11 @@ class Attendance extends Model
         'clock_in',
         'clock_out',
         'status',
+        'keterangan',
+        'updated_by',
         'source',
         'late_minutes',
-        'distance_m',
-        'outside_geofence',
-        'has_missing_location',
-        'punch_note',
         'surat_izin_id_surat',
-        'attendance_import_id',
         'is_confirmed',
         'confirmed_by',
         'confirmed_at',
@@ -29,9 +26,6 @@ class Attendance extends Model
     protected $casts = [
         'date' => 'date',
         'late_minutes' => 'integer',
-        'distance_m' => 'integer',
-        'outside_geofence' => 'boolean',
-        'has_missing_location' => 'boolean',
         'is_confirmed' => 'boolean',
         'confirmed_at' => 'datetime',
     ];
@@ -54,11 +48,6 @@ class Attendance extends Model
     public function suratIzin(): BelongsTo
     {
         return $this->belongsTo(SuratIzin::class, 'surat_izin_id_surat', 'id_surat');
-    }
-
-    public function import(): BelongsTo
-    {
-        return $this->belongsTo(AttendanceImport::class, 'attendance_import_id');
     }
 
     public function isFinalAlpha(): bool

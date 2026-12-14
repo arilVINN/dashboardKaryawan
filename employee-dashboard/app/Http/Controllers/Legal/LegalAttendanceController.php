@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Legal;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Hrd\HrdAttendanceController;
 use App\Models\Attendance;
-use App\Models\AttendancePunch;
 use App\Models\Notifikasi;
 use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
@@ -66,17 +65,7 @@ class LegalAttendanceController extends Controller
             ->orderBy('date')
             ->get();
 
-        $punches = AttendancePunch::query()
-            ->where('karyawan_id_karyawan', $suratPeringatan->karyawan_id_karyawan)
-            ->whereBetween('occurred_at', [
-                $suratPeringatan->trigger_start->startOfDay(),
-                $suratPeringatan->trigger_end->endOfDay(),
-            ])
-            ->orderBy('occurred_at')
-            ->get()
-            ->groupBy(fn (AttendancePunch $p) => $p->occurred_at->toDateString());
-
-        return view('legal.detailSuratPeringatan', compact('suratPeringatan', 'attendances', 'punches'));
+        return view('legal.detailSuratPeringatan', compact('suratPeringatan', 'attendances'));
     }
 
     public function issue(Request $request, SuratPeringatan $suratPeringatan)

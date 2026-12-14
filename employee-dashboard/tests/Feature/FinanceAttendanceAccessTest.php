@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AttendancePunch;
+use App\Models\Attendance;
 use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\Role;
@@ -86,11 +86,13 @@ class FinanceAttendanceAccessTest extends TestCase
     public function test_kadiv_finance_sees_attendance_read_only(): void
     {
         Carbon::setTestNow('2026-12-09 12:00:00');
-        AttendancePunch::create([
+        Attendance::create([
             'karyawan_id_karyawan' => 'KRY-A',
-            'type' => 'in',
-            'occurred_at' => '2026-12-07 07:30:00',
-            'source' => 'web',
+            'date' => '2026-12-07',
+            'clock_in' => '07:30:00',
+            'clock_out' => '16:00:00',
+            'status' => 'hadir',
+            'source' => 'manual_hr',
         ]);
         app(AttendanceReconciler::class)->reconcileRange(
             Carbon::parse('2026-12-07'), Carbon::parse('2026-12-09'), ['KRY-A']
@@ -117,11 +119,13 @@ class FinanceAttendanceAccessTest extends TestCase
     {
         Carbon::setTestNow('2026-12-09 12:00:00');
         foreach (['2026-12-07', '2026-12-08'] as $date) {
-            AttendancePunch::create([
+            Attendance::create([
                 'karyawan_id_karyawan' => 'KRY-A',
-                'type' => 'in',
-                'occurred_at' => $date.' 07:30:00',
-                'source' => 'web',
+                'date' => $date,
+                'clock_in' => '07:30:00',
+                'clock_out' => '16:00:00',
+                'status' => 'hadir',
+                'source' => 'manual_hr',
             ]);
         }
         app(AttendanceReconciler::class)->reconcileRange(

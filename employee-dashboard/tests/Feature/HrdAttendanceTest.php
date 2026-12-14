@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attendance;
-use App\Models\AttendancePunch;
+use App\Models\AttendanceAuditLog;
 use App\Models\Divisi;
 use App\Models\Holiday;
 use App\Models\Karyawan;
@@ -15,7 +15,6 @@ use App\Models\User2;
 use App\Services\AttendanceReconciler;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -78,71 +77,12 @@ class HrdAttendanceTest extends TestCase
         ]);
     }
 
-    private function csvUpload(string $csv): UploadedFile
-    {
-        return UploadedFile::fake()->createWithContent('absen.csv', $csv);
-    }
-
     private function statusOn(string $date): ?string
     {
         return Attendance::query()
             ->where('karyawan_id_karyawan', 'KRY-A')
             ->whereDate('date', $date)
             ->value('status');
-    }
-
-    public function test_import_classifies_hadir_terlambat_and_alpha_and_counts_unmapped(): void
-    {
-        // 2026-12-07 Mon, 08 Tue, 12 Sat are workdays; 13 Sun is not.
-        $csv = implode("\n", [
-            'PIN,Nama,Tanggal,Jam Masuk,Jam Keluar',
-            '101,Andi,07/12/2026,07:45,16:00',
-            '101,Andi,08/12/2026,07:46,16:00',
-            '101,Andi,12/12/2026,07:30,12:00',
-            '999,Tidak Dikenal,07/12/2026,07:30,16:00',
-        ]);
-
-        $this->actingAs($this->hrd)
-            ->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
-            ->assertRedirect()
-            ->assertSessionHas('success');
-
-        $this->assertSame('hadir', $this->statusOn('2026-12-07'), '07:45 tepat waktu = hadir');
-        $this->assertSame('terlambat', $this->statusOn('2026-12-08'), '07:46 = terlambat');
-        $this->assertSame(1, (int) Attendance::whereDate('date', '2026-12-08')->value('late_minutes'));
-        $this->assertSame('hadir', $this->statusOn('2026-12-12'), 'Sabtu adalah hari kerja');
-        $this->assertSame('alpha', $this->statusOn('2026-12-09'), 'tanpa punch & izin = alpha sementara');
-        $this->assertNull($this->statusOn('2026-12-13'), 'Minggu tidak dibuatkan baris');
-
-        $this->assertDatabaseCount('attendances', 6); // Mon–Sat 07–12, tanpa baris Minggu
-    }
-
-    public function test_reimport_is_idempotent(): void
-    {
-        $csv = "PIN,Tanggal,Jam Masuk,Jam Keluar\n101,07/12/2026,07:40,16:00\n";
-
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
-            ->assertSessionHas('success');
-        // Re-importing the same file must succeed, not fail on the unique key.
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
-            ->assertSessionHas('success')
-            ->assertSessionMissing('error');
-
-        $this->assertSame(1, Attendance::whereDate('date', '2026-12-07')->count());
-    }
-
-    public function test_semicolon_delimited_csv_is_parsed(): void
-    {
-        $csv = implode("\n", [
-            'PIN;Nama;Tanggal;Jam Masuk;Jam Keluar',
-            '101;Andi;07/12/2026;07:30;16:00',
-        ]);
-
-        $this->actingAs($this->hrd)
-            ->post(route('hrd.kehadiran.import'), ['file' => $this->csvUpload($csv)])
-            ->assertSessionHas('success');
-
-        $this->assertSame('hadir', $this->statusOn('2026-12-07'));
     }
 
     public function test_cancelled_sp_candidate_is_not_recreated(): void
@@ -209,23 +149,83 @@ class HrdAttendanceTest extends TestCase
         $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
     }
 
-    public function test_manual_punch_resubmission_replaces_not_duplicates(): void
+    public function test_sheet_save_creates_rows_finalizes_alpha_audits_and_notifies(): void
     {
-        $payload = [
-            'karyawan_id' => 'KRY-A',
-            'date' => '2026-12-08',
-            'clock_in' => '07:30',
-            'note' => 'input awal',
-        ];
+        $other = Karyawan::create([
+            'id_karyawan' => 'KRY-B',
+            'nama' => 'Budi Alpha',
+            'jenis_kelamin' => 'Laki-laki',
+            'tanggal_lahir' => '1995-01-01',
+            'tanggal_masuk' => '2026-01-01',
+            'aktif' => true,
+            'no_telepon' => '0812',
+            'jabatan' => 'Staff',
+            'divisi_id_divisi' => 'DIV-IT',
+        ]);
+        $employeeUser = User2::create([
+            'id_user' => 'USR-A',
+            'username' => 'andiuser',
+            'password' => Hash::make('pass123'),
+            'role_id_role' => 'ROLE-STAFF',
+            'karyawan_id_karyawan' => 'KRY-A',
+        ]);
 
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.manual'), $payload)->assertSessionHas('success');
-        $this->actingAs($this->hrd)->post(route('hrd.kehadiran.manual'), array_merge($payload, [
-            'clock_in' => '07:20',
-            'note' => 'koreksi',
-        ]))->assertSessionHas('success');
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [
+                    ['karyawan_id' => 'KRY-A', 'status' => 'hadir', 'clock_in' => '07:30', 'clock_out' => '16:00', 'keterangan' => 'tepat waktu'],
+                    ['karyawan_id' => 'KRY-B', 'status' => 'alpha'],
+                ],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
-        $this->assertSame(1, AttendancePunch::whereDate('occurred_at', '2026-12-08')->count());
-        $this->assertSame('07:20', substr((string) Attendance::whereDate('date', '2026-12-08')->value('clock_in'), 0, 5));
+        $this->assertSame('hadir', $this->statusOn('2026-12-07'));
+        $rowA = Attendance::where('karyawan_id_karyawan', 'KRY-A')->sole();
+        $this->assertSame('manual_hr', $rowA->source);
+        $this->assertSame('tepat waktu', $rowA->keterangan);
+
+        $rowB = Attendance::where('karyawan_id_karyawan', 'KRY-B')->sole();
+        $this->assertSame('alpha', $rowB->status);
+        $this->assertTrue($rowB->is_confirmed, 'Alpha tersimpan sebagai terkonfirmasi');
+
+        $this->assertSame(2, AttendanceAuditLog::count());
+        $this->assertTrue(
+            Notifikasi::where('user_id_user', $employeeUser->id_user)
+                ->where('judul_notifikasi', 'Absensi dicatat HRD')
+                ->exists()
+        );
+
+        // Resubmitting replaces the same day's rows instead of duplicating.
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [
+                    ['karyawan_id' => 'KRY-A', 'status' => 'hadir', 'clock_in' => '07:20', 'keterangan' => 'koreksi'],
+                ],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame(1, Attendance::where('karyawan_id_karyawan', 'KRY-A')->count());
+        $this->assertSame('07:20', substr((string) Attendance::where('karyawan_id_karyawan', 'KRY-A')->value('clock_in'), 0, 5));
+    }
+
+    public function test_sheet_save_rejects_invalid_status_and_future_date(): void
+    {
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'bolos']],
+            ])
+            ->assertSessionHasErrors('rows.0.status');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => now()->addDay()->toDateString(),
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir']],
+            ])
+            ->assertSessionHas('error');
     }
 
     public function test_holiday_is_not_a_workday(): void
@@ -338,7 +338,7 @@ class HrdAttendanceTest extends TestCase
         );
     }
 
-    public function test_page_groups_rows_by_date_and_shows_pin_banner(): void
+    public function test_page_groups_rows_by_date(): void
     {
         Karyawan::create([
             'id_karyawan' => 'KRY-NOPIN',
@@ -364,7 +364,6 @@ class HrdAttendanceTest extends TestCase
             ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee('Menampilkan')
-            ->assertSee('Petakan PIN')
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
 
@@ -398,11 +397,13 @@ class HrdAttendanceTest extends TestCase
         Carbon::setTestNow('2026-12-09 12:00:00');
 
         foreach (['2026-12-07', '2026-12-08'] as $date) {
-            AttendancePunch::create([
+            Attendance::create([
                 'karyawan_id_karyawan' => 'KRY-A',
-                'type' => 'in',
-                'occurred_at' => $date.' 07:30:00',
-                'source' => 'web',
+                'date' => $date,
+                'clock_in' => '07:30:00',
+                'clock_out' => '16:00:00',
+                'status' => 'hadir',
+                'source' => 'manual_hr',
             ]);
         }
         app(AttendanceReconciler::class)->reconcileRange(
@@ -432,11 +433,10 @@ class HrdAttendanceTest extends TestCase
             ->get(route('hrd.daftarKehadiran'))
             ->assertOk()
             ->assertSee('Kehadiran Karyawan')
-            ->assertSee('Impor Data Fingerprint')
-            ->assertSee('modalImportFingerprint', false)
-            // Status override was removed: Input Manual is the only correction path.
-            ->assertDontSee('modalUbahStatus', false)
-            ->assertDontSee('Ubah Status Kehadiran');
+            ->assertSee('Input Kehadiran')
+            ->assertSee(route('hrd.lembarKehadiran'), false)
+            ->assertDontSee('modalImportFingerprint', false)
+            ->assertDontSee('Impor Fingerprint');
 
         Karyawan::create([
             'id_karyawan' => 'KRY-STAFF',
@@ -458,9 +458,10 @@ class HrdAttendanceTest extends TestCase
         ]);
 
         $this->actingAs($staff)->get(route('hrd.daftarKehadiran'))->assertRedirect();
-        $this->actingAs($staff)->post(route('hrd.kehadiran.import'), [
-            'file' => $this->csvUpload("PIN,Tanggal,Jam Masuk\n101,07/12/2026,07:40\n"),
+        $this->actingAs($staff)->post(route('hrd.lembarKehadiran.simpan'), [
+            'date' => '2026-12-07',
+            'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir']],
         ])->assertRedirect();
-        $this->assertDatabaseCount('attendance_imports', 0);
+        $this->assertDatabaseCount('attendances', 0);
     }
 }

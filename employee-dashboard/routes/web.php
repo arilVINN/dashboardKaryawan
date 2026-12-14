@@ -35,7 +35,6 @@ use App\Http\Controllers\Legal\LegalAttendanceController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
-use App\Http\Controllers\Staff\AttendancePunchController;
 use App\Http\Controllers\Staff\AttendanceRecapController;
 use App\Http\Controllers\Staff\CalendarNoteController;
 use App\Http\Controllers\Staff\DashboardController;
@@ -509,22 +508,19 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
         return view('hrd.pusatData');
     })->name('hrd.pusatData');
 
-    // Kehadiran (fingerprint import + rekonsiliasi + kandidat SP)
+    // Kehadiran (monitoring + lembar input HRD + kandidat SP)
     Route::get('/daftarKehadiran', [HrdAttendanceController::class, 'index'])
         ->middleware('throttle:pencarian')
         ->name('hrd.daftarKehadiran');
     Route::get('/rekapKehadiran', [HrdAttendanceController::class, 'rekap'])
         ->middleware('throttle:pencarian')
         ->name('hrd.rekapKehadiran');
-    Route::post('/kehadiran/import', [HrdAttendanceController::class, 'import'])
+    Route::get('/lembarKehadiran', [HrdAttendanceController::class, 'lembar'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.lembarKehadiran');
+    Route::post('/lembarKehadiran', [HrdAttendanceController::class, 'simpanLembar'])
         ->middleware(['throttle:submit-form', 'deny.superadmin'])
-        ->name('hrd.kehadiran.import');
-    Route::post('/kehadiran/manual', [HrdAttendanceController::class, 'storeManualPunch'])
-        ->middleware(['throttle:submit-form', 'deny.superadmin'])
-        ->name('hrd.kehadiran.manual');
-    Route::post('/kehadiran/peta-fingerprint', [HrdAttendanceController::class, 'mapFingerprint'])
-        ->middleware('throttle:submit-form')
-        ->name('hrd.kehadiran.mapFingerprint');
+        ->name('hrd.lembarKehadiran.simpan');
     Route::post('/kehadiran/{attendance}/konfirmasi-alpha', [HrdAttendanceController::class, 'confirmAlpha'])
         ->middleware('throttle:submit-form')
         ->name('hrd.kehadiran.confirmAlpha');
@@ -676,14 +672,6 @@ Route::middleware(['auth', 'legal.position', 'throttle:umum'])->prefix('legal')-
 Route::get('/surat-peringatan/{suratPeringatan}/file', [LegalAttendanceController::class, 'file'])
     ->middleware(['auth', 'throttle:umum'])
     ->name('suratPeringatan.file');
-
-// Kehadiran mandiri/independent (Staff & Kadiv): check-in/out dari aplikasi
-Route::post('/staff/kehadiran/masuk', [AttendancePunchController::class, 'checkIn'])
-    ->middleware(['auth', 'role:staff,kadiv', 'throttle:submit-form'])
-    ->name('staff.kehadiran.masuk');
-Route::post('/staff/kehadiran/pulang', [AttendancePunchController::class, 'checkOut'])
-    ->middleware(['auth', 'role:staff,kadiv', 'throttle:submit-form'])
-    ->name('staff.kehadiran.pulang');
 
 // Surat Izin (Staff & Kadiv)
 Route::post('/surat-izin', [SuratIzinController::class, 'store'])

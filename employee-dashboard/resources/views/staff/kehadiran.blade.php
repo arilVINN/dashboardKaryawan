@@ -77,20 +77,14 @@
                                             @if ($attendance->source)
                                                 <div><span class="rounded-full border border-[#E2E8EC] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-slate-500">{{ $sourceLabels[$attendance->source] ?? $attendance->source }}</span></div>
                                             @endif
-                                            @if ($attendance->outside_geofence)
-                                                <div class="font-medium text-amber-600">Di luar area{{ $attendance->distance_m ? ' ('.$attendance->distance_m.' m)' : '' }}</div>
-                                            @endif
-                                            @if ($attendance->has_missing_location)
-                                                <div class="font-medium text-amber-600">Tanpa lokasi</div>
-                                            @endif
                                             @if ($attendance->late_minutes)
                                                 <div>Telat {{ $attendance->late_minutes }} menit</div>
                                             @endif
                                             @if ($attendance->suratIzin)
                                                 <div class="truncate text-slate-500" title="{{ $attendance->suratIzin->judul_surat }}">{{ $attendance->suratIzin->judul_surat }}</div>
                                             @endif
-                                            @if ($attendance->punch_note)
-                                                <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
+                                            @if ($attendance->keterangan)
+                                                <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                             @endif
                                         </td>
                                     </tr>
