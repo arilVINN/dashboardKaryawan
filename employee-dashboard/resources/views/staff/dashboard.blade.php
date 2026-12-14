@@ -17,7 +17,6 @@
         @include('component.topbar')
 
         <main class="flex-1 overflow-y-auto p-8 pb-6">
-            @include('staff.partials.absensi-widget')
             @include('component.statusbar')
             @include('components.birthday-popup')
             @include('components.carousel')

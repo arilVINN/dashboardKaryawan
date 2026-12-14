@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Attendance;
-use App\Models\AttendancePunch;
 use App\Models\Karyawan;
 use App\Models\SuratPeringatan;
 use Carbon\Carbon;
@@ -62,13 +61,7 @@ class DummySuratPeringatanSeeder extends Seeder
                 continue;
             }
 
-            // Bukti alpha 1–3 Des: hapus punch, set status alpha terkonfirmasi.
-            AttendancePunch::query()
-                ->where('karyawan_id_karyawan', $karyawan->id_karyawan)
-                ->whereDate('occurred_at', '>=', $start->toDateString())
-                ->whereDate('occurred_at', '<=', $end->toDateString())
-                ->delete();
-
+            // Bukti alpha 1–3 Des: baris dibuat alpha terkonfirmasi di bawah.
             $attendanceIds = [];
             foreach ([$start->copy(), $start->copy()->addDay(), $start->copy()->addDays(2)] as $date) {
                 $attendance = Attendance::query()

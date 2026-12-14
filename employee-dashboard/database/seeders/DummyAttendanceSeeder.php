@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Attendance;
-use App\Models\AttendancePunch;
 use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\SuratIzin;
@@ -56,7 +55,8 @@ class DummyAttendanceSeeder extends Seeder
             ]);
         }
 
-        // Punch Senin–Sabtu, 1–9 Des 2026 (6 = Minggu, dilewati).
+        // Baris kehadiran Senin–Sabtu, 1–9 Des 2026 (6 = Minggu, dilewati):
+        // ditulis langsung sebagai record HRD (sumber manual_hr).
         for ($day = 1; $day <= 9; $day++) {
             $date = Carbon::create(2026, 12, $day);
             if ($date->dayOfWeekIso === 7) {
@@ -67,13 +67,14 @@ class DummyAttendanceSeeder extends Seeder
                 if (in_array($day, $data['skip'], true)) {
                     continue;
                 }
-                AttendancePunch::firstOrCreate(
-                    ['karyawan_id_karyawan' => $id, 'type' => 'in', 'occurred_at' => $date->copy()->setTimeFromTimeString($data['punch_in'].':00')],
-                    ['source' => 'web']
-                );
-                AttendancePunch::firstOrCreate(
-                    ['karyawan_id_karyawan' => $id, 'type' => 'out', 'occurred_at' => $date->copy()->setTime(16, 0)],
-                    ['source' => 'web']
+                Attendance::query()->updateOrCreate(
+                    ['karyawan_id_karyawan' => $id, 'date' => $date->toDateString()],
+                    [
+                        'clock_in' => $data['punch_in'].':00',
+                        'clock_out' => '16:00:00',
+                        'source' => 'manual_hr',
+                        'status' => $data['punch_in'] > '07:45' ? 'terlambat' : 'hadir',
+                    ]
                 );
             }
         }

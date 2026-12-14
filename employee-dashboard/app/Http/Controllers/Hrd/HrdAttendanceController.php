@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Hrd;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
-use App\Models\AttendanceImport;
-use App\Models\AttendancePunch;
+use App\Models\AttendanceAuditLog;
 use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\Notifikasi;
+use App\Models\SuratIzin;
 use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
-use App\Services\FingerprintAttendanceImporter;
+use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class HrdAttendanceController extends Controller
@@ -53,20 +55,8 @@ class HrdAttendanceController extends Controller
                 ->with('divisi')
                 ->orderBy('nama')
                 ->get(),
-            'karyawansWithoutFingerprint' => $canManage
-                ? Karyawan::query()
-                    ->where('aktif', true)
-                    ->whereNull('fingerprint_id')
-                    ->orderBy('nama')
-                    ->get()
-                : collect(),
-            'imports' => $canManage
-                ? AttendanceImport::query()
-                    ->with('uploader')
-                    ->latest()
-                    ->limit(5)
-                    ->get()
-                : collect(),
+            'karyawansWithoutFingerprint' => collect(),
+            'imports' => collect(),
             'spCandidateCount' => SuratPeringatan::query()
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
@@ -164,6 +154,184 @@ class HrdAttendanceController extends Controller
         ]);
     }
 
+    /**
+     * Daily HR sheet: one row per active employee for a date. Approved
+     * full-day leave rows arrive locked; everything else is HR-entered.
+     */
+    public function lembar(Request $request)
+    {
+        $date = $this->sheetDate($request);
+        $isFuture = $date->gt(now()->startOfDay());
+
+        $employees = Karyawan::query()
+            ->where('aktif', true)
+            ->with('divisi')
+            ->orderBy('nama')
+            ->get();
+
+        $existing = Attendance::query()
+            ->whereIn('karyawan_id_karyawan', $employees->pluck('id_karyawan')->all())
+            ->whereDate('date', $date->toDateString())
+            ->get()
+            ->keyBy('karyawan_id_karyawan');
+
+        $izinMap = $this->approvedIzinForDate($date);
+
+        $rows = $employees->map(function (Karyawan $employee) use ($existing, $izinMap, $date) {
+            $izin = $izinMap->get($employee->id_karyawan);
+            $attendance = $existing->get($employee->id_karyawan);
+
+            return [
+                'employee' => $employee,
+                'attendance' => $attendance,
+                'izin' => $izin,
+                'locked' => $izin !== null && $this->isFullDayIzin($izin),
+                'date' => $date,
+            ];
+        });
+
+        return view('hrd.lembarKehadiran', [
+            'rows' => $rows,
+            'date' => $date,
+            'isFuture' => $isFuture,
+            'statusOptions' => Attendance::STATUSES,
+            'lateAfter' => config('attendance.late_after', '07:45'),
+        ]);
+    }
+
+    /**
+     * Batch-save one day's sheet in a single transaction. Alpha rows are
+     * finalized (confirmed) on save; izin-locked rows are never overwritten.
+     */
+    public function simpanLembar(Request $request, AttendanceReconciler $reconciler)
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'rows' => ['required', 'array', 'min:1'],
+            'rows.*.karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
+            'rows.*.status' => ['required', Rule::in(Attendance::STATUSES)],
+            'rows.*.clock_in' => ['nullable', 'date_format:H:i'],
+            'rows.*.clock_out' => ['nullable', 'date_format:H:i'],
+            'rows.*.keterangan' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $date = Carbon::createFromFormat('Y-m-d', $validated['date'])->startOfDay();
+        if ($date->gt(now()->startOfDay())) {
+            return back()->with('error', 'Tanggal di masa depan tidak dapat diisi.');
+        }
+
+        $izinMap = $this->approvedIzinForDate($date);
+        $changedIds = [];
+
+        DB::transaction(function () use ($validated, $date, $izinMap, &$changedIds) {
+            foreach ($validated['rows'] as $row) {
+                $karyawanId = $row['karyawan_id'];
+                $izin = $izinMap->get($karyawanId);
+
+                if ($izin !== null && $this->isFullDayIzin($izin)) {
+                    continue;
+                }
+
+                $attendance = Attendance::query()
+                    ->where('karyawan_id_karyawan', $karyawanId)
+                    ->whereDate('date', $date->toDateString())
+                    ->first() ?: new Attendance([
+                        'karyawan_id_karyawan' => $karyawanId,
+                        'date' => $date->toDateString(),
+                    ]);
+
+                $newValues = [
+                    'status' => $row['status'],
+                    'clock_in' => $row['clock_in'] ?? null,
+                    'clock_out' => $row['clock_out'] ?? null,
+                    'keterangan' => $row['keterangan'] ?? null,
+                    'source' => 'manual_hr',
+                    'updated_by' => auth()->id(),
+                    'is_confirmed' => $row['status'] === 'alpha',
+                    'confirmed_by' => $row['status'] === 'alpha' ? auth()->id() : null,
+                    'confirmed_at' => $row['status'] === 'alpha' ? now() : null,
+                ];
+
+                $changes = [];
+                foreach ($newValues as $field => $value) {
+                    $old = $attendance->getAttribute($field);
+                    $oldNorm = $old === null ? null : (string) $old;
+                    $newNorm = $value === null ? null : (string) $value;
+                    if ($oldNorm !== $newNorm) {
+                        $changes[$field] = ['old' => $oldNorm, 'new' => $newNorm];
+                    }
+                }
+
+                $attendance->fill($newValues);
+                $attendance->save();
+
+                if ($changes !== []) {
+                    AttendanceAuditLog::create([
+                        'attendance_id' => $attendance->id,
+                        'karyawan_id_karyawan' => $karyawanId,
+                        'date' => $date->toDateString(),
+                        'changes' => $changes,
+                        'user_id' => auth()->id(),
+                    ]);
+                    $changedIds[$karyawanId] = $newValues;
+                }
+            }
+        });
+
+        // Apply izin overlays to locked rows; manual rows are preserved.
+        $reconciler->reconcileRange($date, $date, array_column($validated['rows'], 'karyawan_id'));
+        $reconciler->pruneInvalidCandidates();
+        $reconciler->detectSpCandidates();
+
+        foreach ($changedIds as $karyawanId => $values) {
+            $label = StatusPalette::attendance($values['status'])['label'] ?? $values['status'];
+            $note = $values['keterangan'] ? ': '.$values['keterangan'] : '';
+            $this->notifyEmployeeKaryawan(
+                $karyawanId,
+                'Absensi dicatat HRD',
+                "Absensi {$date->format('d M Y')} dicatat sebagai {$label}{$note}"
+            );
+        }
+
+        return redirect()->route('hrd.lembarKehadiran', ['date' => $date->toDateString()])
+            ->with('success', 'Lembar kehadiran '.count($changedIds).' karyawan disimpan.');
+    }
+
+    private function sheetDate(Request $request): Carbon
+    {
+        $raw = $request->query('date');
+        if (is_string($raw) && $raw !== '') {
+            try {
+                return Carbon::createFromFormat('Y-m-d', $raw)->startOfDay();
+            } catch (\Throwable) {
+                // fall through to today
+            }
+        }
+
+        return now()->startOfDay();
+    }
+
+    /**
+     * Approved leave covering the given date, keyed by employee.
+     */
+    private function approvedIzinForDate(Carbon $date): Collection
+    {
+        return SuratIzin::query()
+            ->where('status', 'Disetujui')
+            ->whereNotNull('tanggal_mulai')
+            ->whereNotNull('tanggal_selesai')
+            ->whereDate('tanggal_mulai', '<=', $date->toDateString())
+            ->whereDate('tanggal_selesai', '>=', $date->toDateString())
+            ->get()
+            ->groupBy('karyawan_id_karyawan')
+            ->map(fn ($group) => $group->first());
+    }
+
+    private function isFullDayIzin(SuratIzin $izin): bool
+    {
+        return ! in_array($izin->jenis_izin, ['Lupa Absen', 'Datang Terlambat', 'Pulang Lebih Awal'], true);
+    }
+
     public function suratPeringatanPage()
     {
         $suratPeringatans = SuratPeringatan::query()
@@ -178,116 +346,6 @@ class HrdAttendanceController extends Controller
             ->count();
 
         return view('hrd.daftarSuratPeringatan', compact('suratPeringatans', 'kandidatCount'));
-    }
-
-    public function import(Request $request, FingerprintAttendanceImporter $importer, AttendanceReconciler $reconciler)
-    {
-        $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,xlsx,xls', 'max:10240'],
-        ]);
-
-        $file = $request->file('file');
-
-        $import = AttendanceImport::create([
-            'file_name' => $file->getClientOriginalName(),
-            'uploaded_by' => auth()->id(),
-        ]);
-
-        try {
-            $rows = $importer->parseFile($file);
-            $stats = $importer->importRows($rows, $import);
-        } catch (\Throwable $e) {
-            $import->delete();
-            report($e);
-
-            $reason = $e instanceof \InvalidArgumentException
-                ? $e->getMessage()
-                : 'format file tidak sesuai atau rusak.';
-
-            return back()->with('error', 'File tidak dapat dibaca: '.$reason);
-        }
-
-        if ($stats['period_from'] && $stats['period_to']) {
-            $reconciler->reconcileRange(
-                Carbon::parse($stats['period_from']),
-                Carbon::parse($stats['period_to'])
-            );
-            $reconciler->pruneInvalidCandidates();
-            $reconciler->detectSpCandidates();
-        }
-
-        $message = "Impor selesai: {$stats['mapped_rows']} baris terpetakan";
-        if ($stats['unmapped_rows'] > 0) {
-            $message .= ", {$stats['unmapped_rows']} baris PIN tidak dikenal (".implode(', ', $stats['unmapped_pins']).')';
-        }
-        $message .= '.';
-
-        return back()->with('success', $message);
-    }
-
-    public function storeManualPunch(Request $request, AttendanceReconciler $reconciler)
-    {
-        $validated = $request->validate([
-            'karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
-            'date' => ['required', 'date'],
-            'clock_in' => ['nullable', 'date_format:H:i'],
-            'clock_out' => ['nullable', 'date_format:H:i'],
-            'note' => ['required', 'string', 'max:500'],
-        ]);
-
-        if (empty($validated['clock_in']) && empty($validated['clock_out'])) {
-            return back()->withErrors(['clock_in' => 'Isi minimal jam masuk atau jam pulang.'])->withInput();
-        }
-
-        // Replace this employee's manual entries for that date so re-submitting
-        // corrects the record instead of piling up duplicate punches.
-        AttendancePunch::query()
-            ->where('karyawan_id_karyawan', $validated['karyawan_id'])
-            ->where('source', AttendancePunch::SOURCE_MANUAL_HR)
-            ->whereDate('occurred_at', $validated['date'])
-            ->delete();
-
-        foreach ([AttendancePunch::TYPE_IN => 'clock_in', AttendancePunch::TYPE_OUT => 'clock_out'] as $type => $field) {
-            if (! empty($validated[$field])) {
-                AttendancePunch::create([
-                    'karyawan_id_karyawan' => $validated['karyawan_id'],
-                    'type' => $type,
-                    'occurred_at' => Carbon::parse($validated['date'].' '.$validated[$field].':00'),
-                    'source' => AttendancePunch::SOURCE_MANUAL_HR,
-                    'recorded_by' => auth()->id(),
-                    'note' => $validated['note'],
-                ]);
-            }
-        }
-
-        $date = Carbon::parse($validated['date']);
-        $reconciler->reconcileRange($date, $date, [$validated['karyawan_id']]);
-        $reconciler->pruneInvalidCandidates();
-        $reconciler->detectSpCandidates();
-
-        $this->notifyEmployeeKaryawan(
-            $validated['karyawan_id'],
-            'Absensi manual dicatat HRD',
-            "HRD mencatat absensi manual untuk {$date->format('d M Y')}: {$validated['note']}"
-        );
-
-        return back()->with('success', 'Absensi manual tersimpan.');
-    }
-
-    public function mapFingerprint(Request $request)
-    {
-        $validated = $request->validate([
-            'karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
-            'fingerprint_id' => [
-                'required', 'string', 'max:50',
-                Rule::unique('karyawans', 'fingerprint_id'),
-            ],
-        ]);
-
-        Karyawan::whereKey($validated['karyawan_id'])
-            ->update(['fingerprint_id' => $validated['fingerprint_id']]);
-
-        return back()->with('success', 'PIN fingerprint berhasil dipetakan. Impor ulang file untuk mengisi data.');
     }
 
     public function confirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)

@@ -77,7 +77,6 @@
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
-                                <th class="px-5 py-3 font-medium">Audit Punch</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
@@ -96,30 +95,17 @@
                                         @if ($attendance->suratIzin)
                                             <div class="text-slate-500">{{ $attendance->suratIzin->judul_surat }}</div>
                                         @endif
-                                        @if ($attendance->punch_note)
-                                            <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
+                                        @if ($attendance->keterangan)
+                                            <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                         @endif
                                         @if ($attendance->is_confirmed)
                                             <div class="font-medium text-rose-700">Alpha terkonfirmasi HRD</div>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3 text-xs leading-relaxed text-slate-500">
-                                        @foreach ($punches->get($attendance->date?->toDateString(), collect()) as $punch)
-                                            <div>
-                                                {{ $punch->type === 'in' ? 'Masuk' : 'Pulang' }} {{ $punch->occurred_at->format('H:i') }}
-                                                · {{ ['web' => 'Web', 'manual_hr' => 'Manual HRD'][$punch->source] ?? $punch->source }}
-                                                @if ($punch->distance_m !== null) · {{ $punch->distance_m }} m @endif
-                                                @if ($punch->accuracy_m !== null) · akurasi {{ $punch->accuracy_m }} m @endif
-                                            </div>
-                                        @endforeach
-                                        @if ($punches->get($attendance->date?->toDateString(), collect())->isEmpty())
-                                            <span class="text-slate-300">Tidak ada punch</span>
-                                        @endif
-                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data bukti pada periode ini.</td>
+                                    <td colspan="4" class="px-6 py-10 text-center text-sm text-slate-400">Tidak ada data bukti pada periode ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>

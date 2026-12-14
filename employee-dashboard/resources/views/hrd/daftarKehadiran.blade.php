@@ -35,38 +35,17 @@
                 </div>
                 @if ($canManage ?? true)
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" data-modal-open="modalInputManual"
-                        class="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-4 text-sm font-medium text-[#146C94] transition hover:bg-[#F1F5F9]">
+                    <a href="{{ route('hrd.lembarKehadiran') }}"
+                        class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 3.487a2.25 2.25 0 0 1 3.182 0l2.469 2.469a2.25 2.25 0 0 1 0 3.182l-10.01 10.01-4.91 1.314 1.314-4.91 10.01-10.01Zm-3.182 0L5.62 11.547" />
                         </svg>
-                        Input Manual
-                    </button>
-                    <button type="button" data-modal-open="modalImportFingerprint"
-                        class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-                        </svg>
-                        Impor Fingerprint
-                    </button>
+                        Input Kehadiran
+                    </a>
                 </div>
                 @endif
             </div>
 
-            @if ($karyawansWithoutFingerprint->isNotEmpty())
-                <div class="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="alert">
-                    <svg class="h-5 w-5 shrink-0 text-amber-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                    </svg>
-                    <p class="min-w-0 flex-1 text-sm leading-snug text-amber-800">
-                        <span class="font-semibold">{{ $karyawansWithoutFingerprint->count() }} karyawan</span> belum terpetakan PIN fingerprint.
-                    </p>
-                    <button type="button" data-modal-open="modalPetakanPin"
-                        class="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
-                        Petakan PIN
-                    </button>
-                </div>
-            @endif
 
             @if (session('success'))
                 <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
@@ -193,12 +172,6 @@
                                         @if ($attendance->source)
                                             <div><span class="rounded-full border border-[#E2E8EC] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-slate-500">{{ ['web' => 'Web', 'fingerprint' => 'Fingerprint', 'manual_hr' => 'Manual HRD'][$attendance->source] ?? $attendance->source }}</span></div>
                                         @endif
-                                        @if ($attendance->outside_geofence)
-                                            <div class="font-medium text-amber-600">Di luar area{{ $attendance->distance_m ? ' ('.$attendance->distance_m.' m)' : '' }}</div>
-                                        @endif
-                                        @if ($attendance->has_missing_location)
-                                            <div class="font-medium text-amber-600">Tanpa lokasi</div>
-                                        @endif
                                         @if ($attendance->status === 'alpha')
                                             <span class="{{ $attendance->is_confirmed ? 'font-semibold text-rose-700' : 'text-slate-400' }}">
                                                 {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi HRD' : 'Alpha — belum dikonfirmasi' }}
@@ -210,28 +183,12 @@
                                         @if ($attendance->suratIzin)
                                             <div class="truncate text-slate-500" title="{{ $attendance->suratIzin->judul_surat }}">{{ $attendance->suratIzin->judul_surat }}</div>
                                         @endif
-                                        @if ($attendance->punch_note)
-                                            <div class="text-slate-500">Catatan manual: {{ $attendance->punch_note }}</div>
+                                        @if ($attendance->keterangan)
+                                            <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
-                                        @if ($canManage ?? true)
-                                        <div class="inline-flex items-center gap-1.5">
-                                            @if ($attendance->status === 'alpha' && ! $attendance->is_confirmed)
-                                                <form method="POST" action="{{ route('hrd.kehadiran.confirmAlpha', $attendance) }}">
-                                                    @csrf
-                                                    <button type="submit" class="rounded-md bg-[#BE2A44] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#9E2238]">Konfirmasi Alpha</button>
-                                                </form>
-                                            @elseif ($attendance->is_confirmed)
-                                                <form method="POST" action="{{ route('hrd.kehadiran.cancelConfirmAlpha', $attendance) }}">
-                                                    @csrf
-                                                    <button type="submit" class="rounded-md border border-[#D5DEE3] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-[#F1F5F9]">Batal Konfirmasi</button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                        @else
-                                            <span class="text-xs text-slate-300">—</span>
-                                        @endif
+                                        <span class="text-xs text-slate-300">—</span>
                                     </td>
                                 </tr>
                                 @endforeach
@@ -240,10 +197,10 @@
                                     <td colspan="5" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
                                         @if ($canManage ?? true)
-                                            <button type="button" data-modal-open="modalImportFingerprint"
+                                            <a href="{{ route('hrd.lembarKehadiran') }}"
                                                 class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
-                                                Impor Data Fingerprint
-                                            </button>
+                                                Input Kehadiran
+                                            </a>
                                         @endif
                                     </td>
                                 </tr>
@@ -265,160 +222,10 @@
             </div>
 
 
-            @if ($canManage ?? true)
-            {{-- Modal: Impor fingerprint --}}
-            <div id="modalImportFingerprint"
-                 class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
-                 role="presentation">
-                <form data-modal-panel method="POST" action="{{ route('hrd.kehadiran.import') }}" enctype="multipart/form-data"
-                      role="dialog" aria-modal="true" aria-labelledby="modalImportFingerprintTitle"
-                      class="flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
-                    @csrf
-                    <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
-                        <div>
-                            <h3 id="modalImportFingerprintTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Impor Data Fingerprint</h3>
-                        </div>
-                        <button type="button" data-modal-close="modalImportFingerprint" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    <div class="overflow-y-auto px-6 py-4">
-                        <input type="file" name="file" accept=".csv,.xlsx,.xls" required
-                            class="block w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#EAF4F8] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#146C94]" />
-                        <details class="mt-3">
-                            <summary class="cursor-pointer text-xs font-medium text-[#146C94]">Format file yang diterima</summary>
-                            <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
-                                PIN, Tanggal, Jam Masuk/Keluar (atau satu kolom waktu). Telat setelah {{ config('attendance.late_after') }} · Senin–Sabtu di luar hari libur.
-                            </p>
-                        </details>
-
-                        @if ($imports->isNotEmpty())
-                            <h4 class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Impor terakhir</h4>
-                            <table class="mt-1.5 w-full text-left text-xs text-slate-600">
-                                <tbody class="divide-y divide-[#EEF2F5]">
-                                    @foreach ($imports as $import)
-                                        <tr>
-                                            <td class="py-1.5 pr-3">{{ $import->file_name }}</td>
-                                            <td class="py-1.5 pr-3 whitespace-nowrap">{{ $import->period_from?->format('d M Y') ?? '-' }} – {{ $import->period_to?->format('d M Y') ?? '-' }}</td>
-                                            <td class="py-1.5 pr-3">{{ $import->mapped_rows }}/{{ $import->total_rows }} terpetakan</td>
-                                            <td class="py-1.5 whitespace-nowrap">{{ $import->created_at?->format('d M Y H:i') }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        @endif
-                    </div>
-                    <div class="flex items-center justify-end gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3">
-                        <button type="button" data-modal-close="modalImportFingerprint" class="rounded-lg border border-[#D5DEE3] bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Batal</button>
-                        <button type="submit" class="rounded-lg bg-[#146C94] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Impor &amp; Rekonsiliasi</button>
-                    </div>
-                </form>
-            </div>
-
-            {{-- Modal: Pemetaan PIN fingerprint --}}
-            <div id="modalPetakanPin"
-                 class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
-                 role="presentation">
-                <div data-modal-panel role="dialog" aria-modal="true" aria-labelledby="modalPetakanPinTitle"
-                     class="flex max-h-[92vh] w-full max-w-[560px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
-                    <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
-                        <div>
-                            <h3 id="modalPetakanPinTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Pemetaan PIN Fingerprint</h3>
-                        </div>
-                        <button type="button" data-modal-close="modalPetakanPin" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    <div class="border-b border-[#EEF2F5] px-6 py-3">
-                        <input type="search" id="pinSearch" placeholder="Cari nama atau divisi…" class="w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm" />
-                    </div>
-                    <div class="overflow-y-auto px-6 py-3">
-                        @forelse ($karyawansWithoutFingerprint as $karyawan)
-                            <form method="POST" action="{{ route('hrd.kehadiran.mapFingerprint') }}" class="js-pin-row flex items-center gap-2 border-b border-[#F8FAFC] py-2 text-sm last:border-b-0">
-                                @csrf
-                                <input type="hidden" name="karyawan_id" value="{{ $karyawan->id_karyawan }}" />
-                                <span class="min-w-0 flex-1">
-                                    <span class="block truncate font-medium text-slate-700">{{ $karyawan->nama }}</span>
-                                    <span class="block text-[11px] text-slate-400">{{ $karyawan->divisi?->nama_divisi ?? '-' }}</span>
-                                </span>
-                                <input type="text" name="fingerprint_id" required placeholder="PIN" class="w-24 rounded-lg border border-[#D5DEE3] px-2.5 py-1.5 text-sm" />
-                                <button type="submit" class="rounded-lg border border-[#D5DEE3] bg-white px-3 py-1.5 text-xs font-semibold text-[#146C94] transition hover:bg-[#F1F5F9]">Simpan</button>
-                            </form>
-                        @empty
-                            <p class="py-6 text-center text-sm text-slate-400">Semua karyawan aktif sudah terpetakan.</p>
-                        @endforelse
-                        <p id="pinSearchEmpty" class="hidden py-6 text-center text-sm text-slate-400">Tidak ada karyawan yang cocok.</p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Modal: Input manual oleh HRD --}}
-            <div id="modalInputManual"
-                 class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
-                 role="presentation">
-                <form data-modal-panel method="POST" action="{{ route('hrd.kehadiran.manual') }}"
-                      role="dialog" aria-modal="true" aria-labelledby="modalInputManualTitle"
-                      class="flex max-h-[92vh] w-full max-w-[480px] flex-col overflow-hidden rounded-xl bg-white shadow-[0_8px_16px_rgba(0,0,0,0.12)] scale-95 translate-y-2 transition-all duration-150 ease-in-out">
-                    @csrf
-                    <div class="flex items-start justify-between gap-4 border-b border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
-                        <div>
-                            <h3 id="modalInputManualTitle" class="text-[15px] font-semibold leading-6 text-[#172B36]">Input Manual</h3>
-                        </div>
-                        <button type="button" data-modal-close="modalInputManual" aria-label="Tutup" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#565E74] transition hover:bg-[#F1F5F9] hover:text-[#172B36]">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                        </button>
-                    </div>
-                    <div class="px-6 py-4">
-                        <label class="block text-xs font-medium text-slate-600">Karyawan
-                            <select name="karyawan_id" required class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm">
-                                @foreach ($karyawans as $karyawan)
-                                    <option value="{{ $karyawan->id_karyawan }}">{{ $karyawan->nama }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label class="mt-3 block text-xs font-medium text-slate-600">Tanggal
-                            <input type="date" name="date" required value="{{ now()->toDateString() }}" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
-                        </label>
-                        <div class="mt-3 grid grid-cols-2 gap-3">
-                            <label class="block text-xs font-medium text-slate-600">Jam masuk
-                                <input type="time" name="clock_in" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
-                            </label>
-                            <label class="block text-xs font-medium text-slate-600">Jam pulang
-                                <input type="time" name="clock_out" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" />
-                            </label>
-                        </div>
-                        <label class="mt-3 block text-xs font-medium text-slate-600">Alasan (wajib)
-                            <input type="text" name="note" required maxlength="500" class="mt-1 w-full rounded-lg border border-[#D5DEE3] px-2.5 py-2 text-sm" placeholder="mis. hasil konfirmasi atasan, check-in via WA" />
-                        </label>
-                    </div>
-                    <div class="flex items-center justify-end gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3">
-                        <button type="button" data-modal-close="modalInputManual" class="rounded-lg border border-[#D5DEE3] bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Batal</button>
-                        <button type="submit" class="rounded-lg bg-[#146C94] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Simpan</button>
-                    </div>
-                </form>
-            </div>
-
-            @endif
         </main>
     </div>
 
     <script>
-        // Pencarian pemetaan PIN.
-        var pinSearch = document.getElementById('pinSearch');
-        if (pinSearch) {
-            pinSearch.addEventListener('input', function () {
-                var keyword = pinSearch.value.trim().toLowerCase();
-                var visible = 0;
-                document.querySelectorAll('.js-pin-row').forEach(function (row) {
-                    var match = row.textContent.toLowerCase().includes(keyword);
-                    row.classList.toggle('hidden', !match);
-                    if (match) visible++;
-                });
-                var empty = document.getElementById('pinSearchEmpty');
-                if (empty) empty.classList.toggle('hidden', visible > 0);
-            });
-        }
-
     </script>
 </body>
 
