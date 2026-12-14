@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\JournalTracking;
 use App\Support\FileStorage;
 use App\Support\JournalTrackingAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -146,7 +147,7 @@ class JournalTrackingTable extends Component
     public function openEditModal(int $id): void
     {
         $this->authorizeAccess();
-        $item = JournalTracking::findOrFail($id);
+        $item = $this->trackingQuery()->findOrFail($id);
 
         $this->resetForm();
         $this->activeTab = $item->kategori;
@@ -218,10 +219,11 @@ class JournalTrackingTable extends Component
         ]);
 
         $user = Auth::user();
-        $item = $this->editingId ? JournalTracking::findOrFail($this->editingId) : new JournalTracking;
+        $item = $this->editingId ? $this->trackingQuery()->findOrFail($this->editingId) : new JournalTracking;
 
         if (! $this->editingId) {
-            $item->divisi_id_divisi = $user?->karyawan?->divisi_id_divisi;
+            $item->divisi_id_divisi = JournalTrackingAccess::sharedDivisionId();
+            abort_unless($item->divisi_id_divisi, 403);
             $item->created_by_user_id = $user?->id_user;
             $item->kategori = $this->activeTab;
         }
@@ -272,7 +274,7 @@ class JournalTrackingTable extends Component
     {
         $this->authorizeAccess();
 
-        $item = JournalTracking::findOrFail($id);
+        $item = $this->trackingQuery()->findOrFail($id);
         $item->update(['is_done' => ! $item->is_done]);
 
         $this->dispatch('app-toast', message: $item->is_done ? 'Ditandai selesai' : 'Status diubah ke proses', type: 'success');
@@ -286,7 +288,7 @@ class JournalTrackingTable extends Component
             return;
         }
 
-        $item = JournalTracking::findOrFail($id);
+        $item = $this->trackingQuery()->findOrFail($id);
         $this->fileTargetId = $item->id;
         $this->fileTargetColumn = $column;
         $this->fileTargetLabel = JournalTracking::FILE_COLUMNS[$column];
@@ -321,7 +323,7 @@ class JournalTrackingTable extends Component
             'quickFile.required' => 'Pilih file terlebih dahulu.',
         ]);
 
-        $item = JournalTracking::findOrFail($this->fileTargetId);
+        $item = $this->trackingQuery()->findOrFail($this->fileTargetId);
         $col = $this->fileTargetColumn;
         $oldPath = $item->{$col};
 
@@ -345,7 +347,7 @@ class JournalTrackingTable extends Component
             return;
         }
 
-        $item = JournalTracking::findOrFail($id);
+        $item = $this->trackingQuery()->findOrFail($id);
         $oldPath = $item->{$column};
 
         if ($oldPath) {
@@ -362,7 +364,7 @@ class JournalTrackingTable extends Component
     public function delete(int $id): void
     {
         $this->authorizeAccess();
-        $item = JournalTracking::findOrFail($id);
+        $item = $this->trackingQuery()->findOrFail($id);
 
         foreach (array_keys(JournalTracking::FILE_COLUMNS) as $col) {
             if ($item->{$col}) {
@@ -379,15 +381,15 @@ class JournalTrackingTable extends Component
         $this->authorizeAccess();
 
         $countsByTab = [
-            JournalTracking::KATEGORI_NON_MEIRA => JournalTracking::query()
+            JournalTracking::KATEGORI_NON_MEIRA => $this->trackingQuery()
                 ->where('kategori', JournalTracking::KATEGORI_NON_MEIRA)
                 ->count(),
-            JournalTracking::KATEGORI_MEIRA => JournalTracking::query()
+            JournalTracking::KATEGORI_MEIRA => $this->trackingQuery()
                 ->where('kategori', JournalTracking::KATEGORI_MEIRA)
                 ->count(),
         ];
 
-        $tabRows = JournalTracking::query()
+        $tabRows = $this->trackingQuery()
             ->where('kategori', $this->activeTab)
             ->get(['is_done', 'harga_pub', 'harga_jual', 'link_published']);
 
@@ -399,7 +401,7 @@ class JournalTrackingTable extends Component
             'total_harga_jual' => (int) $tabRows->sum('harga_jual'),
         ];
 
-        $query = JournalTracking::query()->where('kategori', $this->activeTab);
+        $query = $this->trackingQuery()->where('kategori', $this->activeTab);
 
         if (trim($this->search) !== '') {
             $term = '%'.mb_strtolower(trim($this->search)).'%';
@@ -443,6 +445,12 @@ class JournalTrackingTable extends Component
         if (! JournalTrackingAccess::allows(Auth::user())) {
             abort(403);
         }
+    }
+
+    private function trackingQuery(): Builder
+    {
+        return JournalTracking::query()
+            ->whereIn('divisi_id_divisi', JournalTrackingAccess::journalDivisionIds());
     }
 
     private function resetForm(): void

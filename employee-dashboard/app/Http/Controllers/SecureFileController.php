@@ -95,16 +95,22 @@ class SecureFileController extends Controller
                 ->where('file_path', $path)
                 ->first(),
             'tracking-buku' => BookTracking::query()
-                ->where('outline_file', $path)
-                ->orWhere('draft_file', $path)
-                ->orWhere('cover_file', $path)
-                ->orWhere('layout_file', $path)
-                ->orWhere('attachment_file', $path)
-                ->orWhere('ebook_file', $path)
+                ->whereIn('divisi_id_divisi', BookTrackingAccess::bookDivisionIds())
+                ->where(function ($query) use ($path): void {
+                    $query->where('outline_file', $path)
+                        ->orWhere('draft_file', $path)
+                        ->orWhere('cover_file', $path)
+                        ->orWhere('layout_file', $path)
+                        ->orWhere('attachment_file', $path)
+                        ->orWhere('ebook_file', $path);
+                })
                 ->first(),
             'tracking-jurnal' => JournalTracking::query()
-                ->where('loa_file', $path)
-                ->orWhere('bukti_tf_file', $path)
+                ->whereIn('divisi_id_divisi', JournalTrackingAccess::journalDivisionIds())
+                ->where(function ($query) use ($path): void {
+                    $query->where('loa_file', $path)
+                        ->orWhere('bukti_tf_file', $path);
+                })
                 ->first(),
             default => null,
         };
