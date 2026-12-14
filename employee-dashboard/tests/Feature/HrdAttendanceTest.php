@@ -252,10 +252,13 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('name="rows[0][clock_in]"', false)
             ->assertSee('placeholder="07:45"', false)
             ->assertDontSee('type="time"', false)
-            // Date selector is the native picker (Indonesian locale).
+            // Date selector is the native picker (Indonesian locale) under an
+            // overlay that displays dd MMM yyyy.
             ->assertSee('type="date"', false)
             ->assertSee('lang="id-ID"', false)
-            ->assertSee('value="2026-12-07"', false);
+            ->assertSee('value="2026-12-07"', false)
+            ->assertSee('>07 Des 2026<', false)
+            ->assertSee('js-native-date-display', false);
 
         // The Indonesian display format also works as the ?date= parameter.
         $this->actingAs($this->hrd)
@@ -391,6 +394,7 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('lang="id-ID"', false)
             ->assertSee('min="2026-12-07"', false)
             ->assertSee('max="2026-12-08"', false)
+            ->assertSee('js-native-date-display', false)
             ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'))
             ->assertViewHas('filters', fn (array $f) => $f['from'] === '2026-12-07' && $f['to'] === '2026-12-08');
     }

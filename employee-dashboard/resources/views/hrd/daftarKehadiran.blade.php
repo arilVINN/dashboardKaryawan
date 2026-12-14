@@ -96,14 +96,8 @@
 
             {{-- Filter --}}
             <form method="GET" action="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
-                <label><span class="sr-only">Dari</span>
-                    <input type="date" name="from" lang="id-ID" aria-label="Dari" value="{{ $filters['from'] }}" max="{{ $filters['to'] }}"
-                        class="js-range-from block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
-                </label>
-                <label><span class="sr-only">Sampai</span>
-                    <input type="date" name="to" lang="id-ID" aria-label="Sampai" value="{{ $filters['to'] }}" min="{{ $filters['from'] }}"
-                        class="js-range-to block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
-                </label>
+                @include('hrd.partials.native-date-button', ['name' => 'from', 'value' => $filters['from'], 'label' => 'Dari', 'max' => $filters['to'], 'inputClass' => 'js-range-from'])
+                @include('hrd.partials.native-date-button', ['name' => 'to', 'value' => $filters['to'], 'label' => 'Sampai', 'min' => $filters['from'], 'inputClass' => 'js-range-to'])
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
