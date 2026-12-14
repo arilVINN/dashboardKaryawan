@@ -479,7 +479,7 @@ class HrdAttendanceTest extends TestCase
         $this->actingAs($this->hrd)
             ->get(route('hrd.daftarKehadiran'))
             ->assertOk()
-            ->assertSee('Ringkasan periode terpilih')
+            ->assertSee('Ringkasan Periode')
             ->assertSee('Bulan berjalan');
 
         // Custom range + employee/status filters are spelled out, with chips.
