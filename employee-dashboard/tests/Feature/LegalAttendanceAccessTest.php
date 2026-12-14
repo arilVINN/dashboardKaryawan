@@ -282,7 +282,10 @@ class LegalAttendanceAccessTest extends TestCase
             ->get(route('hrd.suratPeringatan.index'))
             ->assertOk()
             ->assertSee('Dikembalikan ke HRD')
-            ->assertSee('bukti kurang lengkap');
+            ->assertSee('bukti kurang lengkap')
+            // Breadcrumb: Dashboard > Kehadiran (hub) > Surat Peringatan.
+            ->assertSee(route('hrd.kehadiran.hub'), false)
+            ->assertDontSee('Kembali ke Kehadiran');
 
         $this->actingAs($this->hrd)
             ->post(route('hrd.suratPeringatan.forward', $sp))

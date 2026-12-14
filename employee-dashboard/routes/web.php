@@ -509,6 +509,9 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     })->name('hrd.pusatData');
 
     // Kehadiran (monitoring + lembar input HRD + kandidat SP)
+    Route::get('/kehadiran', [HrdAttendanceController::class, 'hub'])
+        ->middleware('throttle:umum')
+        ->name('hrd.kehadiran.hub');
     Route::get('/daftarKehadiran', [HrdAttendanceController::class, 'index'])
         ->middleware('throttle:pencarian')
         ->name('hrd.daftarKehadiran');

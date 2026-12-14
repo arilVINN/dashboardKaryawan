@@ -16,8 +16,10 @@
 
         <main class="flex-1 overflow-y-auto p-8 pt-6">
             @include('component.breadcrumbs', [
+                'rootText' => 'Dashboard',
+                'rootUrl' => route('hrd.dashboard'),
                 'parentText' => 'Kehadiran',
-                'parentUrl' => route('hrd.daftarKehadiran'),
+                'parentUrl' => route('hrd.kehadiran.hub'),
                 'currentPage' => 'Input Kehadiran',
                 'inline' => true,
             ])
@@ -25,11 +27,7 @@
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Input Kehadiran" icon="calendar" />
-                    <div class="mt-3 inline-flex rounded-lg border border-[#D5DEE3] bg-white p-0.5">
-                        <a href="{{ route('hrd.daftarKehadiran') }}" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Harian</a>
-                        <a href="{{ route('hrd.rekapKehadiran') }}" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Rekap Bulanan</a>
-                        <span class="rounded-md bg-[#146C94] px-3 py-1.5 text-xs font-semibold text-white">Input Kehadiran</span>
-                    </div>
+                    <p class="mt-1 text-sm text-slate-500">Lembar input harian — monitoring tetap di halaman Harian dan Rekap Bulanan.</p>
                 </div>
                 <form method="GET" action="{{ route('hrd.lembarKehadiran') }}" class="flex items-end gap-2">
                     <label><span class="sr-only">Tanggal</span>
@@ -102,13 +100,14 @@
                                                 @disabled($row['locked']) />
                                         </td>
                                         <td class="px-4 py-2.5">
-                                            <input type="time" name="rows[{{ $i }}][clock_in]" id="clock-in-{{ $i }}"
-                                                class="js-clock-in block h-9 w-32 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm"
+                                            <input type="text" name="rows[{{ $i }}][clock_in]" id="clock-in-{{ $i }}" inputmode="numeric" placeholder="{{ $lateAfter }}" maxlength="5"
+                                                class="js-clock-in js-time-input block h-9 w-24 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm tabular-nums"
                                                 data-target="status-{{ $i }}" data-late-after="{{ $lateAfter }}"
                                                 value="{{ $att?->clock_in ? substr($att->clock_in, 0, 5) : '' }}" @disabled($row['locked']) />
                                         </td>
                                         <td class="px-4 py-2.5">
-                                            <input type="time" name="rows[{{ $i }}][clock_out]" class="block h-9 w-32 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm"
+                                            <input type="text" name="rows[{{ $i }}][clock_out]" inputmode="numeric" placeholder="{{ $lateAfter }}" maxlength="5"
+                                                class="js-time-input block h-9 w-24 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm tabular-nums"
                                                 value="{{ $att?->clock_out ? substr($att->clock_out, 0, 5) : '' }}" @disabled($row['locked']) />
                                         </td>
                                         <td class="px-4 py-2.5">
@@ -160,6 +159,14 @@
                 } else if (select.value === 'hadir' || select.value === 'terlambat') {
                     select.value = 'alpha';
                 }
+            });
+        });
+
+        // Ketik jam manual (HH:MM) — mask menampilkan ":" otomatis, mis. 0730 → 07:30.
+        document.querySelectorAll('.js-time-input').forEach(function (input) {
+            input.addEventListener('input', function () {
+                var digits = input.value.replace(/\D/g, '').slice(0, 4);
+                input.value = digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits;
             });
         });
 

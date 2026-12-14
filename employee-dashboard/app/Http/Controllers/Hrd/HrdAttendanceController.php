@@ -43,6 +43,8 @@ class HrdAttendanceController extends Controller
             // Legal viewers share this view but must stay on legal routes.
             'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
             'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
+            'breadcrumbParentText' => $canManage ? 'Kehadiran' : 'Dashboard',
+            'breadcrumbParentUrl' => $canManage ? route('hrd.kehadiran.hub') : url('/'),
             'attendances' => $attendances,
             'dayPaginator' => $dayPaginator,
             'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
@@ -144,6 +146,8 @@ class HrdAttendanceController extends Controller
             'dashboardUrl' => $canManage ? route('hrd.dashboard') : url('/'),
             'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),
             'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
+            'breadcrumbParentText' => $canManage ? 'Kehadiran' : 'Dashboard',
+            'breadcrumbParentUrl' => $canManage ? route('hrd.kehadiran.hub') : url('/'),
             'sidebarView' => $canManage ? 'component_hrd.sidebar' : 'component.sidebar',
             'matrix' => $matrix,
             'workdays' => $workdays,
@@ -330,6 +334,28 @@ class HrdAttendanceController extends Controller
     private function isFullDayIzin(SuratIzin $izin): bool
     {
         return ! in_array($izin->jenis_izin, ['Lupa Absen', 'Datang Terlambat', 'Pulang Lebih Awal'], true);
+    }
+
+    /**
+     * Kehadiran hub: today's summary + entry points to the daily monitor,
+     * monthly recap, daily input sheet, and SP list.
+     */
+    public function hub()
+    {
+        $todayCounts = Attendance::query()
+            ->whereDate('date', now()->toDateString())
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+
+        return view('hrd.kehadiranHub', [
+            'todayCounts' => $todayCounts,
+            'kandidatCount' => SuratPeringatan::query()
+                ->where('status', SuratPeringatan::STATUS_KANDIDAT)
+                ->count(),
+        ]);
     }
 
     public function suratPeringatanPage()

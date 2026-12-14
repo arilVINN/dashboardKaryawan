@@ -18,23 +18,23 @@
 
         <main class="flex-1 overflow-y-auto p-8 pt-6">
             @include('component.breadcrumbs', [
-                'parentText' => 'Dashboard',
-                'parentUrl' => $dashboardUrl ?? route('hrd.dashboard'),
-                'currentPage' => $canManage ?? true ? 'Kehadiran' : 'Monitoring Kehadiran',
+                'parentText' => $breadcrumbParentText ?? 'Dashboard',
+                'parentUrl' => $breadcrumbParentUrl ?? $dashboardUrl ?? route('hrd.dashboard'),
+                'currentPage' => $canManage ?? true ? 'Monitoring Harian' : 'Monitoring Kehadiran',
                 'inline' => true,
             ])
 
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
-                    {{-- Toggle antar tampilan harian dan rekap bulanan --}}
-                    <div class="mt-3 inline-flex rounded-lg border border-[#D5DEE3] bg-white p-0.5">
-                        <span class="rounded-md bg-[#146C94] px-3 py-1.5 text-xs font-semibold text-white">Harian</span>
-                        <a href="{{ $rekapRoute ?? route('hrd.rekapKehadiran') }}" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Rekap Bulanan</a>
+                    {{-- Segmented dua-arah: tampilan monitoring saja. Input
+                         kehadiran adalah aksi terpisah di kanan. --}}
+                    <div class="mt-3 inline-flex rounded-lg border border-[#D5DEE3] bg-white p-0.5" role="tablist" aria-label="Tampilan kehadiran">
+                        <span class="rounded-md bg-[#146C94] px-3 py-1.5 text-xs font-semibold text-white" role="tab" aria-selected="true">Harian</span>
+                        <a href="{{ $rekapRoute ?? route('hrd.rekapKehadiran') }}" role="tab" aria-selected="false" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Rekap Bulanan</a>
                     </div>
                 </div>
                 @if ($canManage ?? true)
-                <div class="flex flex-wrap items-center gap-2">
                     <a href="{{ route('hrd.lembarKehadiran') }}"
                         class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -42,7 +42,6 @@
                         </svg>
                         Input Kehadiran
                     </a>
-                </div>
                 @endif
             </div>
 

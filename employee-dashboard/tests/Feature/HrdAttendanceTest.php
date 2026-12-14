@@ -228,6 +228,16 @@ class HrdAttendanceTest extends TestCase
             ->assertSessionHas('error');
     }
 
+    public function test_lembar_uses_typed_time_inputs(): void
+    {
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.lembarKehadiran', ['date' => '2026-12-07']))
+            ->assertOk()
+            ->assertSee('name="rows[0][clock_in]"', false)
+            ->assertSee('placeholder="07:45"', false)
+            ->assertDontSee('type="time"', false);
+    }
+
     public function test_holiday_is_not_a_workday(): void
     {
         Holiday::create([
@@ -425,6 +435,23 @@ class HrdAttendanceTest extends TestCase
                     && $row['totals']['alpha'] === 1
                     && $row['percentage'] === 25; // 2 hadir / 8 hari kerja s.d. 9 Des
             });
+    }
+
+    public function test_kehadiran_hub_renders_cards_and_no_sidebar_sp_link(): void
+    {
+        $response = $this->actingAs($this->hrd)
+            ->get(route('hrd.kehadiran.hub'))
+            ->assertOk()
+            ->assertSee('Monitoring Harian')
+            ->assertSee('Input Kehadiran')
+            ->assertSee('Rekap Bulanan')
+            ->assertSee('Surat Peringatan')
+            ->assertSee(route('hrd.daftarKehadiran'), false)
+            ->assertSee(route('hrd.lembarKehadiran'), false)
+            ->assertSee(route('hrd.rekapKehadiran'), false);
+
+        // Exactly one SP link on the page: the hub card, not a sidebar entry.
+        $this->assertSame(1, substr_count($response->getContent(), 'href="'.url('/hrd/surat-peringatan').'"'));
     }
 
     public function test_page_renders_for_hrd_and_staff_cannot_access(): void
