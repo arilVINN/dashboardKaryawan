@@ -72,8 +72,8 @@
                 $scopeDivisi = ! empty($filters['divisi_id']) ? $divisis->firstWhere('id_divisi', $filters['divisi_id']) : null;
             @endphp
             <div class="mb-3">
-                <h2 class="text-lg font-bold text-slate-800 sm:text-xl">Ringkasan Periode</h2>
-                <p class="mt-1 text-base font-semibold text-slate-600">{{ $periodLabel ?? '' }}</p>
+                <h2 class="text-lg font-semibold text-slate-800 sm:text-xl">Ringkasan Periode</h2>
+                <p class="mt-1 text-base font-medium text-slate-600">{{ $periodLabel ?? '' }}</p>
                 @if ($isStatusFilterActive ?? false)
                     <p class="mt-0.5 text-xs font-medium text-amber-600">Filter status aktif — kartu tetap menghitung semua status</p>
                 @endif
