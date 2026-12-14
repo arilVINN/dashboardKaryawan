@@ -384,11 +384,23 @@ class HrdAttendanceTest extends TestCase
             ['KRY-A']
         );
 
+        // Give the first day a real clock pair so the labelled Jam cell renders.
+        Attendance::whereDate('date', '2026-12-07')->update([
+            'status' => 'hadir',
+            'clock_in' => '07:30:00',
+            'clock_out' => '16:00:00',
+        ]);
+
         $this->actingAs($this->hrd)
             ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-08']))
             ->assertOk()
             ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
+            ->assertSee('Masuk')
+            ->assertSee('Pulang')
+            ->assertSee('Alpha belum terkonfirmasi')
+            ->assertSee('Finalisasi lewat Input Kehadiran')
+            ->assertSee('0 terkonfirmasi · 1 belum')
             ->assertSee('Menampilkan')
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
