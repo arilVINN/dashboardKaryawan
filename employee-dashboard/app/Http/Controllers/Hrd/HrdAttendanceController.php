@@ -24,8 +24,8 @@ class HrdAttendanceController extends Controller
     public function index(Request $request, HrdAttendanceQuery $query)
     {
         $filters = [
-            'from' => $request->query('from') ?: now()->startOfMonth()->toDateString(),
-            'to' => $request->query('to') ?: now()->toDateString(),
+            'from' => $this->normalizeFilterDate($request->query('from')) ?: now()->startOfMonth()->toDateString(),
+            'to' => $this->normalizeFilterDate($request->query('to')) ?: now()->toDateString(),
             'divisi_id' => $request->query('divisi_id'),
             'karyawan_id' => $request->query('karyawan_id'),
             'status' => $request->query('status'),
@@ -347,6 +347,45 @@ class HrdAttendanceController extends Controller
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
         ]);
+    }
+
+    /**
+     * Accept ISO (yyyy-mm-dd) or the displayed dd MMM yyyy (Indonesian month
+     * abbreviations, e.g. "07 Des 2026") and normalize to ISO for queries.
+     */
+    private function normalizeFilterDate(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $value = trim($value);
+
+        try {
+            return Carbon::createFromFormat('Y-m-d', $value)->toDateString();
+        } catch (\Throwable) {
+            // fall through to the Indonesian display format
+        }
+
+        $months = [
+            'jan' => 1, 'feb' => 2, 'mar' => 3, 'apr' => 4, 'mei' => 5, 'jun' => 6,
+            'jul' => 7, 'agu' => 8, 'sep' => 9, 'okt' => 10, 'nov' => 11, 'des' => 12,
+            // English abbreviations as fallback
+            'may' => 5, 'aug' => 8, 'oct' => 10, 'dec' => 12,
+        ];
+
+        if (preg_match('/^(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{4})$/', $value, $m)) {
+            $month = $months[strtolower(substr($m[2], 0, 3))] ?? null;
+            if ($month) {
+                try {
+                    return Carbon::create((int) $m[3], $month, (int) $m[1])->toDateString();
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+        }
+
+        return null;
     }
 
     public function suratPeringatanPage()

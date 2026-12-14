@@ -364,6 +364,22 @@ class HrdAttendanceTest extends TestCase
         );
     }
 
+    public function test_filter_accepts_dd_mmm_yyyy_indonesian_dates(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-08'),
+            ['KRY-A']
+        );
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', ['from' => '07 Des 2026', 'to' => '08 Des 2026']))
+            ->assertOk()
+            ->assertSee('07 Des 2026')
+            ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'))
+            ->assertViewHas('filters', fn (array $f) => $f['from'] === '2026-12-07' && $f['to'] === '2026-12-08');
+    }
+
     public function test_page_groups_rows_by_date(): void
     {
         Karyawan::create([
@@ -394,8 +410,8 @@ class HrdAttendanceTest extends TestCase
         $this->actingAs($this->hrd)
             ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-08']))
             ->assertOk()
-            ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'))
-            ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
+            ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'))
+            ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d M Y'))
             ->assertSee('07:30')
             ->assertDontSee('Finalisasi lewat Input Kehadiran')
             ->assertDontSee('terkonfirmasi ·')
@@ -419,13 +435,13 @@ class HrdAttendanceTest extends TestCase
         $page1->assertOk();
         $html1 = $page1->getContent();
         $this->assertSame(5, substr_count($html1, 'class="bg-[#F8FAFC]"'), 'Halaman 1 memuat 5 grup tanggal');
-        $this->assertStringNotContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'), $html1);
+        $this->assertStringNotContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'), $html1);
 
         $page2 = $this->actingAs($this->hrd)->get(route('hrd.daftarKehadiran', $params + ['page' => 2]));
         $page2->assertOk();
         $html2 = $page2->getContent();
         $this->assertSame(1, substr_count($html2, 'class="bg-[#F8FAFC]"'), 'Halaman 2 memuat 1 grup tanggal');
-        $this->assertStringContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'), $html2);
+        $this->assertStringContainsString(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'), $html2);
         $page2->assertSee('dari 6 hari');
     }
 
