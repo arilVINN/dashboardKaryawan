@@ -27,7 +27,6 @@
             <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <x-page-heading title="Input Kehadiran" icon="calendar" />
-                    <p class="mt-1 text-sm text-slate-500">Lembar input harian — monitoring tetap di halaman Harian dan Rekap Bulanan.</p>
                 </div>
                 <form method="GET" action="{{ route('hrd.lembarKehadiran') }}" class="flex items-end gap-2">
                     @include('hrd.partials.native-date-button', ['name' => 'date', 'value' => $date->toDateString(), 'label' => 'Tanggal', 'heightClass' => 'h-10'])
