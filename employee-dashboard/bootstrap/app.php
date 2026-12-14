@@ -7,6 +7,7 @@ use App\Http\Middleware\DenySuperAdmin;
 use App\Http\Middleware\EnsureAccountSecurity;
 use App\Http\Middleware\EnsureCindyFinanceStaff;
 use App\Http\Middleware\EnsureKadivFinance;
+use App\Http\Middleware\EnsureLegalPosition;
 use App\Http\Middleware\EnsureTokenAccountSecurity;
 use App\Http\Middleware\GlobalThreatProtection;
 use App\Http\Middleware\SecurityHeaders;
@@ -52,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'role' => CheckRole::class,
+            'legal.position' => EnsureLegalPosition::class,
             'kadiv.finance' => EnsureKadivFinance::class,
             'cindy.finance' => EnsureCindyFinanceStaff::class,
             'deny.superadmin' => DenySuperAdmin::class,

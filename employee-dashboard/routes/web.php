@@ -9,6 +9,7 @@ use App\Http\Controllers\CarouselController;
 use App\Http\Controllers\Direktur\DirekturDashboardController;
 use App\Http\Controllers\Finance\AlokasiController;
 use App\Http\Controllers\Finance\CatatanKeuanganController;
+use App\Http\Controllers\Finance\FinanceAttendanceController;
 use App\Http\Controllers\Finance\JurnalUmumController;
 use App\Http\Controllers\Finance\KeuanganController;
 use App\Http\Controllers\Finance\LabaRugiController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Finance\PemasukanController;
 use App\Http\Controllers\Finance\PenerimaanDanaController;
 use App\Http\Controllers\Finance\PengeluaranController;
 use App\Http\Controllers\Finance\PermintaanDanaController;
+use App\Http\Controllers\Hrd\HrdAttendanceController;
 use App\Http\Controllers\Hrd\HrdDashboardController;
 use App\Http\Controllers\Hrd\HrdDivisiController;
 use App\Http\Controllers\Hrd\HrdFileController;
@@ -28,10 +30,13 @@ use App\Http\Controllers\Hrd\HrdStaffController;
 use App\Http\Controllers\Kadiv\KadivMessageController;
 use App\Http\Controllers\Kadiv\KadivSuratIzinController;
 use App\Http\Controllers\KadivController;
+use App\Http\Controllers\Legal\LegalAttendanceController;
+// ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\PasswordChangeController;
 // ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
+use App\Http\Controllers\Staff\AttendanceRecapController;
 use App\Http\Controllers\Staff\CalendarNoteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\KalenderController;
@@ -511,6 +516,38 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
         return view('hrd.pusatData');
     })->name('hrd.pusatData');
 
+    // Kehadiran (monitoring + lembar input HRD + kandidat SP)
+    Route::get('/kehadiran', [HrdAttendanceController::class, 'hub'])
+        ->middleware('throttle:umum')
+        ->name('hrd.kehadiran.hub');
+    Route::get('/daftarKehadiran', [HrdAttendanceController::class, 'index'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.daftarKehadiran');
+    Route::get('/rekapKehadiran', [HrdAttendanceController::class, 'rekap'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.rekapKehadiran');
+    Route::get('/lembarKehadiran', [HrdAttendanceController::class, 'lembar'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.lembarKehadiran');
+    Route::post('/lembarKehadiran', [HrdAttendanceController::class, 'simpanLembar'])
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
+        ->name('hrd.lembarKehadiran.simpan');
+    Route::post('/kehadiran/{attendance}/konfirmasi-alpha', [HrdAttendanceController::class, 'confirmAlpha'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.confirmAlpha');
+    Route::post('/kehadiran/{attendance}/batal-konfirmasi', [HrdAttendanceController::class, 'cancelConfirmAlpha'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.kehadiran.cancelConfirmAlpha');
+    Route::get('/surat-peringatan', [HrdAttendanceController::class, 'suratPeringatanPage'])
+        ->middleware('throttle:pencarian')
+        ->name('hrd.suratPeringatan.index');
+    Route::post('/surat-peringatan/{suratPeringatan}/teruskan-legal', [HrdAttendanceController::class, 'forwardToLegal'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.suratPeringatan.forward');
+    Route::post('/surat-peringatan/{suratPeringatan}/batalkan', [HrdAttendanceController::class, 'cancelSp'])
+        ->middleware('throttle:submit-form')
+        ->name('hrd.suratPeringatan.cancel');
+
     Route::get('/profile', function () {
         return view('hrd.profile');
     })->name('hrd.profile');
@@ -620,6 +657,33 @@ Route::middleware(['auth', 'role:hrd,direksi', 'throttle:umum'])->prefix('hrd')-
         ->name('hrd.signature.show');
 });
 
+// Rekap kehadiran pribadi karyawan (transparansi: hanya milik sendiri)
+Route::get('/staff/kehadiran', [AttendanceRecapController::class, 'index'])
+    ->middleware(['auth', 'role:staff', 'throttle:umum'])
+    ->name('staff.kehadiran.index');
+
+// Legal: monitoring kehadiran (read-only) + antrean & tindak lanjut SP
+Route::middleware(['auth', 'legal.position', 'throttle:umum'])->prefix('legal')->group(function () {
+    Route::get('/kehadiran', [LegalAttendanceController::class, 'monitoring'])->name('legal.kehadiran');
+    Route::get('/rekap-kehadiran', [LegalAttendanceController::class, 'rekap'])->name('legal.rekapKehadiran');
+    Route::get('/surat-peringatan', [LegalAttendanceController::class, 'index'])->name('legal.suratPeringatan.index');
+    Route::get('/surat-peringatan/{suratPeringatan}', [LegalAttendanceController::class, 'show'])->name('legal.suratPeringatan.show');
+    Route::post('/surat-peringatan/{suratPeringatan}/terbitkan', [LegalAttendanceController::class, 'issue'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.issue');
+    Route::post('/surat-peringatan/{suratPeringatan}/selesai', [LegalAttendanceController::class, 'complete'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.complete');
+    Route::post('/surat-peringatan/{suratPeringatan}/kembalikan', [LegalAttendanceController::class, 'returnToHrd'])
+        ->middleware('throttle:submit-form')
+        ->name('legal.suratPeringatan.return');
+});
+
+// File SP terbitan: Legal penerima tugas atau HRD
+Route::get('/surat-peringatan/{suratPeringatan}/file', [LegalAttendanceController::class, 'file'])
+    ->middleware(['auth', 'throttle:umum'])
+    ->name('suratPeringatan.file');
+
 // Surat Izin (Staff & Kadiv)
 Route::post('/surat-izin', [SuratIzinController::class, 'store'])
     ->middleware(['auth', 'role:staff,kadiv', 'throttle:submit-form'])
@@ -681,6 +745,14 @@ Route::middleware(['auth', 'kadiv.finance', 'throttle:umum'])
 
         // Arus Kas (Gabungan Kas Masuk + Kas Keluar)
         Route::get('/arus-kas', [KeuanganController::class, 'arusKas'])->name('kadiv.keuangan.arusKas');
+
+        // Monitoring kehadiran (read-only) untuk rekap payroll Finance.
+        Route::get('/kehadiran', [FinanceAttendanceController::class, 'index'])
+            ->middleware('throttle:pencarian')
+            ->name('kadiv.keuangan.kehadiran');
+        Route::get('/rekap-kehadiran', [FinanceAttendanceController::class, 'rekap'])
+            ->middleware('throttle:pencarian')
+            ->name('kadiv.keuangan.rekapKehadiran');
 
         // Manajemen Dana (Gabungan Permintaan Dana + Verifikasi Laporan L/R)
         Route::get('/manajemen-dana', [KeuanganController::class, 'manajemenDana'])->name('kadiv.keuangan.manajemenDana');
