@@ -303,16 +303,9 @@ class HrdAttendanceController extends Controller
 
     private function sheetDate(Request $request): Carbon
     {
-        $raw = $request->query('date');
-        if (is_string($raw) && $raw !== '') {
-            try {
-                return Carbon::createFromFormat('Y-m-d', $raw)->startOfDay();
-            } catch (\Throwable) {
-                // fall through to today
-            }
-        }
+        $normalized = $this->normalizeFilterDate($request->query('date'));
 
-        return now()->startOfDay();
+        return $normalized ? Carbon::parse($normalized)->startOfDay() : now()->startOfDay();
     }
 
     /**
