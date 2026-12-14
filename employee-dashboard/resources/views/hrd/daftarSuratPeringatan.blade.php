@@ -16,8 +16,10 @@
 
         <main class="flex-1 overflow-y-auto p-8 pt-6">
             @include('component.breadcrumbs', [
+                'rootText' => 'Dashboard',
+                'rootUrl' => route('hrd.dashboard'),
                 'parentText' => 'Kehadiran',
-                'parentUrl' => route('hrd.daftarKehadiran'),
+                'parentUrl' => route('hrd.kehadiran.hub'),
                 'currentPage' => 'Surat Peringatan',
                 'inline' => true,
             ])
@@ -123,10 +125,6 @@
                 </div>
             </div>
 
-            <a href="{{ route('hrd.daftarKehadiran') }}" class="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-[#146C94] hover:underline">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" /></svg>
-                Kembali ke Kehadiran
-            </a>
         </main>
     </div>
 

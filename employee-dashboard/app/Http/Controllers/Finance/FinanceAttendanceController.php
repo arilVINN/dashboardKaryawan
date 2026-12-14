@@ -20,6 +20,8 @@ class FinanceAttendanceController extends Controller
             ->index($request, $query)
             ->with([
                 'dashboardUrl' => route('kadiv.dashboard'),
+                'breadcrumbParentText' => 'Dashboard',
+                'breadcrumbParentUrl' => route('kadiv.dashboard'),
                 'attendanceIndexRoute' => route('kadiv.keuangan.kehadiran'),
                 'rekapRoute' => route('kadiv.keuangan.rekapKehadiran'),
                 'sidebarView' => 'component_kadiv.sidebar',
@@ -34,6 +36,8 @@ class FinanceAttendanceController extends Controller
             ->rekap($request, $reconciler)
             ->with([
                 'dashboardUrl' => route('kadiv.dashboard'),
+                'breadcrumbParentText' => 'Dashboard',
+                'breadcrumbParentUrl' => route('kadiv.dashboard'),
                 'attendanceIndexRoute' => route('kadiv.keuangan.kehadiran'),
                 'rekapRoute' => route('kadiv.keuangan.rekapKehadiran'),
                 'sidebarView' => 'component_kadiv.sidebar',
