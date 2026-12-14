@@ -30,9 +30,7 @@
                     <p class="mt-1 text-sm text-slate-500">Lembar input harian — monitoring tetap di halaman Harian dan Rekap Bulanan.</p>
                 </div>
                 <form method="GET" action="{{ route('hrd.lembarKehadiran') }}" class="flex items-end gap-2">
-                    <label><span class="sr-only">Tanggal</span>
-                        <input type="date" name="date" aria-label="Tanggal" value="{{ $date->toDateString() }}" class="block h-10 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
-                    </label>
+                    @include('hrd.partials.date-picker', ['name' => 'date', 'value' => $date->toDateString(), 'label' => 'Tanggal'])
                     <button type="submit" class="inline-flex h-10 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
                 </form>
             </div>

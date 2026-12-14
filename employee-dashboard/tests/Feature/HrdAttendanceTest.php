@@ -251,7 +251,17 @@ class HrdAttendanceTest extends TestCase
             ->assertOk()
             ->assertSee('name="rows[0][clock_in]"', false)
             ->assertSee('placeholder="07:45"', false)
-            ->assertDontSee('type="time"', false);
+            ->assertDontSee('type="time"', false)
+            // Date selector is a custom calendar picker displaying dd MMM yyyy.
+            ->assertSee('js-date-picker', false)
+            ->assertSee('07 Des 2026')
+            ->assertDontSee('type="date"', false);
+
+        // The Indonesian display format also works as the ?date= parameter.
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.lembarKehadiran', ['date' => '07 Des 2026']))
+            ->assertOk()
+            ->assertSee('>07 Des 2026<', false);
     }
 
     public function test_holiday_is_not_a_workday(): void
