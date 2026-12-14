@@ -467,6 +467,36 @@ class HrdAttendanceTest extends TestCase
             ->assertViewHas('filters', fn (array $f) => $f['from'] === '2026-12-07' && $f['to'] === '2026-12-08');
     }
 
+    public function test_summary_scope_is_labelled_with_period_and_chips(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-08'),
+            ['KRY-A']
+        );
+
+        // Untouched default range reads as month-to-date, not a full recap.
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran'))
+            ->assertOk()
+            ->assertSee('Ringkasan periode terpilih')
+            ->assertSee('Bulan berjalan');
+
+        // Custom range + employee/status filters are spelled out, with chips.
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', [
+                'from' => '07 Des 2026', 'to' => '08 Des 2026',
+                'karyawan_id' => 'KRY-A', 'status' => 'alpha',
+            ]))
+            ->assertOk()
+            ->assertSee('07 Des 2026 – 08 Des 2026')
+            ->assertSee('Andi Wijaya')
+            ->assertSee('kartu tetap menghitung semua status')
+            ->assertSee('Periode:')
+            ->assertSee('Status: Alpha')
+            ->assertSee('semua periode');
+    }
+
     public function test_page_groups_rows_by_date(): void
     {
         Karyawan::create([

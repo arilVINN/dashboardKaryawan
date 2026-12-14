@@ -33,6 +33,14 @@ class HrdAttendanceController extends Controller
 
         [$dayPaginator, $attendances] = $query->paginateByDay($filters);
 
+        // Period scope label so the summary cards are never mistaken for a
+        // full-period recap: the untouched default is month-to-date.
+        $fromDate = Carbon::parse($filters['from']);
+        $toDate = Carbon::parse($filters['to']);
+        $isDefaultPeriod = $fromDate->equalTo($toDate->copy()->startOfMonth()) && $toDate->equalTo(now()->startOfDay());
+        $periodRange = $fromDate->locale('id')->translatedFormat('d M Y').' – '.$toDate->locale('id')->translatedFormat('d M Y');
+        $periodLabel = $isDefaultPeriod ? 'Bulan berjalan · '.$periodRange : $periodRange;
+
         // HRD (and directors) manage attendance; Legal viewers are read-only.
         $user = auth()->user();
         $canManage = (bool) ($user && ($user->hasRole('hrd') || $user->isDirektur()));
@@ -49,6 +57,8 @@ class HrdAttendanceController extends Controller
             'dayPaginator' => $dayPaginator,
             'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
             'sidebarView' => $canManage ? 'component_hrd.sidebar' : 'component.sidebar',
+            'periodLabel' => $periodLabel,
+            'isStatusFilterActive' => ! empty($filters['status']),
             'counts' => $query->counts($filters),
             'filters' => $filters,
             'divisis' => Divisi::query()->orderBy('nama_divisi')->get(),

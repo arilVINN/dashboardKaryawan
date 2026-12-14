@@ -66,7 +66,20 @@
                 </div>
             @endif
 
-            {{-- Ringkasan: kartu statistik ringkas --}}
+            {{-- Ringkasan: kartu statistik ringkas (cakupan periode terpilih) --}}
+            @php
+                $scopeKaryawan = ! empty($filters['karyawan_id']) ? $karyawans->firstWhere('id_karyawan', $filters['karyawan_id']) : null;
+                $scopeDivisi = ! empty($filters['divisi_id']) ? $divisis->firstWhere('id_divisi', $filters['divisi_id']) : null;
+            @endphp
+            <div class="mb-3">
+                <h2 class="text-sm font-medium text-slate-800">Ringkasan periode terpilih</h2>
+                <p class="mt-0.5 text-xs text-slate-500">
+                    {{ $periodLabel ?? '' }} · {{ $scopeKaryawan?->nama ?? 'Semua karyawan' }} · {{ $scopeDivisi?->nama_divisi ?? 'Semua divisi' }}
+                    @if ($isStatusFilterActive ?? false)
+                        <span class="font-medium text-amber-600">· Filter status aktif — kartu tetap menghitung semua status</span>
+                    @endif
+                </p>
+            </div>
             <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                 @foreach (\App\Support\StatusPalette::ATTENDANCE as $key => $palette)
                     <div class="rounded-xl border border-[#E2E8EC] bg-white p-3 shadow-sm">
@@ -86,6 +99,7 @@
                             {{ $spCardLabel ?? 'Kandidat SP' }}
                         </div>
                         <div class="mt-1 text-xl font-bold leading-tight text-red-700">{{ $spCandidateCount }}</div>
+                        <div class="text-[10px] text-red-400">semua periode</div>
                         <div class="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-500">
                             Cek detail
                             <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
@@ -125,6 +139,42 @@
                 <button type="submit" class="inline-flex h-9 items-center rounded-lg bg-[#146C94] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
                 <a href="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
             </form>
+
+            {{-- Chip cakupan aktif: klik ✕ untuk menghapus satu filter --}}
+            @php
+                $chipUrl = function (array $except) use ($filters, $attendanceIndexRoute) {
+                    $params = collect($filters)->except($except)->filter(fn ($v) => $v !== null && $v !== '')->all();
+                    $base = $attendanceIndexRoute ?? route('hrd.daftarKehadiran');
+
+                    return $params === [] ? $base : $base.'?'.http_build_query($params);
+                };
+                $periodChipLabel = \Carbon\Carbon::parse($filters['from'])->locale('id')->translatedFormat('d M Y')
+                    .' – '.\Carbon\Carbon::parse($filters['to'])->locale('id')->translatedFormat('d M Y');
+            @endphp
+            <div class="mb-4 flex flex-wrap items-center gap-1.5">
+                <a href="{{ $chipUrl(['from', 'to']) }}" aria-label="Hapus filter periode"
+                    class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
+                    Periode: {{ $periodChipLabel }} <span aria-hidden="true" class="text-slate-400">✕</span>
+                </a>
+                @if ($scopeDivisi)
+                    <a href="{{ $chipUrl(['divisi_id']) }}" aria-label="Hapus filter divisi"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
+                        Divisi: {{ $scopeDivisi->nama_divisi }} <span aria-hidden="true" class="text-slate-400">✕</span>
+                    </a>
+                @endif
+                @if ($scopeKaryawan)
+                    <a href="{{ $chipUrl(['karyawan_id']) }}" aria-label="Hapus filter karyawan"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
+                        Karyawan: {{ $scopeKaryawan->nama }} <span aria-hidden="true" class="text-slate-400">✕</span>
+                    </a>
+                @endif
+                @if (! empty($filters['status']))
+                    <a href="{{ $chipUrl(['status']) }}" aria-label="Hapus filter status"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
+                        Status: {{ \App\Support\StatusPalette::ATTENDANCE[$filters['status']]['label'] ?? ucfirst($filters['status']) }} <span aria-hidden="true" class="text-slate-400">✕</span>
+                    </a>
+                @endif
+            </div>
 
             {{-- Tabel kehadiran --}}
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
