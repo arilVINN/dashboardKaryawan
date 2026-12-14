@@ -22,6 +22,8 @@ class JournalTrackingTest extends TestCase
 
     private User2 $pjStaff;
 
+    private User2 $pjStaffColleague;
+
     private User2 $pjKadiv;
 
     private User2 $otherStaff;
@@ -50,6 +52,7 @@ class JournalTrackingTest extends TestCase
         ]);
 
         $this->pjStaff = $this->makeUser('KR001', 'US001', 'RL001', 'DV008', 'yovita');
+        $this->pjStaffColleague = $this->makeUser('KR005', 'US005', 'RL001', 'DV008', 'staff_jurnal');
         $this->pjKadiv = $this->makeUser('KR002', 'US002', 'RL002', 'DV008', 'kadiv_jurnal');
         $this->otherStaff = $this->makeUser('KR003', 'US003', 'RL001', 'DV007', 'cindy');
         $this->direktur = $this->makeUser('KR004', 'US004', 'RL004', 'DV008', 'direktur');
@@ -111,6 +114,7 @@ class JournalTrackingTest extends TestCase
         $nonMeira = JournalTracking::where('kategori', JournalTracking::KATEGORI_NON_MEIRA)->first();
         $this->assertNotNull($nonMeira);
         $this->assertSame('PA260001', $nonMeira->no_invoice);
+        $this->assertSame('DV008', $nonMeira->divisi_id_divisi);
         $this->assertSame(18000000, $nonMeira->harga_pub);
         $this->assertSame(28000000, $nonMeira->harga_jual);
         $this->assertFalse($nonMeira->is_done);
@@ -157,5 +161,36 @@ class JournalTrackingTest extends TestCase
         $this->assertSame('PAJM26001', $meira->receipt);
         $this->assertSame('Internasional', $meira->jurnal);
         $this->assertTrue($meira->is_done);
+    }
+
+    public function test_journal_staff_share_records_and_other_division_records_are_excluded(): void
+    {
+        $sharedRecord = JournalTracking::create([
+            'divisi_id_divisi' => 'DV008',
+            'created_by_user_id' => $this->pjStaff->id_user,
+            'kategori' => JournalTracking::KATEGORI_NON_MEIRA,
+            'nama' => 'Penulis Bersama',
+            'judul' => 'Artikel Divisi Jurnal',
+        ]);
+        JournalTracking::create([
+            'divisi_id_divisi' => 'DV007',
+            'created_by_user_id' => $this->otherStaff->id_user,
+            'kategori' => JournalTracking::KATEGORI_NON_MEIRA,
+            'nama' => 'Penulis Divisi Lain',
+            'judul' => 'Data Bukan Divisi Jurnal',
+        ]);
+
+        Livewire::actingAs($this->pjStaff)
+            ->test(JournalTrackingTable::class)
+            ->assertSee('Artikel Divisi Jurnal')
+            ->assertDontSee('Data Bukan Divisi Jurnal');
+
+        Livewire::actingAs($this->pjStaffColleague)
+            ->test(JournalTrackingTable::class)
+            ->assertSee('Artikel Divisi Jurnal')
+            ->assertDontSee('Data Bukan Divisi Jurnal')
+            ->call('toggleDone', $sharedRecord->id);
+
+        $this->assertTrue($sharedRecord->fresh()->is_done);
     }
 }

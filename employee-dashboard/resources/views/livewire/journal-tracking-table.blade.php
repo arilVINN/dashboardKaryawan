@@ -28,7 +28,7 @@
                 <p class="text-2xl font-extrabold text-slate-900 mt-1.5">{{ $stats['total'] }} Artikel</p>
                 <p class="text-xs text-slate-500 mt-1">Seluruh data publikasi masuk</p>
             </div>
-            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <span class="w-9 h-9 rounded-xl bg-[#EAF4F8] text-[#146C94] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
                 </svg>
@@ -38,10 +38,10 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex items-start justify-between">
             <div>
                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dalam Proses</p>
-                <p class="text-2xl font-extrabold text-[#0B6E99] mt-1.5">{{ $stats['pending'] }} Artikel</p>
+                <p class="text-2xl font-extrabold text-[#146C94] mt-1.5">{{ $stats['pending'] }} Artikel</p>
                 <p class="text-xs text-slate-500 mt-1">Belum ditandai Done</p>
             </div>
-            <span class="w-9 h-9 rounded-xl bg-sky-50 text-[#0B6E99] flex items-center justify-center shrink-0">
+            <span class="w-9 h-9 rounded-xl bg-[#EAF4F8] text-[#146C94] flex items-center justify-center shrink-0">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
@@ -124,8 +124,17 @@
             </button>
         @endif
 
+        <a href="{{ route('tracking-jurnal.export', ['kategori' => $activeTab, 'search' => $search, 'bahasa' => $filterBahasa, 'done' => $filterDone]) }}"
+            download data-no-loader
+            class="h-10 px-3.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-semibold inline-flex items-center gap-1.5 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export Excel
+        </a>
+
         <button type="button" wire:click="openCreateModal"
-            class="h-10 px-4 rounded-xl bg-[#146C94] hover:bg-[#0F5678] text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shrink-0">
+            class="h-10 px-4 rounded-xl bg-[#0097B2] hover:bg-[#008199] text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
@@ -135,8 +144,8 @@
 
     {{-- Table Card --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-rose-50/50">
-            <span class="text-xs font-bold text-rose-900">
+        <div class="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+            <span class="text-xs font-bold text-[#146C94]">
                 {{ $activeTab === 'non_meira' ? 'Tabel Data Publish — Non-Meira' : 'Tabel Data Publish — Meira' }}
             </span>
             <span class="text-xs text-slate-500">Geser tabel ke kanan/kiri untuk melihat seluruh kolom</span>
@@ -147,7 +156,7 @@
                 {{-- TABEL 1: NON-MEIRA --}}
                 <table class="min-w-[2350px] w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-rose-200/80 bg-rose-100/70 text-[11px] font-bold uppercase tracking-wider text-rose-950">
+                        <tr class="border-b border-[#D5DEE3] bg-[#EAF4F8] text-[11px] font-bold uppercase tracking-wider text-[#334155]">
                             <th class="px-4 py-3 w-12">No</th>
                             <th class="px-4 py-3 min-w-[200px]">Nama</th>
                             <th class="px-4 py-3 min-w-[120px]">No Invoice</th>
@@ -252,7 +261,7 @@
                                     <div class="flex flex-col gap-1">
                                         @if ($tfUrl)
                                             <a href="{{ $tfUrl }}" target="_blank" title="{{ $tfName }}"
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 text-xs font-medium max-w-[165px]">
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#D5DEE3] bg-[#EAF4F8] text-[#146C94] hover:bg-[#D4EAF3] text-xs font-medium max-w-[165px]">
                                                 <span class="truncate">{{ $tfName }}</span>
                                             </a>
                                             <button type="button" wire:click="openFileUploadModal({{ $item->id }}, 'bukti_tf_file')"
@@ -317,7 +326,7 @@
                 {{-- TABEL 2: MEIRA --}}
                 <table class="min-w-[1850px] w-full text-left border-collapse">
                     <thead>
-                        <tr class="border-b border-rose-200/80 bg-rose-100/70 text-[11px] font-bold uppercase tracking-wider text-rose-950">
+                        <tr class="border-b border-[#D5DEE3] bg-[#EAF4F8] text-[11px] font-bold uppercase tracking-wider text-[#334155]">
                             <th class="px-4 py-3 w-12">No</th>
                             <th class="px-4 py-3 min-w-[200px]">Nama</th>
                             <th class="px-4 py-3 min-w-[130px]">Receipt</th>
@@ -359,7 +368,7 @@
                                 </td>
                                 <td class="px-4 py-3.5">
                                     @if ($item->scope)
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EAF4F8] text-[#146C94]">
                                             {{ $item->scope }}
                                         </span>
                                     @else
@@ -417,7 +426,7 @@
                                     <div class="flex flex-col gap-1">
                                         @if ($tfUrl)
                                             <a href="{{ $tfUrl }}" target="_blank" title="{{ $tfName }}"
-                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 text-xs font-medium max-w-[165px]">
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#D5DEE3] bg-[#EAF4F8] text-[#146C94] hover:bg-[#D4EAF3] text-xs font-medium max-w-[165px]">
                                                 <span class="truncate">{{ $tfName }}</span>
                                             </a>
                                             <button type="button" wire:click="openFileUploadModal({{ $item->id }}, 'bukti_tf_file')"
@@ -657,7 +666,7 @@
                             Batal
                         </button>
                         <button type="submit" wire:loading.attr="disabled"
-                            class="h-10 px-5 rounded-xl bg-[#146C94] hover:bg-[#0F5678] text-white text-sm font-semibold cursor-pointer">
+                            class="h-10 px-5 rounded-xl bg-[#0097B2] hover:bg-[#008199] text-white text-sm font-semibold cursor-pointer">
                             <span wire:loading.remove wire:target="save">Simpan</span>
                             <span wire:loading wire:target="save">Menyimpan...</span>
                         </button>
@@ -697,7 +706,7 @@
                             Batal
                         </button>
                         <button type="submit" wire:loading.attr="disabled"
-                            class="h-9 px-4 rounded-xl bg-[#146C94] hover:bg-[#0F5678] text-white text-xs font-semibold cursor-pointer">
+                            class="h-9 px-4 rounded-xl bg-[#0097B2] hover:bg-[#008199] text-white text-xs font-semibold cursor-pointer">
                             <span wire:loading.remove wire:target="saveQuickFile">Unggah</span>
                             <span wire:loading wire:target="saveQuickFile">Mengunggah...</span>
                         </button>

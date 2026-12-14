@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\BookTracking;
 use App\Support\BookTrackingAccess;
 use App\Support\FileStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -128,7 +129,7 @@ class BookTrackingTable extends Component
     public function openEditModal(int $id): void
     {
         $this->authorizeAccess();
-        $book = BookTracking::findOrFail($id);
+        $book = $this->trackingQuery()->findOrFail($id);
 
         $this->resetForm();
         $this->editingId = $book->id;
@@ -189,10 +190,11 @@ class BookTrackingTable extends Component
         ]);
 
         $user = Auth::user();
-        $book = $this->editingId ? BookTracking::findOrFail($this->editingId) : new BookTracking;
+        $book = $this->editingId ? $this->trackingQuery()->findOrFail($this->editingId) : new BookTracking;
 
         if (! $this->editingId) {
-            $book->divisi_id_divisi = $user?->karyawan?->divisi_id_divisi;
+            $book->divisi_id_divisi = BookTrackingAccess::sharedDivisionId();
+            abort_unless($book->divisi_id_divisi, 403);
             $book->created_by_user_id = $user?->id_user;
         }
 
@@ -238,7 +240,7 @@ class BookTrackingTable extends Component
             return;
         }
 
-        $book = BookTracking::findOrFail($id);
+        $book = $this->trackingQuery()->findOrFail($id);
         $book->update(['proses' => $proses]);
 
         $this->dispatch('app-toast', message: "Status diubah ke {$proses}", type: 'success');
@@ -252,7 +254,7 @@ class BookTrackingTable extends Component
             return;
         }
 
-        $book = BookTracking::findOrFail($id);
+        $book = $this->trackingQuery()->findOrFail($id);
         $this->fileTargetId = $book->id;
         $this->fileTargetColumn = $column;
         $this->fileTargetLabel = BookTracking::FILE_COLUMNS[$column];
@@ -287,7 +289,7 @@ class BookTrackingTable extends Component
             'quickFile.required' => 'Pilih file terlebih dahulu.',
         ]);
 
-        $book = BookTracking::findOrFail($this->fileTargetId);
+        $book = $this->trackingQuery()->findOrFail($this->fileTargetId);
         $col = $this->fileTargetColumn;
         $oldPath = $book->{$col};
 
@@ -311,7 +313,7 @@ class BookTrackingTable extends Component
             return;
         }
 
-        $book = BookTracking::findOrFail($id);
+        $book = $this->trackingQuery()->findOrFail($id);
         $oldPath = $book->{$column};
 
         if ($oldPath) {
@@ -328,7 +330,7 @@ class BookTrackingTable extends Component
     public function delete(int $id): void
     {
         $this->authorizeAccess();
-        $book = BookTracking::findOrFail($id);
+        $book = $this->trackingQuery()->findOrFail($id);
 
         foreach (array_keys(BookTracking::FILE_COLUMNS) as $col) {
             if ($book->{$col}) {
@@ -344,7 +346,7 @@ class BookTrackingTable extends Component
     {
         $this->authorizeAccess();
 
-        $allForStats = BookTracking::query()->get(['proses']);
+        $allForStats = $this->trackingQuery()->get(['proses']);
         $stats = [
             'total' => $allForStats->count(),
             'berjalan' => $allForStats->whereNotIn('proses', ['Selesai', 'On Hold'])->count(),
@@ -352,7 +354,7 @@ class BookTrackingTable extends Component
             'on_hold' => $allForStats->where('proses', 'On Hold')->count(),
         ];
 
-        $query = BookTracking::query();
+        $query = $this->trackingQuery();
 
         if (trim($this->search) !== '') {
             $term = '%'.mb_strtolower(trim($this->search)).'%';
@@ -376,7 +378,7 @@ class BookTrackingTable extends Component
 
         $books = $query->orderByDesc('id')->paginate(10);
 
-        $jenisOptions = BookTracking::query()
+        $jenisOptions = $this->trackingQuery()
             ->select('jenis_buku')
             ->distinct()
             ->pluck('jenis_buku')
@@ -400,6 +402,12 @@ class BookTrackingTable extends Component
         if (! BookTrackingAccess::allows(Auth::user())) {
             abort(403);
         }
+    }
+
+    private function trackingQuery(): Builder
+    {
+        return BookTracking::query()
+            ->whereIn('divisi_id_divisi', BookTrackingAccess::bookDivisionIds());
     }
 
     private function resetForm(): void

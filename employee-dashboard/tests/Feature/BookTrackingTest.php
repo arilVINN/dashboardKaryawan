@@ -22,6 +22,8 @@ class BookTrackingTest extends TestCase
 
     private User2 $pbStaff;
 
+    private User2 $pbStaffColleague;
+
     private User2 $pbKadiv;
 
     private User2 $otherStaff;
@@ -50,6 +52,7 @@ class BookTrackingTest extends TestCase
         ]);
 
         $this->pbStaff = $this->makeUser('KR001', 'US001', 'RL001', 'DV007', 'cindy');
+        $this->pbStaffColleague = $this->makeUser('KR005', 'US005', 'RL001', 'DV007', 'staff_buku');
         $this->pbKadiv = $this->makeUser('KR002', 'US002', 'RL002', 'DV007', 'rohma');
         $this->otherStaff = $this->makeUser('KR003', 'US003', 'RL001', 'DV008', 'yovita');
         $this->direktur = $this->makeUser('KR004', 'US004', 'RL004', 'DV007', 'direktur');
@@ -105,6 +108,7 @@ class BookTrackingTest extends TestCase
         $book = BookTracking::first();
         $this->assertNotNull($book);
         $this->assertSame('Dr. Hendra Wijaya, M.Pd.', $book->penulis);
+        $this->assertSame('DV007', $book->divisi_id_divisi);
         $this->assertStringEndsWith('__Outline_Hendra_ACC.pdf', (string) $book->outline_file);
 
         // Quick upload to the Draft green column
@@ -124,5 +128,38 @@ class BookTrackingTest extends TestCase
         $this->assertStringContainsString('Outline_Hendra_ACC.pdf', (string) $res->headers->get('content-disposition'));
 
         $this->actingAs($this->otherStaff)->get(FileStorage::url($book->outline_file))->assertForbidden();
+    }
+
+    public function test_publikasi_buku_staff_share_records_and_other_division_records_are_excluded(): void
+    {
+        $sharedBook = BookTracking::create([
+            'divisi_id_divisi' => 'DV007',
+            'created_by_user_id' => $this->pbStaff->id_user,
+            'penulis' => 'Penulis Bersama',
+            'judul' => 'Naskah Divisi Buku',
+            'proses' => 'DP',
+            'jenis_buku' => 'Buku Ajar',
+        ]);
+        BookTracking::create([
+            'divisi_id_divisi' => 'DV008',
+            'created_by_user_id' => $this->otherStaff->id_user,
+            'penulis' => 'Penulis Divisi Lain',
+            'judul' => 'Naskah Bukan Divisi Buku',
+            'proses' => 'DP',
+            'jenis_buku' => 'Buku Ajar',
+        ]);
+
+        Livewire::actingAs($this->pbStaff)
+            ->test(BookTrackingTable::class)
+            ->assertSee('Naskah Divisi Buku')
+            ->assertDontSee('Naskah Bukan Divisi Buku');
+
+        Livewire::actingAs($this->pbStaffColleague)
+            ->test(BookTrackingTable::class)
+            ->assertSee('Naskah Divisi Buku')
+            ->assertDontSee('Naskah Bukan Divisi Buku')
+            ->call('updateProses', $sharedBook->id, 'Drafting');
+
+        $this->assertSame('Drafting', $sharedBook->fresh()->proses);
     }
 }
