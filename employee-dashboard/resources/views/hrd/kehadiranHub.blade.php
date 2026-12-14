@@ -24,7 +24,6 @@
 
             <div class="mb-5">
                 <x-page-heading title="Kehadiran Karyawan" icon="calendar" />
-                <p class="mt-1 text-sm text-slate-500">{{ now()->locale('id')->translatedFormat('l, d F Y') }} · {{ $todayCounts['alpha'] ?? 0 }} alpha hari ini</p>
             </div>
 
             @if (session('success'))
@@ -32,19 +31,6 @@
                     {{ session('success') }}
                 </div>
             @endif
-
-            {{-- Ringkasan hari ini --}}
-            <div class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
-                @foreach (\App\Support\StatusPalette::ATTENDANCE as $key => $palette)
-                    <div class="rounded-xl border border-[#E2E8EC] bg-white p-3 shadow-sm">
-                        <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                            <span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background-color: {{ $palette['dot'] }}"></span>
-                            {{ $palette['label'] }}
-                        </div>
-                        <div class="mt-1 text-xl font-bold leading-tight {{ $key === 'alpha' && ($todayCounts[$key] ?? 0) > 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $todayCounts[$key] ?? 0 }}</div>
-                    </div>
-                @endforeach
-            </div>
 
             {{-- Pintasan halaman kehadiran --}}
             <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

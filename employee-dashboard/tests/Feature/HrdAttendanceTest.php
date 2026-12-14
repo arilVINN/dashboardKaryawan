@@ -399,6 +399,7 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('07:30')
             ->assertDontSee('Finalisasi lewat Input Kehadiran')
             ->assertDontSee('terkonfirmasi ·')
+            ->assertDontSee('>Aksi</th>', false)
             ->assertSee('Menampilkan')
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
@@ -472,6 +473,7 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('Input Kehadiran')
             ->assertSee('Rekap Bulanan')
             ->assertSee('Surat Peringatan')
+            ->assertDontSee('alpha hari ini')
             ->assertSee(route('hrd.daftarKehadiran'), false)
             ->assertSee(route('hrd.lembarKehadiran'), false)
             ->assertSee(route('hrd.rekapKehadiran'), false);

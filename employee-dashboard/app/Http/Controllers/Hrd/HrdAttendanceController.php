@@ -342,16 +342,7 @@ class HrdAttendanceController extends Controller
      */
     public function hub()
     {
-        $todayCounts = Attendance::query()
-            ->whereDate('date', now()->toDateString())
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status')
-            ->map(fn ($total) => (int) $total)
-            ->all();
-
         return view('hrd.kehadiranHub', [
-            'todayCounts' => $todayCounts,
             'kandidatCount' => SuratPeringatan::query()
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),

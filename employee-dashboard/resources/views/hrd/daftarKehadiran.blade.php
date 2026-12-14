@@ -140,13 +140,12 @@
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
-                                <th class="px-5 py-3 font-medium text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
                                 <tr class="bg-[#F8FAFC]">
-                                    <td colspan="5" class="px-5 py-2 text-xs font-semibold text-[#334155]">
+                                    <td colspan="4" class="px-5 py-2 text-xs font-semibold text-[#334155]">
                                         {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d F Y') }}
                                         <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
@@ -183,14 +182,11 @@
                                             <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-right">
-                                        <span class="text-xs text-slate-300">—</span>
-                                    </td>
                                 </tr>
                                 @endforeach
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-6 py-12 text-center">
+                                    <td colspan="4" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
                                         @if ($canManage ?? true)
                                             <a href="{{ route('hrd.lembarKehadiran') }}"
@@ -221,8 +217,6 @@
         </main>
     </div>
 
-    <script>
-    </script>
 </body>
 
 </html>
