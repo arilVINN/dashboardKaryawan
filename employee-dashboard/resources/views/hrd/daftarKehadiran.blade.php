@@ -96,8 +96,14 @@
 
             {{-- Filter --}}
             <form method="GET" action="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
-                @include('hrd.partials.date-picker', ['name' => 'from', 'value' => $filters['from'], 'label' => 'Dari'])
-                @include('hrd.partials.date-picker', ['name' => 'to', 'value' => $filters['to'], 'label' => 'Sampai'])
+                <label><span class="sr-only">Dari</span>
+                    <input type="date" name="from" lang="id-ID" aria-label="Dari" value="{{ $filters['from'] }}" max="{{ $filters['to'] }}"
+                        class="js-range-from block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                </label>
+                <label><span class="sr-only">Sampai</span>
+                    <input type="date" name="to" lang="id-ID" aria-label="Sampai" value="{{ $filters['to'] }}" min="{{ $filters['from'] }}"
+                        class="js-range-to block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                </label>
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
@@ -214,6 +220,19 @@
     </div>
 
     <script>
+        // Jaga rentang tetap valid: Sampai tidak boleh sebelum Dari dan sebaliknya.
+        (function () {
+            var from = document.querySelector('.js-range-from');
+            var to = document.querySelector('.js-range-to');
+            if (!from || !to) return;
+
+            from.addEventListener('change', function () {
+                if (from.value) to.min = from.value;
+            });
+            to.addEventListener('change', function () {
+                if (to.value) from.max = to.value;
+            });
+        })();
     </script>
 </body>
 

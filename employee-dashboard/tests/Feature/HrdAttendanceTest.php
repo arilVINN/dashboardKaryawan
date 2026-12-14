@@ -252,16 +252,16 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('name="rows[0][clock_in]"', false)
             ->assertSee('placeholder="07:45"', false)
             ->assertDontSee('type="time"', false)
-            // Date selector is a custom calendar picker displaying dd MMM yyyy.
-            ->assertSee('js-date-picker', false)
-            ->assertSee('07 Des 2026')
-            ->assertDontSee('type="date"', false);
+            // Date selector is the native picker (Indonesian locale).
+            ->assertSee('type="date"', false)
+            ->assertSee('lang="id-ID"', false)
+            ->assertSee('value="2026-12-07"', false);
 
         // The Indonesian display format also works as the ?date= parameter.
         $this->actingAs($this->hrd)
             ->get(route('hrd.lembarKehadiran', ['date' => '07 Des 2026']))
             ->assertOk()
-            ->assertSee('>07 Des 2026<', false);
+            ->assertSee('value="2026-12-07"', false);
     }
 
     public function test_holiday_is_not_a_workday(): void
@@ -386,6 +386,11 @@ class HrdAttendanceTest extends TestCase
             ->get(route('hrd.daftarKehadiran', ['from' => '07 Des 2026', 'to' => '08 Des 2026']))
             ->assertOk()
             ->assertSee('07 Des 2026')
+            // Native pickers with the range guard rendered server-side.
+            ->assertSee('type="date"', false)
+            ->assertSee('lang="id-ID"', false)
+            ->assertSee('min="2026-12-07"', false)
+            ->assertSee('max="2026-12-08"', false)
             ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d M Y'))
             ->assertViewHas('filters', fn (array $f) => $f['from'] === '2026-12-07' && $f['to'] === '2026-12-08');
     }
