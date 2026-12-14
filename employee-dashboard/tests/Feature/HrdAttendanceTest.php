@@ -227,6 +227,74 @@ class HrdAttendanceTest extends TestCase
         $this->assertSame('alpha', $this->statusOn('2026-12-07'));
     }
 
+    public function test_sheet_row_locked_for_any_approved_izin_including_partial(): void
+    {
+        SuratIzin::create([
+            'id_surat' => 'SI-T7', 'karyawan_id_karyawan' => 'KRY-A',
+            'tanggal_pengajuan' => '2026-12-07', 'jenis_izin' => 'Lupa Absen', 'kategori_pengajuan' => 'Izin',
+            'jam_pengajuan' => '07:35', 'judul_surat' => 'Pengajuan Izin - Lupa Absen',
+            'tanggal_mulai' => '2026-12-07', 'tanggal_selesai' => '2026-12-07',
+            'status' => 'Disetujui', 'tahap' => 'selesai',
+        ]);
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'), Carbon::parse('2026-12-07'), ['KRY-A']
+        );
+        $this->assertSame('hadir', $this->statusOn('2026-12-07'));
+
+        // Even an explicit Alpha pick in the sheet must not overwrite it.
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'alpha']],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('hadir', $this->statusOn('2026-12-07'));
+    }
+
+    public function test_sheet_rejects_clock_out_before_in_and_duplicate_rows(): void
+    {
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir', 'clock_in' => '16:00', 'clock_out' => '07:30']],
+            ])
+            ->assertSessionHasErrors('rows');
+        $this->assertNull($this->statusOn('2026-12-07'));
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [
+                    ['karyawan_id' => 'KRY-A', 'status' => 'hadir', 'clock_in' => '07:30'],
+                    ['karyawan_id' => 'KRY-A', 'status' => 'alpha'],
+                ],
+            ])
+            ->assertSessionHasErrors('rows.1.karyawan_id');
+    }
+
+    public function test_sheet_excludes_employees_before_their_start_date(): void
+    {
+        Karyawan::create([
+            'id_karyawan' => 'KRY-FUTURE', 'nama' => 'Baru Mulai', 'jenis_kelamin' => 'Laki-laki',
+            'tanggal_lahir' => '1995-01-01', 'tanggal_masuk' => '2026-12-08', 'aktif' => true,
+            'no_telepon' => '0812', 'jabatan' => 'Staff', 'divisi_id_divisi' => 'DIV-IT',
+        ]);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.lembarKehadiran', ['date' => '2026-12-07']))
+            ->assertOk()
+            ->assertDontSee('Baru Mulai');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [['karyawan_id' => 'KRY-FUTURE', 'status' => 'hadir', 'clock_in' => '07:30']],
+            ])
+            ->assertSessionHasErrors('rows');
+        $this->assertNull(Attendance::where('karyawan_id_karyawan', 'KRY-FUTURE')->whereDate('date', '2026-12-07')->value('status'));
+    }
+
     public function test_sheet_save_rejects_invalid_status_and_future_date(): void
     {
         $this->actingAs($this->hrd)

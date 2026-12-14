@@ -57,8 +57,6 @@ class HrdAttendanceController extends Controller
                 ->with('divisi')
                 ->orderBy('nama')
                 ->get(),
-            'karyawansWithoutFingerprint' => collect(),
-            'imports' => collect(),
             'spCandidateCount' => SuratPeringatan::query()
                 ->where('status', SuratPeringatan::STATUS_KANDIDAT)
                 ->count(),
@@ -169,6 +167,14 @@ class HrdAttendanceController extends Controller
 
         $employees = Karyawan::query()
             ->where('aktif', true)
+            ->where(function ($q) use ($date) {
+                $q->whereNull('tanggal_masuk')
+                    ->orWhereDate('tanggal_masuk', '<=', $date->toDateString());
+            })
+            ->where(function ($q) use ($date) {
+                $q->whereNull('tanggal_keluar')
+                    ->orWhereDate('tanggal_keluar', '>=', $date->toDateString());
+            })
             ->with('divisi')
             ->orderBy('nama')
             ->get();
@@ -189,7 +195,10 @@ class HrdAttendanceController extends Controller
                 'employee' => $employee,
                 'attendance' => $attendance,
                 'izin' => $izin,
-                'locked' => $izin !== null && $this->isFullDayIzin($izin),
+                // Any approved izin locks the row: the sheet must never
+                // silently disagree with an approved pengajuan.
+                'locked' => $izin !== null,
+                'default_status' => $attendance?->status ?? ($izin ? $this->defaultStatusForIzin($izin) : 'alpha'),
                 'date' => $date,
             ];
         });
@@ -212,7 +221,7 @@ class HrdAttendanceController extends Controller
         $validated = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'rows' => ['required', 'array', 'min:1'],
-            'rows.*.karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')],
+            'rows.*.karyawan_id' => ['required', Rule::exists('karyawans', 'id_karyawan')->where('aktif', true), 'distinct'],
             'rows.*.status' => ['required', Rule::in(Attendance::STATUSES)],
             'rows.*.clock_in' => ['nullable', 'date_format:H:i'],
             'rows.*.clock_out' => ['nullable', 'date_format:H:i'],
@@ -224,6 +233,30 @@ class HrdAttendanceController extends Controller
             return back()->with('error', 'Tanggal di masa depan tidak dapat diisi.');
         }
 
+        foreach ($validated['rows'] as $row) {
+            if (! empty($row['clock_in']) && ! empty($row['clock_out']) && $row['clock_out'] < $row['clock_in']) {
+                return back()->withErrors(['rows' => 'Jam pulang tidak boleh sebelum jam masuk.'])->withInput();
+            }
+        }
+
+        $eligibleIds = Karyawan::query()
+            ->where('aktif', true)
+            ->whereIn('id_karyawan', array_column($validated['rows'], 'karyawan_id'))
+            ->where(function ($q) use ($date) {
+                $q->whereNull('tanggal_masuk')
+                    ->orWhereDate('tanggal_masuk', '<=', $date->toDateString());
+            })
+            ->where(function ($q) use ($date) {
+                $q->whereNull('tanggal_keluar')
+                    ->orWhereDate('tanggal_keluar', '>=', $date->toDateString());
+            })
+            ->pluck('id_karyawan')
+            ->all();
+
+        if (count($eligibleIds) !== count($validated['rows'])) {
+            return back()->withErrors(['rows' => 'Ada karyawan yang belum mulai bekerja / sudah keluar pada tanggal ini.'])->withInput();
+        }
+
         $izinMap = $this->approvedIzinForDate($date);
         $changedIds = [];
 
@@ -232,7 +265,7 @@ class HrdAttendanceController extends Controller
                 $karyawanId = $row['karyawan_id'];
                 $izin = $izinMap->get($karyawanId);
 
-                if ($izin !== null && $this->isFullDayIzin($izin)) {
+                if ($izin !== null) {
                     continue;
                 }
 
@@ -324,9 +357,16 @@ class HrdAttendanceController extends Controller
             ->map(fn ($group) => $group->first());
     }
 
-    private function isFullDayIzin(SuratIzin $izin): bool
+    private function defaultStatusForIzin(SuratIzin $izin): string
     {
-        return ! in_array($izin->jenis_izin, ['Lupa Absen', 'Datang Terlambat', 'Pulang Lebih Awal'], true);
+        return match (true) {
+            $izin->jenis_izin === 'Lupa Absen', $izin->jenis_izin === 'Pulang Lebih Awal' => 'hadir',
+            $izin->jenis_izin === 'Datang Terlambat' => 'terlambat',
+            $izin->jenis_izin === 'Sakit' => 'sakit',
+            ($izin->kategori_pengajuan ?? '') === 'Cuti' => 'cuti',
+            ($izin->kategori_pengajuan ?? '') === 'Dinas Luar' => 'dinas',
+            default => 'izin',
+        };
     }
 
     /**
