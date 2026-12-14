@@ -33,6 +33,7 @@ use App\Http\Controllers\KadivController;
 use App\Http\Controllers\Legal\LegalAttendanceController;
 // ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\PasswordChangeController;
+// ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
 use App\Http\Controllers\Staff\AttendanceRecapController;
@@ -52,6 +53,7 @@ use App\Models\Divisi;
 use App\Models\JournalTracking;
 use App\Services\BirthdayNotificationService;
 use App\Support\BookTrackingAccess;
+use App\Support\EventTrackingAccess;
 use App\Support\JournalTrackingAccess;
 use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
@@ -158,6 +160,12 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
             "Tracking_Jurnal_{$suffix}_".now()->format('Y-m-d').'.xlsx'
         );
     })->name('tracking-jurnal.export');
+
+    Route::get('/tracking-event', function () {
+        abort_unless(EventTrackingAccess::allows(auth()->user()), 403);
+
+        return view('tracking-event');
+    })->name('tracking-event');
 });
 
 // staff route (session auth + staff role)

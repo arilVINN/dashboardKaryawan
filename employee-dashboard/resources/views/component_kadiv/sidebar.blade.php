@@ -100,6 +100,18 @@
         </a>
 @endif
 
+        {{-- Tracking Event --}}
+        @if (\App\Support\EventTrackingAccess::allows(auth()->user()))
+        <a href="{{ url('/tracking-event') }}"
+            class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg transition {{ request()->is('tracking-event*') ? 'bg-white/40 text-white font-medium' : 'text-slate-300 hover:bg-white/20 hover:text-white' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+            </svg>
+            <span class="sidebar-text whitespace-nowrap transition-all duration-150">Tracking Event</span>
+        </a>
+        @endif
+
         {{-- Project Tracking Buku --}}
         @if (\App\Support\BookTrackingAccess::allows(auth()->user()))
         <a href="{{ url('/tracking-buku') }}"
