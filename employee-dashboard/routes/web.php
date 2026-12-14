@@ -1,6 +1,8 @@
 <?php
 
 use App\Actions\MarkConversationAsRead;
+use App\Exports\BookTrackingExport;
+use App\Exports\JournalTrackingExport;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CarouselController;
@@ -27,9 +29,9 @@ use App\Http\Controllers\Kadiv\KadivMessageController;
 use App\Http\Controllers\Kadiv\KadivSuratIzinController;
 use App\Http\Controllers\KadivController;
 use App\Http\Controllers\PasswordChangeController;
+// ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\SecureFileController;
-// ─── Finance Module Controllers ───────────────────────────────────────────────
 use App\Http\Controllers\Staff\CalendarNoteController;
 use App\Http\Controllers\Staff\DashboardController;
 use App\Http\Controllers\Staff\KalenderController;
@@ -43,6 +45,7 @@ use App\Http\Middleware\EnsureStaffRole;
 use App\Models\BookingRequest;
 use App\Models\Carousel;
 use App\Models\Divisi;
+use App\Models\JournalTracking;
 use App\Services\BirthdayNotificationService;
 use App\Support\BookTrackingAccess;
 use App\Support\EventTrackingAccess;
@@ -50,6 +53,7 @@ use App\Support\JournalTrackingAccess;
 use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Maatwebsite\Excel\Facades\Excel;
 
 // Fallback for legacy profile photos stored on the private disk. The public
 // disk symlink serves these URLs first; only missing files reach this route.
@@ -119,8 +123,8 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
     Route::get('/tracking-buku/export', function (Request $request) {
         abort_unless(BookTrackingAccess::allows(auth()->user()), 403);
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\BookTrackingExport(
+        return Excel::download(
+            new BookTrackingExport(
                 (string) $request->query('search', ''),
                 (string) $request->query('proses', ''),
                 (string) $request->query('jenis', ''),
@@ -138,11 +142,11 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
     Route::get('/tracking-jurnal/export', function (Request $request) {
         abort_unless(JournalTrackingAccess::allows(auth()->user()), 403);
 
-        $kategori = (string) $request->query('kategori', \App\Models\JournalTracking::KATEGORI_NON_MEIRA);
-        $suffix = $kategori === \App\Models\JournalTracking::KATEGORI_MEIRA ? 'Meira' : 'Non_Meira';
+        $kategori = (string) $request->query('kategori', JournalTracking::KATEGORI_NON_MEIRA);
+        $suffix = $kategori === JournalTracking::KATEGORI_MEIRA ? 'Meira' : 'Non_Meira';
 
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\JournalTrackingExport(
+        return Excel::download(
+            new JournalTrackingExport(
                 $kategori,
                 (string) $request->query('search', ''),
                 (string) $request->query('bahasa', ''),
