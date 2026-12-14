@@ -211,6 +211,22 @@ class HrdAttendanceTest extends TestCase
         $this->assertSame('07:20', substr((string) Attendance::where('karyawan_id_karyawan', 'KRY-A')->value('clock_in'), 0, 5));
     }
 
+    public function test_sheet_alpha_choice_wins_over_filled_clock_time(): void
+    {
+        // Browser scenario: HR typed a jam masuk but explicitly picked Alpha
+        // in the dropdown. The submitted status must be what is stored.
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-07',
+                'rows' => [
+                    ['karyawan_id' => 'KRY-A', 'status' => 'alpha', 'clock_in' => '07:30', 'clock_out' => '16:00'],
+                ],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('alpha', $this->statusOn('2026-12-07'));
+    }
+
     public function test_sheet_save_rejects_invalid_status_and_future_date(): void
     {
         $this->actingAs($this->hrd)
