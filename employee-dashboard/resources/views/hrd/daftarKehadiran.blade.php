@@ -97,10 +97,14 @@
             {{-- Filter --}}
             <form method="GET" action="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
                 <label><span class="sr-only">Dari</span>
-                    <input type="date" name="from" aria-label="Dari" value="{{ $filters['from'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                    <input type="text" name="from" aria-label="Dari" inputmode="numeric" placeholder="07 Des 2026" maxlength="11"
+                        value="{{ \Carbon\Carbon::parse($filters['from'])->locale('id')->format('d M Y') }}"
+                        class="js-date-input block h-9 w-32 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
                 <label><span class="sr-only">Sampai</span>
-                    <input type="date" name="to" aria-label="Sampai" value="{{ $filters['to'] }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                    <input type="text" name="to" aria-label="Sampai" inputmode="numeric" placeholder="07 Des 2026" maxlength="11"
+                        value="{{ \Carbon\Carbon::parse($filters['to'])->locale('id')->format('d M Y') }}"
+                        class="js-date-input block h-9 w-32 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
                 </label>
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
@@ -146,7 +150,7 @@
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
                                 <tr class="bg-[#F8FAFC]">
                                     <td colspan="4" class="px-5 py-2 text-xs font-semibold text-[#334155]">
-                                        {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d F Y') }}
+                                        {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d M Y') }}
                                         <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
                                 </tr>
@@ -217,6 +221,26 @@
         </main>
     </div>
 
+    <script>
+        // Mask tanggal teks dd MMM yyyy (Indonesia): ketik 07122026 → "07 Des 2026".
+        (function () {
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            document.querySelectorAll('.js-date-input').forEach(function (input) {
+                input.addEventListener('input', function () {
+                    var digits = input.value.replace(/\D/g, '').slice(0, 8);
+                    if (digits.length <= 2) {
+                        input.value = digits;
+                    } else if (digits.length <= 4) {
+                        var month = parseInt(digits.slice(2), 10);
+                        input.value = digits.slice(0, 2) + ' ' + (months[month - 1] || digits.slice(2));
+                    } else {
+                        var month2 = parseInt(digits.slice(2, 4), 10);
+                        input.value = digits.slice(0, 2) + ' ' + (months[month2 - 1] || digits.slice(2, 4)) + ' ' + digits.slice(4);
+                    }
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>
