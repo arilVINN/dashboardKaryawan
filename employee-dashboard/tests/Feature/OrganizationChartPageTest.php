@@ -48,6 +48,8 @@ class OrganizationChartPageTest extends TestCase
             ->assertSee('Profil Anggota')
             ->assertSee('Email')
             ->assertSee('data-employee=', false)
+            ->assertSee('data-modal-backdrop="modalLayoutDivisi"', false)
+            ->assertSee('data-org-modal-close="modalLayoutDivisi"', false)
             ->assertSee('/hrd/strukturOrganisasi', false);
     }
 

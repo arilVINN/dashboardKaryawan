@@ -494,6 +494,11 @@ class StrukturOrganisasiController extends Controller
             }
 
             $divisi->save();
+            $this->normalizeDuplicateTopLevelDivisionOrders([
+                Divisi::POSISI_DIRUT_PENDUKUNG,
+                Divisi::POSISI_DIROPS_PENDUKUNG,
+                Divisi::POSISI_OPERASIONAL,
+            ]);
 
             return response()->json([
                 'success' => true,
@@ -501,6 +506,42 @@ class StrukturOrganisasiController extends Controller
                 'data' => $divisi,
             ]);
         });
+    }
+
+    private function normalizeDuplicateTopLevelDivisionOrders(array $positions): void
+    {
+        $unitIds = Divisi::query()
+            ->where('tipe', Divisi::TIPE_DIVISI)
+            ->select('id_divisi');
+
+        foreach (array_unique($positions) as $position) {
+            $divisions = Divisi::query()
+                ->where('tipe', Divisi::TIPE_DIVISI)
+                ->where(function ($query) use ($position) {
+                    $query->where('posisi_bagan', $position);
+                    if ($position === Divisi::POSISI_OPERASIONAL) {
+                        $query->orWhereNull('posisi_bagan');
+                    }
+                })
+                ->where(function ($query) use ($unitIds) {
+                    $query->whereNull('parent_id')
+                        ->orWhereNotIn('parent_id', $unitIds);
+                })
+                ->orderBy('urutan')
+                ->orderBy('id_divisi')
+                ->lockForUpdate()
+                ->get();
+
+            $orders = $divisions->pluck('urutan')->map(fn ($order) => (int) $order);
+            if ($orders->unique()->count() === $divisions->count()) {
+                continue;
+            }
+
+            foreach ($divisions as $index => $division) {
+                $division->urutan = $index + 1;
+                $division->save();
+            }
+        }
     }
 
     /**
