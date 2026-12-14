@@ -77,9 +77,7 @@
                                 @foreach ($rows as $i => $row)
                                     @php
                                         $att = $row['attendance'];
-                                        $defaultStatus = $row['locked']
-                                            ? ($att?->status ?? 'izin')
-                                            : ($att?->status ?? 'alpha');
+                                        $defaultStatus = $row['default_status'];
                                     @endphp
                                     <tr class="transition hover:bg-[#F5FAFC] {{ $row['locked'] ? 'bg-[#F8FAFC]' : '' }}">
                                         <td class="px-4 py-2.5">
