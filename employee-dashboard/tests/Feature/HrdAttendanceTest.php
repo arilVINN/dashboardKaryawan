@@ -492,7 +492,8 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('07 Des 2026 – 08 Des 2026')
             ->assertSee('Andi Wijaya')
             ->assertSee('kartu tetap menghitung semua status')
-            ->assertSee('Periode:')
+            ->assertDontSee('Semua karyawan · Semua divisi')
+            ->assertDontSee('Periode:')
             ->assertSee('Status: Alpha')
             ->assertSee('semua periode');
     }

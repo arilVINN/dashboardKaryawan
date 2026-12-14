@@ -74,12 +74,9 @@
             <div class="mb-3">
                 <h2 class="text-lg font-bold text-slate-800 sm:text-xl">Ringkasan Periode</h2>
                 <p class="mt-1 text-base font-semibold text-slate-600">{{ $periodLabel ?? '' }}</p>
-                <p class="mt-0.5 text-xs text-slate-400">
-                    {{ $scopeKaryawan?->nama ?? 'Semua karyawan' }} · {{ $scopeDivisi?->nama_divisi ?? 'Semua divisi' }}
-                    @if ($isStatusFilterActive ?? false)
-                        <span class="font-medium text-amber-600">· Filter status aktif — kartu tetap menghitung semua status</span>
-                    @endif
-                </p>
+                @if ($isStatusFilterActive ?? false)
+                    <p class="mt-0.5 text-xs font-medium text-amber-600">Filter status aktif — kartu tetap menghitung semua status</p>
+                @endif
             </div>
             <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
                 @foreach (\App\Support\StatusPalette::ATTENDANCE as $key => $palette)
@@ -141,7 +138,10 @@
                 <a href="{{ $attendanceIndexRoute ?? route('hrd.daftarKehadiran') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
             </form>
 
-            {{-- Chip cakupan aktif: klik ✕ untuk menghapus satu filter --}}
+            {{-- Chip cakupan aktif: klik ✕ untuk menghapus satu filter.
+                 Periode tidak diberi chip tersendiri, cukup terbaca dari
+                 judul Ringkasan Periode dan kontrol tanggal. --}}
+            @if ($scopeDivisi || $scopeKaryawan || ! empty($filters['status']))
             @php
                 $chipUrl = function (array $except) use ($filters, $attendanceIndexRoute) {
                     $params = collect($filters)->except($except)->filter(fn ($v) => $v !== null && $v !== '')->all();
@@ -149,14 +149,8 @@
 
                     return $params === [] ? $base : $base.'?'.http_build_query($params);
                 };
-                $periodChipLabel = \Carbon\Carbon::parse($filters['from'])->locale('id')->translatedFormat('d M Y')
-                    .' – '.\Carbon\Carbon::parse($filters['to'])->locale('id')->translatedFormat('d M Y');
             @endphp
             <div class="mb-4 flex flex-wrap items-center gap-1.5">
-                <a href="{{ $chipUrl(['from', 'to']) }}" aria-label="Hapus filter periode"
-                    class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
-                    Periode: {{ $periodChipLabel }} <span aria-hidden="true" class="text-slate-400">✕</span>
-                </a>
                 @if ($scopeDivisi)
                     <a href="{{ $chipUrl(['divisi_id']) }}" aria-label="Hapus filter divisi"
                         class="inline-flex items-center gap-1.5 rounded-full border border-[#D5DEE3] bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-[#F1F5F9]">
@@ -176,6 +170,7 @@
                     </a>
                 @endif
             </div>
+            @endif
 
             {{-- Tabel kehadiran --}}
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
