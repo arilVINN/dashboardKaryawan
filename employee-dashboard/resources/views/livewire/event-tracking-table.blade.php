@@ -256,7 +256,7 @@
 
     {{-- Modal Tambah / Edit Event --}}
     @if ($showModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(15,40,55,.45)] p-4">
             <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl overflow-hidden border border-slate-200">
                 <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                     <h2 class="text-base font-bold text-slate-900">
