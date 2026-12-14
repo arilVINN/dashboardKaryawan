@@ -148,8 +148,9 @@
     </div>
 
     <script>
-        // Checklist "Hadir" menyinkronkan dropdown status; jam masuk lewat
-        // batas telat menyuggest-kan status Terlambat.
+        // Dropdown status adalah sumber kebenaran tunggal: checkbox hanya
+        // shortcut (centang → Hadir, lepas centang → Alpha bila Hadir/Terlambat)
+        // dan selalu mengikuti nilai dropdown saat dropdown diubah manual.
         document.querySelectorAll('.js-hadir-check').forEach(function (checkbox) {
             checkbox.addEventListener('change', function () {
                 var select = document.getElementById(checkbox.dataset.target);
@@ -158,6 +159,16 @@
                     select.value = 'hadir';
                 } else if (select.value === 'hadir' || select.value === 'terlambat') {
                     select.value = 'alpha';
+                }
+            });
+        });
+
+        document.querySelectorAll('[id^="status-"]').forEach(function (select) {
+            select.addEventListener('change', function () {
+                var row = select.closest('tr');
+                var checkbox = row ? row.querySelector('.js-hadir-check') : null;
+                if (checkbox) {
+                    checkbox.checked = select.value === 'hadir' || select.value === 'terlambat';
                 }
             });
         });
@@ -175,11 +186,12 @@
                 if (!input.value) return;
                 var select = document.getElementById(input.dataset.target);
                 var checkbox = input.closest('tr')?.querySelector('.js-hadir-check');
+                // Hanya menyarankan Terlambat saat status masih Hadir; tidak
+                // pernah mengubah status yang sudah dipilih manual (mis. Alpha)
+                // dan tidak pernah mencentang checkbox secara otomatis.
                 if (select && input.value > input.dataset.lateAfter && select.value === 'hadir') {
                     select.value = 'terlambat';
-                }
-                if (checkbox && !checkbox.checked && (select.value === 'hadir' || select.value === 'terlambat')) {
-                    checkbox.checked = true;
+                    if (checkbox) checkbox.checked = true;
                 }
             });
         });
