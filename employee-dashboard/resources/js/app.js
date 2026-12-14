@@ -80,6 +80,14 @@ document.addEventListener('livewire:init', () => {
 // Global Centered Page Loading Overlay for page transitions
 (function () {
     let loaderOverlay = null;
+    let suppressUnloadLoader = false;
+
+    function suppressLoaderBriefly() {
+        suppressUnloadLoader = true;
+        setTimeout(() => {
+            suppressUnloadLoader = false;
+        }, 1500);
+    }
 
     function getLoaderOverlay() {
         if (!loaderOverlay) {
@@ -124,15 +132,20 @@ document.addEventListener('livewire:init', () => {
         if (link.hasAttribute('data-no-loader')
             || link.hasAttribute('wire:click')
             || link.hasAttribute('wire:click.prevent')) {
+            suppressLoaderBriefly();
             return;
         }
 
         const href = link.getAttribute('href');
-        if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.hasAttribute('download') || link.target === '_blank') return;
+        if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+        if (link.hasAttribute('download') || link.target === '_blank' || href.includes('/export') || href.includes('/files/')) {
+            suppressLoaderBriefly();
+            return;
+        }
         if (link.origin !== window.location.origin) return;
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
         showLoader();
-    });
+    }, true);
 
     document.addEventListener('submit', function (e) {
         // AJAX forms (login, profile update, password change) call
@@ -144,6 +157,9 @@ document.addEventListener('livewire:init', () => {
         }
     });
 
-    window.addEventListener('beforeunload', showLoader);
+    window.addEventListener('beforeunload', function () {
+        if (suppressUnloadLoader) return;
+        showLoader();
+    });
     window.addEventListener('pageshow', hideLoader);
 })();

@@ -124,6 +124,15 @@
             </button>
         @endif
 
+        <a href="{{ route('tracking-jurnal.export', ['kategori' => $activeTab, 'search' => $search, 'bahasa' => $filterBahasa, 'done' => $filterDone]) }}"
+            download data-no-loader
+            class="h-10 px-3.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-sm font-semibold inline-flex items-center gap-1.5 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Export Excel
+        </a>
+
         <button type="button" wire:click="openCreateModal"
             class="h-10 px-4 rounded-xl bg-[#0097B2] hover:bg-[#008199] text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

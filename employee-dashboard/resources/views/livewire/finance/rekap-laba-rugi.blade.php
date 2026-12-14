@@ -13,6 +13,7 @@
         @endphp
 
         <a href="{{ route('kadiv.keuangan.exportRekapDivisi', $exportParams) }}"
+            download data-no-loader
             class="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-lg border border-[#047857] bg-[#047857] px-4 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#065F46] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857] focus-visible:ring-offset-2">
             <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="1.8"
                 viewBox="0 0 24 24" aria-hidden="true">

@@ -115,11 +115,41 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
         return view('tracking-buku');
     })->name('tracking-buku');
 
+    Route::get('/tracking-buku/export', function (Request $request) {
+        abort_unless(BookTrackingAccess::allows(auth()->user()), 403);
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\BookTrackingExport(
+                (string) $request->query('search', ''),
+                (string) $request->query('proses', ''),
+                (string) $request->query('jenis', ''),
+            ),
+            'Tracking_Buku_'.now()->format('Y-m-d').'.xlsx'
+        );
+    })->name('tracking-buku.export');
+
     Route::get('/tracking-jurnal', function () {
         abort_unless(JournalTrackingAccess::allows(auth()->user()), 403);
 
         return view('tracking-jurnal');
     })->name('tracking-jurnal');
+
+    Route::get('/tracking-jurnal/export', function (Request $request) {
+        abort_unless(JournalTrackingAccess::allows(auth()->user()), 403);
+
+        $kategori = (string) $request->query('kategori', \App\Models\JournalTracking::KATEGORI_NON_MEIRA);
+        $suffix = $kategori === \App\Models\JournalTracking::KATEGORI_MEIRA ? 'Meira' : 'Non_Meira';
+
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\JournalTrackingExport(
+                $kategori,
+                (string) $request->query('search', ''),
+                (string) $request->query('bahasa', ''),
+                (string) $request->query('done', ''),
+            ),
+            "Tracking_Jurnal_{$suffix}_".now()->format('Y-m-d').'.xlsx'
+        );
+    })->name('tracking-jurnal.export');
 });
 
 // staff route (session auth + staff role)
