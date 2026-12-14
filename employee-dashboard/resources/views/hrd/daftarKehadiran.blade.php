@@ -75,11 +75,6 @@
                             {{ $palette['label'] }}
                         </div>
                         <div class="mt-1 text-xl font-bold leading-tight {{ $key === 'alpha' && ($counts[$key] ?? 0) > 0 ? 'text-red-700' : 'text-slate-900' }}">{{ $counts[$key] ?? 0 }}</div>
-                        @if ($key === 'alpha')
-                            <div class="mt-0.5 text-[10px] leading-tight {{ ($alphaUnconfirmedCount ?? 0) > 0 ? 'font-semibold text-rose-600' : 'text-slate-400' }}">
-                                {{ $alphaConfirmedCount ?? 0 }} terkonfirmasi · {{ $alphaUnconfirmedCount ?? 0 }} belum
-                            </div>
-                        @endif
                     </div>
                 @endforeach
                 @if ($showSpCard ?? true)
@@ -150,30 +145,10 @@
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
-                                @php
-                                    $dayCounts = $dayAttendances->groupBy('status')->map(fn ($group) => $group->count());
-                                    $dayAlphaConfirmed = $dayAttendances->where('status', 'alpha')->where('is_confirmed', true)->count();
-                                @endphp
                                 <tr class="bg-[#F8FAFC]">
-                                    <td colspan="5" class="px-5 py-2">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="text-xs font-semibold text-[#334155]">
-                                                {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d F Y') }}
-                                                @if ($dateKey === now()->toDateString())
-                                                    <span class="ml-1.5 rounded-full bg-[#146C94] px-1.5 py-0.5 text-[10px] font-bold text-white">Hari ini</span>
-                                                @endif
-                                                <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} karyawan</span>
-                                            </span>
-                                            <span class="text-[11px] font-normal text-slate-500">
-                                                Hadir <span class="font-semibold text-slate-700">{{ $dayCounts->get('hadir', 0) }}</span>
-                                                · Terlambat <span class="font-semibold text-slate-700">{{ $dayCounts->get('terlambat', 0) }}</span>
-                                                · Izin <span class="font-semibold text-slate-700">{{ ($dayCounts->get('izin', 0) + $dayCounts->get('sakit', 0)) }}</span>
-                                                · Alpha <span class="font-semibold {{ ($dayCounts->get('alpha', 0) - $dayAlphaConfirmed) > 0 ? 'text-rose-600' : ($dayCounts->get('alpha', 0) > 0 ? 'text-slate-700' : 'text-slate-400') }}">{{ $dayCounts->get('alpha', 0) }}</span>
-                                                @if (($dayCounts->get('alpha', 0) - $dayAlphaConfirmed) > 0)
-                                                    <span class="text-rose-500">({{ $dayCounts->get('alpha', 0) - $dayAlphaConfirmed }} belum terkonfirmasi)</span>
-                                                @endif
-                                            </span>
-                                        </div>
+                                    <td colspan="5" class="px-5 py-2 text-xs font-semibold text-[#334155]">
+                                        {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d F Y') }}
+                                        <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
                                 </tr>
                                 @foreach ($dayAttendances as $attendance)
@@ -182,15 +157,9 @@
                                         <div class="font-medium text-slate-800">{{ $attendance->karyawan?->nama ?? '-' }}</div>
                                         <div class="text-[11px] text-slate-400">{{ $attendance->karyawan?->divisi?->nama_divisi ?? '-' }}</div>
                                     </td>
-                                    <td class="px-5 py-2.5 whitespace-nowrap text-slate-700">
+                                    <td class="px-5 py-3 whitespace-nowrap text-slate-700">
                                         @if ($attendance->clock_in || $attendance->clock_out)
-                                            <div class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Masuk</div>
-                                            <div class="font-semibold tabular-nums text-slate-800">{{ $attendance->clock_in ? substr($attendance->clock_in, 0, 5) : '–' }}</div>
-                                            <div class="mt-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Pulang</div>
-                                            <div class="tabular-nums">{{ $attendance->clock_out ? substr($attendance->clock_out, 0, 5) : '–' }}</div>
-                                            @if ($attendance->late_minutes)
-                                                <span class="mt-1 inline-block rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">Telat {{ $attendance->late_minutes }} mnt</span>
-                                            @endif
+                                            {{ $attendance->clock_in ? substr($attendance->clock_in, 0, 5) : '–' }} – {{ $attendance->clock_out ? substr($attendance->clock_out, 0, 5) : '–' }}
                                         @else
                                             <span class="text-slate-300">–</span>
                                         @endif
@@ -199,23 +168,13 @@
                                         <x-status-badge :status="$attendance->status" :palette="\App\Support\StatusPalette::attendance($attendance->status)" :label="\App\Support\StatusPalette::attendance($attendance->status)['label'] ?? $attendance->status" :dot="true" />
                                     </td>
                                     <td class="max-w-xs px-5 py-3 text-xs leading-relaxed">
-                                        @if ($attendance->source)
-                                            <div><span class="rounded-full border border-[#E2E8EC] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-slate-500">{{ ['web' => 'Web', 'fingerprint' => 'Fingerprint', 'manual_hr' => 'Manual HRD'][$attendance->source] ?? $attendance->source }}</span></div>
-                                        @endif
                                         @if ($attendance->status === 'alpha')
-                                            <div class="mb-1 rounded-md border px-2 py-1.5 {{ $attendance->is_confirmed ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-slate-200 bg-slate-50 text-slate-600' }}">
-                                                <div class="flex items-center gap-1 font-semibold">
-                                                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" /></svg>
-                                                    {{ $attendance->is_confirmed ? 'Alpha terkonfirmasi' : 'Alpha belum terkonfirmasi' }}
-                                                </div>
-                                                <div class="mt-0.5 text-[11px] font-normal leading-snug opacity-80">
-                                                    @if ($attendance->is_confirmed)
-                                                        Terhitung menuju kandidat SP bila 3 hari kerja berturut-turut.
-                                                    @else
-                                                        Finalisasi lewat Input Kehadiran pada tanggal ini.
-                                                    @endif
-                                                </div>
+                                            <div class="{{ $attendance->is_confirmed ? 'font-semibold text-rose-700' : 'text-slate-400' }}">
+                                                {{ $attendance->is_confirmed ? 'Terkonfirmasi' : 'Belum dikonfirmasi' }}
                                             </div>
+                                        @endif
+                                        @if ($attendance->late_minutes)
+                                            <div>Telat {{ $attendance->late_minutes }} menit</div>
                                         @endif
                                         @if ($attendance->suratIzin)
                                             <div class="truncate text-slate-500" title="{{ $attendance->suratIzin->judul_surat }}">{{ $attendance->suratIzin->judul_surat }}</div>

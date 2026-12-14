@@ -37,13 +37,6 @@ class HrdAttendanceController extends Controller
         $user = auth()->user();
         $canManage = (bool) ($user && ($user->hasRole('hrd') || $user->isDirektur()));
 
-        // Alpha split for the summary card, under the same filters as counts().
-        $alphaFilters = $filters;
-        unset($alphaFilters['status']);
-        $alphaBase = $query->apply($alphaFilters)->where('status', 'alpha');
-        $alphaConfirmed = (clone $alphaBase)->where('is_confirmed', true)->count();
-        $alphaUnconfirmed = (clone $alphaBase)->where('is_confirmed', false)->count();
-
         return view('hrd.daftarKehadiran', [
             'canManage' => $canManage,
             'spIndexRoute' => $canManage ? route('hrd.suratPeringatan.index') : route('legal.suratPeringatan.index'),
@@ -56,8 +49,6 @@ class HrdAttendanceController extends Controller
             'dayPaginator' => $dayPaginator,
             'rekapRoute' => $canManage ? route('hrd.rekapKehadiran') : route('legal.rekapKehadiran'),
             'sidebarView' => $canManage ? 'component_hrd.sidebar' : 'component.sidebar',
-            'alphaConfirmedCount' => $alphaConfirmed,
-            'alphaUnconfirmedCount' => $alphaUnconfirmed,
             'counts' => $query->counts($filters),
             'filters' => $filters,
             'divisis' => Divisi::query()->orderBy('nama_divisi')->get(),

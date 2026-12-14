@@ -396,11 +396,9 @@ class HrdAttendanceTest extends TestCase
             ->assertOk()
             ->assertSee(Carbon::parse('2026-12-07')->locale('id')->translatedFormat('l, d F Y'))
             ->assertSee(Carbon::parse('2026-12-08')->locale('id')->translatedFormat('l, d F Y'))
-            ->assertSee('Masuk')
-            ->assertSee('Pulang')
-            ->assertSee('Alpha belum terkonfirmasi')
-            ->assertSee('Finalisasi lewat Input Kehadiran')
-            ->assertSee('0 terkonfirmasi · 1 belum')
+            ->assertSee('07:30')
+            ->assertDontSee('Finalisasi lewat Input Kehadiran')
+            ->assertDontSee('terkonfirmasi ·')
             ->assertSee('Menampilkan')
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
