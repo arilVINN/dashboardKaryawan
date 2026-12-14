@@ -45,6 +45,7 @@ use App\Models\Carousel;
 use App\Models\Divisi;
 use App\Services\BirthdayNotificationService;
 use App\Support\BookTrackingAccess;
+use App\Support\EventTrackingAccess;
 use App\Support\JournalTrackingAccess;
 use App\Support\UnreadBadge;
 use Illuminate\Http\Request;
@@ -120,6 +121,12 @@ Route::middleware(['auth', 'throttle:umum', EnsureContentCalendarAccess::class])
 
         return view('tracking-jurnal');
     })->name('tracking-jurnal');
+
+    Route::get('/tracking-event', function () {
+        abort_unless(EventTrackingAccess::allows(auth()->user()), 403);
+
+        return view('tracking-event');
+    })->name('tracking-event');
 });
 
 // staff route (session auth + staff role)
