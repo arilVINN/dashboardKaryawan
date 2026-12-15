@@ -15,7 +15,7 @@
                 class="w-14 h-14 object-contain drop-shadow bg-white rounded-full p-1 shrink-0">
             <div class="text-white">
                 <h2 class="text-xl font-bold leading-tight tracking-wide">PT SILINDO</h2>
-                <p class="text-xs font-bold text-[#23404d]">PT Sinergi Ilmiah Indonesia</p>
+                <p class="text-xs font-medium text-[#ffffff] text-1xs">Membangun Sinergi, <br> Mewujutkan Ilmu yang Berdampak</p>
             </div>
         </div>
 

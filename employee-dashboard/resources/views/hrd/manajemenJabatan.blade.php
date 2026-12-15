@@ -57,7 +57,7 @@
                             <p class="mt-0.5 text-[12px] text-[#4B5563]">{{ $daftarJabatan->count() }} jabatan</p>
                         </div>
                         <button type="button" onclick="bukaDialogJabatan('tambah', null, null, @js((string) $divisionId))"
-                                class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#146C94] bg-[#146C94] px-3 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0F5678] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
+                                class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#146C94] bg-[#146C94] px-3 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0F5678] hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" d="M12 5v14m7-7H5" />
                             </svg>
@@ -76,10 +76,14 @@
                                     {{ $jabatan->aktif ? 'Aktif' : 'Nonaktif' }}
                                 </span>
                                 <button type="button" onclick="bukaDialogJabatan('ubah', {{ $jabatan->id }}, @js($jabatan->nama), @js((string) $jabatan->division_id), @js((string) $jabatan->role_id_role))"
-                                        class="text-[12px] font-medium" style="color:#146C94">Ubah jabatan</button>
+                                        class="cursor-pointer rounded-md px-2 py-1 text-[12px] font-medium text-[#146C94] transition hover:bg-[#EAF4F8] hover:text-[#0F5678] hover:underline">
+                                    Ubah jabatan
+                                </button>
                                 @if ($jabatan->aktif)
                                     <button type="button" onclick="nonaktifkanJabatan({{ $jabatan->id }}, @js($jabatan->nama))"
-                                            class="text-[12px] font-medium text-[#B91C1C]">Nonaktifkan</button>
+                                            class="cursor-pointer rounded-md px-2 py-1 text-[12px] font-medium text-[#B91C1C] transition hover:bg-red-50 hover:text-[#991B1B] hover:underline">
+                                        Nonaktifkan
+                                    </button>
                                 @endif
                             </div>
                         @endforeach

@@ -7,6 +7,8 @@ use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Role;
 use App\Models\User2;
+use Database\Seeders\DivisionHierarchySeeder;
+use Database\Seeders\KaryawanTerbaruSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -147,5 +149,19 @@ class HrdJabatanRoleTest extends TestCase
             'nama' => 'Staff Baru',
             'role_id_role' => 'ROLE-SUPER',
         ])->assertUnprocessable()->assertJsonValidationErrors('role_id_role');
+    }
+
+    public function test_latest_employee_seeder_creates_jabatan_links(): void
+    {
+        $this->seed(DivisionHierarchySeeder::class);
+        $this->seed(KaryawanTerbaruSeeder::class);
+
+        $karyawan = Karyawan::where('nama', 'Vega')->firstOrFail();
+        $jabatan = $karyawan->jabatanRef()->with('role')->first();
+
+        $this->assertNotNull($jabatan);
+        $this->assertSame('Kadiv Markom', $jabatan->nama);
+        $this->assertSame('kadiv', strtolower((string) $jabatan->role?->nama_role));
+        $this->assertSame($karyawan->jabatan_id, $jabatan->id);
     }
 }
