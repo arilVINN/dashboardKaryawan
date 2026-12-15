@@ -232,7 +232,8 @@
                                             @if ($attendance->status === 'alpha')
                                                 @if ($attendance->is_confirmed)
                                                     <form method="POST" action="{{ route('hrd.kehadiran.cancelConfirmAlpha', $attendance) }}" class="inline"
-                                                        onsubmit="return confirm('Batalkan konfirmasi alpha untuk {{ $attendance->karyawan?->nama }}? SP yang belum terbit akan dibatalkan/dikembalikan ke HRD.')">
+                                                        data-confirm="Batalkan konfirmasi alpha untuk {{ $attendance->karyawan?->nama }}? SP yang belum terbit akan dibatalkan/dikembalikan ke HRD."
+                                                        onsubmit="return confirm(this.dataset.confirm)">
                                                         @csrf
                                                         <button type="submit" class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Batalkan</button>
                                                     </form>

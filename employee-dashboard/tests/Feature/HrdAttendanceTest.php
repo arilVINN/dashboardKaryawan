@@ -940,4 +940,34 @@ class HrdAttendanceTest extends TestCase
 
         $this->assertSame(SuratPeringatan::STATUS_KANDIDAT, $sp->fresh()->status);
     }
+
+    public function test_confirm_dialogs_are_safe_for_employee_names_with_apostrophes(): void
+    {
+        $this->employee->update(['nama' => "Andi O'Connor"]);
+
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-07'),
+            ['KRY-A']
+        );
+        $attendance = Attendance::where('karyawan_id_karyawan', 'KRY-A')->sole();
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.kehadiran.confirmAlpha', $attendance))
+            ->assertRedirect();
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-07']))
+            ->assertOk()
+            ->assertSee('data-confirm="Batalkan konfirmasi alpha untuk Andi O&#039;Connor? SP yang belum terbit akan dibatalkan/dikembalikan ke HRD."', false)
+            ->assertSee('onsubmit="return confirm(this.dataset.confirm)"', false)
+            ->assertDontSee("confirm('Batalkan", false);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.detailKaryawan', 'KRY-A'))
+            ->assertOk()
+            ->assertSee('data-confirm="Tandai Andi O&#039;Connor sebagai karyawan keluar? Akun akan dinonaktifkan dan tanggal keluar otomatis diset hari ini."', false)
+            ->assertSee('onsubmit="return confirm(this.dataset.confirm);"', false)
+            ->assertDontSee("confirm('Tandai", false);
+    }
 }
