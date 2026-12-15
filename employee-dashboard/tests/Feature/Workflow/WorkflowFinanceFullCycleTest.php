@@ -221,4 +221,110 @@ class WorkflowFinanceFullCycleTest extends TestCase
             $laporan->fresh()->status_verifikasi
         );
     }
+
+    public function test_revision_loop_resubmits_the_same_pl_report_and_preserves_or_replaces_its_file(): void
+    {
+        $periode = now()->format('Y-m');
+
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.laporanLabaRugi.store'), [
+                'periode' => $periode,
+                'minggu_ke' => 2,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 5000000,
+                'pendapatan_non_operasional' => 0,
+                'beban_operasional' => 2000000,
+                'beban_non_operasional' => 0,
+                'bukti_laporan' => UploadedFile::fake()->create('laporan-awal.pdf', 100, 'application/pdf'),
+                'catatan' => 'Versi awal.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan = KLabaRugi::firstOrFail();
+        $originalFile = $laporan->bukti_laporan;
+
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.laporan.verifikasi', $laporan->id_klr), [
+                'status_verifikasi' => 'perlu_revisi',
+                'catatan_verifikasi' => 'Lengkapi angka beban.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(KLabaRugi::STATUS_PERLU_REVISI, $laporan->fresh()->status_verifikasi);
+
+        // First revision keeps the old proof file when no new upload is sent.
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.laporanLabaRugi.revisi', $laporan), [
+                'periode' => $periode,
+                'minggu_ke' => 2,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 6000000,
+                'pendapatan_non_operasional' => 0,
+                'beban_operasional' => 2500000,
+                'beban_non_operasional' => 0,
+                'catatan' => 'Revisi pertama.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan->refresh();
+        $this->assertSame(KLabaRugi::STATUS_MENUNGGU, $laporan->status_verifikasi);
+        $this->assertSame(6000000.0, (float) $laporan->total_pendapatan);
+        $this->assertSame(3500000.0, (float) $laporan->laba_bersih);
+        $this->assertSame($originalFile, $laporan->bukti_laporan);
+        $this->assertNull($laporan->catatan_verifikasi);
+        $this->assertNull($laporan->diverifikasi_oleh_id_user);
+        Storage::disk('private')->assertExists($originalFile);
+
+        $this->assertDatabaseHas('notifikasis', [
+            'user_id_user' => $this->financeKadiv->id_user,
+            'judul_notifikasi' => 'Laporan L/R Revisi',
+        ]);
+
+        // A second revision while already waiting is rejected.
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.laporanLabaRugi.revisi', $laporan), [
+                'periode' => $periode,
+                'minggu_ke' => 2,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 1,
+                'beban_operasional' => 0,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(6000000.0, (float) $laporan->fresh()->total_pendapatan);
+
+        // Finance requests another revision; resubmitting with a new file replaces it.
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.laporan.verifikasi', $laporan->id_klr), [
+                'status_verifikasi' => 'perlu_revisi',
+                'catatan_verifikasi' => 'Ganti bukti.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->kadiv)
+            ->post(route('kadiv.laporanLabaRugi.revisi', $laporan), [
+                'periode' => $periode,
+                'minggu_ke' => 2,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 7000000,
+                'pendapatan_non_operasional' => 0,
+                'beban_operasional' => 2500000,
+                'beban_non_operasional' => 0,
+                'bukti_laporan' => UploadedFile::fake()->create('laporan-revisi.pdf', 100, 'application/pdf'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan->refresh();
+        $this->assertSame(KLabaRugi::STATUS_MENUNGGU, $laporan->status_verifikasi);
+        $this->assertNotSame($originalFile, $laporan->bukti_laporan);
+        Storage::disk('private')->assertMissing($originalFile);
+        Storage::disk('private')->assertExists($laporan->bukti_laporan);
+    }
 }

@@ -316,6 +316,9 @@ Route::middleware(['auth', 'cindy.finance', 'throttle:umum'])
         Route::post('/laporan-laba-rugi', [LabaRugiController::class, 'store'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('staff.laporanLabaRugi.store');
+        Route::post('/laporan-laba-rugi/{laporan}/revisi', [LabaRugiController::class, 'revisi'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('staff.laporanLabaRugi.revisi');
     });
 
 Route::prefix('staff')->middleware([EnsureStaffRole::class, 'throttle:umum'])->group(function () {
@@ -855,4 +858,7 @@ Route::middleware(['auth', 'role:kadiv', 'throttle:umum'])
         Route::post('/laporan-laba-rugi', [LabaRugiController::class, 'store'])
             ->middleware(['throttle:submit-form', 'deny.superadmin'])
             ->name('kadiv.laporanLabaRugi.store');
+        Route::post('/laporan-laba-rugi/{laporan}/revisi', [LabaRugiController::class, 'revisi'])
+            ->middleware(['throttle:submit-form', 'deny.superadmin'])
+            ->name('kadiv.laporanLabaRugi.revisi');
     });
