@@ -591,10 +591,11 @@ class HrdAttendanceTest extends TestCase
             ->assertOk()
             ->assertSee('Rekap Kehadiran Bulanan')
             ->assertSee('Andi Wijaya')
-            // Month filter shows the Indonesian month name, submits ISO month.
-            ->assertSee('value="Des 2026"', false)
+            // Month filter displays the Indonesian label and submits ISO month.
+            ->assertSee('<span class="js-native-month-display tabular-nums">Des 2026</span>', false)
+            ->assertSee('value="2026-12"', false)
             ->assertSee('name="month"', false)
-            ->assertDontSee('type="month"', false)
+            ->assertSee('type="month"', false)
             ->assertViewHas('matrix', function (array $matrix): bool {
                 $row = collect($matrix)->first(fn ($r) => $r['employee']->id_karyawan === 'KRY-A');
 
