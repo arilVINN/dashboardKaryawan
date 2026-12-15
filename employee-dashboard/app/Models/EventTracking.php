@@ -24,6 +24,21 @@ class EventTracking extends Model
         self::STATUS_CANCELLED => 'Cancelled',
     ];
 
+    public const BULAN_OPTIONS = [
+        'Januari',
+        'Februari',
+        'Maret',
+        'April',
+        'Mei',
+        'Juni',
+        'Juli',
+        'Agustus',
+        'September',
+        'Oktober',
+        'November',
+        'Desember',
+    ];
+
     protected $fillable = [
         'divisi_id_divisi',
         'created_by_user_id',
@@ -31,6 +46,7 @@ class EventTracking extends Model
         'data',
         'link',
         'pelaksanaan',
+        'bulan',
         'status',
         'estimasi_revenue',
         'estimasi_pengeluaran',

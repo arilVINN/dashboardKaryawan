@@ -34,12 +34,17 @@
             </div>
 
             <form method="GET" action="{{ $rekapRoute ?? route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
-                <label><span class="sr-only">Bulan</span>
-                    <input type="text" aria-label="Bulan" inputmode="numeric" placeholder="Des 2026" maxlength="8"
-                        value="{{ $monthStart->locale('id')->translatedFormat('M Y') }}"
-                        class="js-month-input block h-9 w-28 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
-                    <input type="hidden" name="month" class="js-month-value" value="{{ $filters['month'] }}" />
-                </label>
+                @php
+                    $selectedMonth = \Carbon\Carbon::createFromFormat('Y-m', $filters['month'])->locale('id')->translatedFormat('M Y');
+                @endphp
+                <div class="relative h-9 w-32">
+                    <span class="pointer-events-none absolute inset-0 flex items-center justify-between gap-2 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
+                        <span class="js-native-month-display tabular-nums">{{ $selectedMonth }}</span>
+                        <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
+                    </span>
+                    <input type="month" name="month" aria-label="Bulan" value="{{ $filters['month'] }}"
+                        class="js-native-month absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+                </div>
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
@@ -148,23 +153,16 @@
     </div>
 
     <script>
-        // Input bulan teks MMM yyyy (Indonesia): ketik 122026 → "Des 2026",
-        // nilai hidden tetap dikirim sebagai yyyy-mm untuk server.
+        // Format tampilan bulan sebagai MMM yyyy (Indonesia) dari nilai yyyy-mm input month.
         (function () {
             var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            document.querySelectorAll('.js-month-input').forEach(function (input) {
-                var hidden = input.closest('label')?.querySelector('.js-month-value');
-                input.addEventListener('input', function () {
-                    var digits = input.value.replace(/\D/g, '').slice(0, 6);
-                    if (digits.length <= 2) {
-                        input.value = digits;
-                        return;
-                    }
-                    var month = parseInt(digits.slice(0, 2), 10);
-                    var label = MONTHS[month - 1] || '';
-                    input.value = (label ? label + ' ' : '') + digits.slice(2);
-                    if (label && digits.length === 6) {
-                        hidden.value = digits.slice(2) + '-' + String(month).padStart(2, '0');
+            document.querySelectorAll('.js-native-month').forEach(function (input) {
+                var display = input.closest('.relative')?.querySelector('.js-native-month-display');
+                if (!display) return;
+                input.addEventListener('change', function () {
+                    var parts = (input.value || '').split('-').map(Number);
+                    if (parts.length === 2 && parts[0] && parts[1] >= 1 && parts[1] <= 12) {
+                        display.textContent = MONTHS[parts[1] - 1] + ' ' + parts[0];
                     }
                 });
             });

@@ -80,4 +80,12 @@
         el.classList.remove('hidden');
         setTimeout(() => el.classList.add('hidden'), 3500);
     }
+
+    document.addEventListener('livewire:init', () => {
+        Livewire.on('karyawan-disimpan', () => {
+            if (!document.getElementById('hrdKaryawanSearch')) {
+                window.location.reload();
+            }
+        });
+    });
 </script>
