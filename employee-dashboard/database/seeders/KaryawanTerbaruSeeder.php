@@ -202,7 +202,7 @@ class KaryawanTerbaruSeeder extends Seeder
 
     public function run(): void
     {
-        $this->ensureRoles();
+        $this->call(RoleSeeder::class);
         $this->ensureOperasionalDivision();
 
         $nextKaryawan = $this->nextSequence(Karyawan::query()->pluck('id_karyawan'), 'KR');
@@ -310,21 +310,6 @@ class KaryawanTerbaruSeeder extends Seeder
                 $item['jabatan'],
                 $item['nama']
             ));
-        }
-    }
-
-    private function ensureRoles(): void
-    {
-        $roles = [
-            'RL001' => 'staff',
-            'RL002' => 'kadiv',
-            'RL003' => 'hrd',
-            'RL004' => 'direktur',
-            'RL005' => 'superadmin',
-        ];
-
-        foreach ($roles as $id => $name) {
-            Role::firstOrCreate(['id_role' => $id], ['nama_role' => $name]);
         }
     }
 

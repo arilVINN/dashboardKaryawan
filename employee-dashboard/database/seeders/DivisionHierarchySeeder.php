@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Divisi;
-use App\Models\Role;
 use Illuminate\Database\Seeder;
 
 /**
@@ -24,12 +23,6 @@ class DivisionHierarchySeeder extends Seeder
 {
     public function run(): void
     {
-        $roles = [
-            'staff' => $this->roleId('staff', 'RL001'),
-            'kadiv' => $this->roleId('kadiv', 'RL002'),
-            'hrd' => $this->roleId('hrd', 'RL003'),
-        ];
-
         $divisions = [
             [
                 'id_divisi' => 'DV004',
@@ -152,19 +145,5 @@ class DivisionHierarchySeeder extends Seeder
         }
 
         $this->command?->info('Berhasil seed struktur divisi.');
-    }
-
-    private function roleId(string $name, string $fallbackId): string
-    {
-        $role = Role::whereRaw('LOWER(nama_role) = ?', [strtolower($name)])->first();
-
-        if ($role) {
-            return $role->id_role;
-        }
-
-        return Role::create([
-            'id_role' => $fallbackId,
-            'nama_role' => $name,
-        ])->id_role;
     }
 }

@@ -13,8 +13,12 @@ class StrukturOrganisasiSeeder extends Seeder
      */
     public function run(): void
     {
-        // Bersihkan data lama jika ada
-        StrukturOrganisasi::truncate();
+        // Jangan menimpa struktur yang sudah ada (mungkin sudah diubah lewat UI).
+        if (StrukturOrganisasi::exists()) {
+            $this->command?->warn('Struktur organisasi sudah ada; seeder dilewati agar data tidak tertimpa.');
+
+            return;
+        }
 
         // =========================================================================
         // 1. LEVEL 1: PENGAWAS PERUSAHAAN (Pucuk Tertinggi)
