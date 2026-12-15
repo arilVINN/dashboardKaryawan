@@ -542,4 +542,66 @@ class TugasApiTest extends TestCase
         // Sistem harus memblokir Joko dengan status 404 (Not Found)
         $responseDetail->assertStatus(404)->assertJson(['message' => 'Tugas tidak ditemukan']);
     }
+
+    #[Test]
+    public function staff_resubmission_below_100_returns_task_to_berjalan_and_supersedes_pending_review()
+    {
+        $staff = User2::where('username', 'cindy')->firstOrFail();
+        $kadiv = User2::where('username', 'rohma')->firstOrFail();
+
+        $create = $this->actingAs($kadiv, 'sanctum')
+            ->postJson('/api/kadiv/tugas', [
+                'karyawan_id_karyawan' => $staff->karyawan_id_karyawan,
+                'judul_tugas' => 'Tugas uji resubmission parsial',
+                'deskripsi' => 'Memastikan status tidak tertahan di menunggu di-acc.',
+                'deadline' => now()->addDays(3)->format('Y-m-d\TH:i'),
+            ])
+            ->assertCreated();
+        $id = $create->json('data.id_tugas');
+
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/staff/tugas/{$id}/submit", [
+                'catatan_karyawan' => 'Pengumpulan penuh',
+                'progress' => 100,
+            ])
+            ->assertOk();
+        $firstSubmission = SubmitTugas::where('tugas_id_tugas', $id)->latest('created_at')->firstOrFail();
+        $this->assertSame('submitted', $firstSubmission->status_review);
+
+        // A later progress update withdraws the pending review instead of
+        // leaving the task falsely in "menunggu di-acc".
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/staff/tugas/{$id}/submit", [
+                'catatan_karyawan' => 'Ternyata masih 50%',
+                'progress' => 50,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', Tugas::STATUS_BERJALAN)
+            ->assertJsonPath('data.progress', '50');
+
+        $this->assertSame('superseded', $firstSubmission->fresh()->status_review);
+        $this->assertDatabaseHas('submit_tugas', [
+            'tugas_id_tugas' => $id,
+            'status_review' => 'submitted',
+            'catatan_karyawan' => 'Ternyata masih 50%',
+        ]);
+
+        $this->actingAs($kadiv, 'sanctum')
+            ->postJson("/api/kadiv/tugas/{$id}/review", ['status_review' => 'acc'])
+            ->assertStatus(409);
+
+        // Finishing at 100% puts it back into the review queue and ACC works.
+        $this->actingAs($staff, 'sanctum')
+            ->postJson("/api/staff/tugas/{$id}/submit", [
+                'catatan_karyawan' => 'Selesai 100%',
+                'progress' => 100,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', Tugas::STATUS_MENUNGGU_ACC);
+
+        $this->actingAs($kadiv, 'sanctum')
+            ->postJson("/api/kadiv/tugas/{$id}/review", ['status_review' => 'acc'])
+            ->assertOk()
+            ->assertJsonPath('data.tugas.status', Tugas::STATUS_SUDAH_ACC);
+    }
 }

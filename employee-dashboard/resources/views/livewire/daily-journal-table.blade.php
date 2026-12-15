@@ -498,7 +498,7 @@
                                                 $canEditStatus = ! $isViewingOther || in_array($role, ['kadiv', 'hrd', 'direktur', 'direksi', 'superadmin'], true);
                                             @endphp
                                             <div class="h-8 flex items-center justify-center">
-                                                @if($canEditStatus)
+                                                @if($canEditStatus && ! (! $isViewingOther && $role === 'staff' && $jurnal->status === 'disetujui'))
                                                     <div class="relative inline-block">
                                                         <select wire:change="updateStatus({{ $jurnal->id }}, $event.target.value)"
                                                                 class="appearance-none cursor-pointer pl-2.5 pr-6 py-1 rounded-full text-[10px] sm:text-[11px] font-bold border transition outline-none {{ $statusColor }}">

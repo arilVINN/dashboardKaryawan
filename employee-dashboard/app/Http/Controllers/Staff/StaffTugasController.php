@@ -146,10 +146,28 @@ class StaffTugasController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($tugas, $karyawanId, $filePath, $fileOriginalName, $validated, $progress): void {
+            $accepted = DB::transaction(function () use ($tugas, $karyawanId, $filePath, $fileOriginalName, $validated, $progress): bool {
+                $fresh = Tugas::query()
+                    ->whereKey($tugas->getKey())
+                    ->where('karyawan_id_karyawan', $karyawanId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $fresh || $fresh->status === Tugas::STATUS_SUDAH_ACC) {
+                    return false;
+                }
+
+                // A new submission replaces any still-pending review. Only the
+                // latest submission is reviewable, so old pending rows cannot
+                // be ACC'd after the task has moved on.
+                SubmitTugas::query()
+                    ->where('tugas_id_tugas', $fresh->id_tugas)
+                    ->where('status_review', 'submitted')
+                    ->update(['status_review' => 'superseded']);
+
                 SubmitTugas::create([
                     'id_submit_tugas' => SubmitTugas::nextId(),
-                    'tugas_id_tugas' => $tugas->id_tugas,
+                    'tugas_id_tugas' => $fresh->id_tugas,
                     'tugas_karyawan_id_karyawan' => $karyawanId,
                     'file_hasil' => $filePath,
                     'file_hasil_name' => $fileOriginalName,
@@ -162,12 +180,15 @@ class StaffTugasController extends Controller
                     'status_review' => 'submitted',
                 ]);
 
-                $tugas->update([
+                $fresh->update([
                     'progress' => $progress,
                     'status' => $progress == 100
                         ? Tugas::STATUS_MENUNGGU_ACC
-                        : $tugas->status,
+                        : Tugas::STATUS_BERJALAN,
+                    'tanggal_update' => now(),
                 ]);
+
+                return true;
             });
         } catch (Throwable $exception) {
             if ($filePath !== '-') {
@@ -176,6 +197,16 @@ class StaffTugasController extends Controller
 
             throw $exception;
         }
+
+        if (! $accepted) {
+            if ($filePath !== '-') {
+                FileStorage::delete($filePath);
+            }
+
+            return response()->json(['message' => 'Tugas ini sudah di-ACC dan tidak bisa dikirim ulang'], 403);
+        }
+
+        $tugas->refresh();
 
         try {
             $this->notifyKadivOnSubmission($tugas, $request->user(), $isRevisionSubmission);

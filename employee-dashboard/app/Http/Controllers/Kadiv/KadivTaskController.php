@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Kadiv;
 use App\Http\Controllers\Controller;
 use App\Models\Karyawan;
 use App\Models\Notifikasi;
+use App\Models\SubmitTugas;
 use App\Models\Tugas;
 use App\Queries\KadivTugasQuery;
 use App\Support\FileMetadata;
@@ -247,6 +248,10 @@ class KadivTaskController extends Controller
             return response()->json(['message' => 'Tugas ini sudah di-ACC sebelumnya dan tidak dapat direview lagi'], 403);
         }
 
+        if ($tugas->status !== Tugas::STATUS_MENUNGGU_ACC) {
+            return response()->json(['message' => 'Tugas belum menunggu persetujuan dan tidak dapat direview.'], 409);
+        }
+
         $validated = $request->validate([
             'status_review' => 'required|in:acc,revisi',
             'catatan_revisi' => 'required_if:status_review,revisi|nullable|string|max:10000',
@@ -264,7 +269,15 @@ class KadivTaskController extends Controller
             'file_revisi.mimes' => 'Format lampiran harus PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, PNG, atau ZIP.',
         ]);
 
-        $latestSubmit = $tugas->submitTugas->first();
+        // Prefer the still-pending submission: after a resubmission the old
+        // row is marked superseded, even if both rows share the same second.
+        $latestSubmit = $tugas->submitTugas()
+            ->where('status_review', 'submitted')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id_submit_tugas')
+            ->first()
+            ?? $tugas->submitTugas->first();
+
         if (! $latestSubmit) {
             return response()->json(['message' => 'Belum ada pengumpulan dari Staff.'], 400);
         }
@@ -282,28 +295,48 @@ class KadivTaskController extends Controller
 
         try {
             DB::transaction(function () use ($latestSubmit, $tugas, $validated, $filePath, $fileName, $userKadiv): void {
-                $latestSubmit->update([
+                $freshTugas = Tugas::query()
+                    ->whereKey($tugas->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $freshSubmit = SubmitTugas::query()
+                    ->whereKey($latestSubmit->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_unless(
+                    $freshTugas->status === Tugas::STATUS_MENUNGGU_ACC,
+                    409,
+                    'Tugas belum menunggu persetujuan dan tidak dapat direview.'
+                );
+                abort_unless(
+                    $freshSubmit->status_review === 'submitted',
+                    409,
+                    'Pengumpulan ini sudah direview. Tunggu pengumpulan ulang dari Staff.'
+                );
+
+                $freshSubmit->update([
                     'status_review' => $validated['status_review'],
                     'catatan_revisi' => $validated['status_review'] === 'revisi'
                         ? trim($validated['catatan_revisi'])
-                        : $latestSubmit->catatan_revisi,
-                    'file_revisi' => $filePath ?? $latestSubmit->file_revisi,
-                    'file_revisi_name' => $filePath ? $fileName : $latestSubmit->file_revisi_name,
+                        : $freshSubmit->catatan_revisi,
+                    'file_revisi' => $filePath ?? $freshSubmit->file_revisi,
+                    'file_revisi_name' => $filePath ? $fileName : $freshSubmit->file_revisi_name,
                     'deadline_revisi' => $validated['status_review'] === 'revisi'
                         ? Carbon::parse($validated['deadline'])->format('Y-m-d H:i:s')
-                        : $latestSubmit->deadline_revisi,
+                        : $freshSubmit->deadline_revisi,
                 ]);
 
-                $tugas->update([
+                $freshTugas->update([
                     'status' => $validated['status_review'] === 'acc'
                         ? Tugas::STATUS_SUDAH_ACC
                         : Tugas::STATUS_BERJALAN,
                     'deadline' => $validated['status_review'] === 'revisi'
                         ? Carbon::parse($validated['deadline'])->format('Y-m-d H:i:s')
-                        : $tugas->deadline,
+                        : $freshTugas->deadline,
                 ]);
 
-                if ($validated['status_review'] === 'revisi' && $tugas->karyawan->user) {
+                if ($validated['status_review'] === 'revisi' && $freshTugas->karyawan->user) {
                     Notifikasi::create([
                         'id_notifikasi' => $this->generateNotifikasiId(),
                         'judul_notifikasi' => 'Revisi Tugas',
@@ -317,18 +350,18 @@ class KadivTaskController extends Controller
                     ]);
                 }
 
-                if ($validated['status_review'] === 'acc' && $tugas->karyawan->user) {
+                if ($validated['status_review'] === 'acc' && $freshTugas->karyawan->user) {
                     $actor = $userKadiv->karyawan?->nama ?? $userKadiv->username;
 
                     Notifikasi::create([
                         'id_notifikasi' => $this->generateNotifikasiId(),
                         'judul_notifikasi' => 'Tugas Disetujui',
-                        'isi_notif' => 'Tugas "'.$tugas->judul_tugas.'" telah disetujui oleh '.$actor.'.',
-                        'tugas_id_tugas' => $tugas->id_tugas,
+                        'isi_notif' => 'Tugas "'.$freshTugas->judul_tugas.'" telah disetujui oleh '.$actor.'.',
+                        'tugas_id_tugas' => $freshTugas->id_tugas,
                         'related_type' => Notifikasi::RELATED_TUGAS,
-                        'related_id' => $tugas->id_tugas,
+                        'related_id' => $freshTugas->id_tugas,
                         'tanggal_notifikasi' => now()->toDateString(),
-                        'user_id_user' => $tugas->karyawan->user->id_user,
+                        'user_id_user' => $freshTugas->karyawan->user->id_user,
                     ]);
                 }
             });
@@ -339,6 +372,9 @@ class KadivTaskController extends Controller
 
             throw $exception;
         }
+
+        $tugas->refresh();
+        $latestSubmit->refresh();
 
         return response()->json([
             'message' => 'Review berhasil disimpan',

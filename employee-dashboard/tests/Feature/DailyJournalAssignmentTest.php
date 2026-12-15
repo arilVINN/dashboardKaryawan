@@ -164,6 +164,100 @@ class DailyJournalAssignmentTest extends TestCase
             ->assertSee('Anda tidak memiliki akses ke mode To Do tersebut.');
     }
 
+    public function test_staff_cannot_downgrade_an_approved_journal_or_toggle_it(): void
+    {
+        $journal = DailyJournal::create([
+            'user_id_user' => $this->staff->id_user,
+            'karyawan_id_karyawan' => $this->staff->karyawan_id_karyawan,
+            'tanggal' => now()->toDateString(),
+            'aktivitas' => 'Sudah disetujui',
+            'prioritas' => 'sedang',
+            'status' => 'disetujui',
+        ]);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('updateStatus', $journal->id, 'selesai')
+            ->assertSee('tidak dapat diubah statusnya');
+
+        $this->assertSame('disetujui', $journal->fresh()->status);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('quickToggleStatus', $journal->id);
+
+        $this->assertSame('disetujui', $journal->fresh()->status);
+    }
+
+    public function test_staff_cannot_self_approve_a_journal_from_the_form(): void
+    {
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->set('aktivitas', 'Mencoba fix sendiri')
+            ->set('status', 'disetujui')
+            ->call('saveJournal')
+            ->assertSee('hanya dapat ditentukan oleh Kadiv');
+
+        $this->assertDatabaseMissing('daily_journals', [
+            'aktivitas' => 'Mencoba fix sendiri',
+        ]);
+    }
+
+    public function test_approved_journal_is_terminal_for_staff_edit_delete_and_quick_toggle(): void
+    {
+        $journal = DailyJournal::create([
+            'user_id_user' => $this->staff->id_user,
+            'karyawan_id_karyawan' => $this->staff->karyawan_id_karyawan,
+            'tanggal' => now()->toDateString(),
+            'aktivitas' => 'Final',
+            'prioritas' => 'sedang',
+            'status' => 'disetujui',
+        ]);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('editJournal', $journal->id)
+            ->assertSee('tidak dapat diedit');
+        $this->assertDatabaseHas('daily_journals', ['id' => $journal->id]);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('deleteJournal', $journal->id)
+            ->assertSee('tidak dapat dihapus');
+
+        $this->assertDatabaseHas('daily_journals', ['id' => $journal->id]);
+    }
+
+    public function test_staff_can_continue_work_after_a_revision_request(): void
+    {
+        $journal = DailyJournal::create([
+            'user_id_user' => $this->staff->id_user,
+            'karyawan_id_karyawan' => $this->staff->karyawan_id_karyawan,
+            'tanggal' => now()->toDateString(),
+            'aktivitas' => 'Perlu diperbaiki',
+            'prioritas' => 'sedang',
+            'status' => 'revisi',
+        ]);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('quickToggleStatus', $journal->id);
+        $this->assertSame('revisi', $journal->fresh()->status);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('updateStatus', $journal->id, 'on_progress')
+            ->assertSee('Status to do berhasil diubah');
+
+        $this->assertSame('on_progress', $journal->fresh()->status);
+
+        Livewire::actingAs($this->staff)
+            ->test(DailyJournalTable::class)
+            ->call('quickToggleStatus', $journal->id);
+
+        $this->assertSame('selesai', $journal->fresh()->status);
+    }
+
     private function createEmployee(string $id, string $name, string $divisionId, string $position): void
     {
         Karyawan::create([

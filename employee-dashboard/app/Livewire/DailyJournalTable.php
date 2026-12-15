@@ -243,6 +243,15 @@ class DailyJournalTable extends Component
         }
 
         $role = strtolower($user->role?->nama_role ?? 'staff');
+        $isManager = $this->isManagerRole($role);
+
+        if (! $isManager && in_array($this->status, ['revisi', 'disetujui'], true)) {
+            $this->feedbackMessage = 'Status revisi dan complete 100% hanya dapat ditentukan oleh Kadiv atau Pimpinan.';
+            $this->feedbackType = 'error';
+
+            return;
+        }
+
         $targetKaryawanId = $this->targetKaryawanId ?: $user->karyawan_id_karyawan;
         $targetKaryawan = $targetKaryawanId
             ? Karyawan::with(['user.role', 'divisi'])->find($targetKaryawanId)
@@ -301,6 +310,13 @@ class DailyJournalTable extends Component
 
             if (! $this->canManageJournal($user, $journal)) {
                 $this->feedbackMessage = 'Anda tidak memiliki hak akses untuk mengedit to do ini.';
+                $this->feedbackType = 'error';
+
+                return;
+            }
+
+            if ($journal->status === 'disetujui' && ! $isManager) {
+                $this->feedbackMessage = 'To Do yang sudah Fix (100%) tidak dapat diedit.';
                 $this->feedbackType = 'error';
 
                 return;
@@ -369,6 +385,13 @@ class DailyJournalTable extends Component
             return;
         }
 
+        if ($journal->status === 'disetujui' && ! $this->isManagerRole(strtolower($user->role?->nama_role ?? 'staff'))) {
+            $this->feedbackMessage = 'To Do yang sudah Fix (100%) tidak dapat diedit.';
+            $this->feedbackType = 'error';
+
+            return;
+        }
+
         $this->editingJournalId = $journal->id;
         $this->targetKaryawanId = $journal->karyawan_id_karyawan;
         $this->modalDate = Carbon::parse($journal->tanggal)->toDateString();
@@ -396,6 +419,13 @@ class DailyJournalTable extends Component
         $journal = DailyJournal::find($id);
 
         if (! $journal) {
+            return;
+        }
+
+        if ($journal->status === 'disetujui' && ! $this->isManagerRole(strtolower($user->role?->nama_role ?? 'staff'))) {
+            $this->feedbackMessage = 'To Do yang sudah Fix (100%) tidak dapat dihapus.';
+            $this->feedbackType = 'error';
+
             return;
         }
 
@@ -451,6 +481,17 @@ class DailyJournalTable extends Component
             // Hanya bisa mengubah ke Pending (0%), In Progress (50%), atau Completed (90%).
             // Status Revisi dan Complete 100% ditentukan oleh Kadiv / Atasan.
             if ($role === 'staff') {
+                if ($newStatus === $journal->status) {
+                    return;
+                }
+
+                if ($journal->status === 'disetujui') {
+                    $this->feedbackMessage = 'To Do yang sudah Fix (100%) tidak dapat diubah statusnya.';
+                    $this->feedbackType = 'error';
+
+                    return;
+                }
+
                 if (in_array($newStatus, ['revisi', 'disetujui'], true)) {
                     $this->feedbackMessage = 'Status revisi dan complete 100% hanya dapat ditentukan oleh Kadiv atau Pimpinan.';
                     $this->feedbackType = 'error';
@@ -652,14 +693,26 @@ class DailyJournalTable extends Component
     public function quickToggleStatus(int $id): void
     {
         $user = auth()->user();
+        if (! $user) {
+            return;
+        }
+
         $journal = DailyJournal::where('id', $id)
             ->where('user_id_user', $user->id_user)
             ->first();
 
-        if ($journal) {
-            $journal->status = ($journal->status === 'selesai') ? 'on_progress' : 'selesai';
-            $journal->save();
+        // Only in-flight items can be toggled. Approved (Fix 100%) and
+        // manager-requested revision states need an explicit updateStatus.
+        if (! $journal || ! in_array($journal->status, ['pending', 'on_progress', 'selesai'], true)) {
+            return;
         }
+
+        $this->updateStatus($id, $journal->status === 'selesai' ? 'on_progress' : 'selesai');
+    }
+
+    private function isManagerRole(string $role): bool
+    {
+        return in_array($role, ['kadiv', 'hrd', 'direktur', 'direksi', 'superadmin'], true);
     }
 
     public function getModalJournalsProperty(): Collection
