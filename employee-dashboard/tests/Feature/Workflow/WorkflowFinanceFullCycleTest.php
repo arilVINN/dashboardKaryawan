@@ -327,4 +327,52 @@ class WorkflowFinanceFullCycleTest extends TestCase
         Storage::disk('private')->assertMissing($originalFile);
         Storage::disk('private')->assertExists($laporan->bukti_laporan);
     }
+
+    public function test_staff_with_finance_access_can_submit_and_resubmit_pl_reports(): void
+    {
+        $this->staff->karyawan->update(['finance_access' => true]);
+        $periode = now()->format('Y-m');
+
+        $this->actingAs($this->staff)
+            ->post(route('staff.laporanLabaRugi.store'), [
+                'periode' => $periode,
+                'minggu_ke' => 3,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 4000000,
+                'pendapatan_non_operasional' => 0,
+                'beban_operasional' => 1500000,
+                'beban_non_operasional' => 0,
+                'bukti_laporan' => UploadedFile::fake()->create('laporan-staff.pdf', 100, 'application/pdf'),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan = KLabaRugi::where('minggu_ke', 3)->firstOrFail();
+
+        $this->actingAs($this->financeKadiv)
+            ->post(route('kadiv.keuangan.laporan.verifikasi', $laporan->id_klr), [
+                'status_verifikasi' => 'perlu_revisi',
+                'catatan_verifikasi' => 'Perbaiki angka.',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->staff)
+            ->post(route('staff.laporanLabaRugi.revisi', $laporan), [
+                'periode' => $periode,
+                'minggu_ke' => 3,
+                'tanggal_mulai' => now()->startOfWeek()->toDateString(),
+                'tanggal_selesai' => now()->endOfWeek()->toDateString(),
+                'pendapatan_operasional' => 4500000,
+                'pendapatan_non_operasional' => 0,
+                'beban_operasional' => 1500000,
+                'beban_non_operasional' => 0,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $laporan->refresh();
+        $this->assertSame(KLabaRugi::STATUS_MENUNGGU, $laporan->status_verifikasi);
+        $this->assertSame(4500000.0, (float) $laporan->total_pendapatan);
+    }
 }
