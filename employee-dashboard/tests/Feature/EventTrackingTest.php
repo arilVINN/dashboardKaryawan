@@ -175,4 +175,44 @@ class EventTrackingTest extends TestCase
             ->call('exportExcel')
             ->assertFileDownloaded('tracking-event-'.now()->format('Y-m-d').'.xlsx');
     }
+
+    public function test_division_name_containing_event_without_academic_event_is_denied(): void
+    {
+        Divisi::create([
+            'id_divisi' => 'DV-EVT',
+            'kode_divisi' => 'EVT',
+            'nama_divisi' => 'Event Organizer',
+            'status_aktif' => 'Aktif',
+        ]);
+        $eventOrganizer = $this->makeUser('KR-EVT', 'US-EVT', 'RL001', 'DV-EVT', 'eventstaff');
+
+        $this->actingAs($eventOrganizer)->get('/tracking-event')->assertForbidden();
+    }
+
+    public function test_unsafe_link_schemes_are_rejected_and_legacy_unsafe_links_are_hidden(): void
+    {
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->call('openCreateModal')
+            ->set('data', 'Event dengan link berbahaya')
+            ->set('link', 'javascript:alert(1)')
+            ->set('status', EventTracking::STATUS_BELUM_DIMULAI)
+            ->call('save')
+            ->assertHasErrors('link');
+
+        $this->assertDatabaseMissing('event_trackings', [
+            'data' => 'Event dengan link berbahaya',
+        ]);
+
+        EventTracking::create([
+            'data' => 'Event lama',
+            'link' => 'javascript:alert(1)',
+            'status' => EventTracking::STATUS_BELUM_DIMULAI,
+        ]);
+
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->assertSee('Event lama')
+            ->assertDontSee('javascript:alert(1)', false);
+    }
 }

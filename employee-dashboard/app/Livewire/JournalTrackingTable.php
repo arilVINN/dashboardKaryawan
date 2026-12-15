@@ -200,11 +200,11 @@ class JournalTrackingTable extends Component
             'bahasa' => ['required', 'string', 'max:50'],
             'scope' => ['nullable', 'string', 'max:100'],
             'kontak_pic' => ['nullable', 'string', 'max:150'],
-            'link_published' => ['nullable', 'string', 'max:500'],
+            'link_published' => ['nullable', 'url:http,https', 'max:500'],
             'is_done' => ['boolean'],
             'no_invoice' => $fileRule,
             'indeksasi' => ['nullable', 'string', 'max:100'],
-            'link_jurnal' => ['nullable', 'string', 'max:500'],
+            'link_jurnal' => ['nullable', 'url:http,https', 'max:500'],
             'publisher' => ['nullable', 'string', 'max:200'],
             'target_terbit' => ['nullable', 'string', 'max:100'],
             'harga_pub' => ['nullable', 'integer', 'min:0'],
@@ -249,20 +249,36 @@ class JournalTrackingTable extends Component
             'jurnal' => ! $isNonMeira ? (trim((string) ($validated['jurnal'] ?? '')) ?: null) : null,
         ]);
 
+        $oldPathsToDelete = [];
+        $newPaths = [];
+
         foreach (array_keys(JournalTracking::FILE_COLUMNS) as $col) {
             if ($this->{$col} instanceof TemporaryUploadedFile) {
                 $oldPath = $item->{$col};
                 $newPath = FileStorage::storeWithOriginalName($this->{$col}, 'tracking-jurnal');
                 if ($newPath) {
+                    $oldPathsToDelete[] = $oldPath;
+                    $newPaths[] = $newPath;
                     $item->{$col} = $newPath;
-                    if ($oldPath && $oldPath !== $newPath) {
-                        FileStorage::delete($oldPath);
-                    }
                 }
             }
         }
 
-        $item->save();
+        try {
+            $item->save();
+        } catch (\Throwable $e) {
+            foreach ($newPaths as $newPath) {
+                FileStorage::delete($newPath);
+            }
+
+            throw $e;
+        }
+
+        foreach ($oldPathsToDelete as $oldPath) {
+            if ($oldPath && ! in_array($oldPath, $newPaths, true)) {
+                FileStorage::delete($oldPath);
+            }
+        }
 
         $this->closeModal();
         $this->dispatch('app-toast', message: $this->editingId ? 'Data jurnal diperbarui' : 'Data jurnal ditambahkan', type: 'success');
@@ -327,7 +343,14 @@ class JournalTrackingTable extends Component
 
         $storedPath = FileStorage::storeWithOriginalName($this->quickFile, 'tracking-jurnal');
         if ($storedPath) {
-            $item->update([$col => $storedPath]);
+            try {
+                $item->update([$col => $storedPath]);
+            } catch (\Throwable $e) {
+                FileStorage::delete($storedPath);
+
+                throw $e;
+            }
+
             if ($oldPath && $oldPath !== $storedPath) {
                 FileStorage::delete($oldPath);
             }
@@ -349,8 +372,8 @@ class JournalTrackingTable extends Component
         $oldPath = $item->{$column};
 
         if ($oldPath) {
-            FileStorage::delete($oldPath);
             $item->update([$column => null]);
+            FileStorage::delete($oldPath);
             if (isset($this->existingFiles[$column])) {
                 $this->existingFiles[$column] = null;
             }
@@ -364,13 +387,18 @@ class JournalTrackingTable extends Component
         $this->authorizeAccess();
         $item = $this->trackingQuery()->findOrFail($id);
 
+        $paths = [];
         foreach (array_keys(JournalTracking::FILE_COLUMNS) as $col) {
             if ($item->{$col}) {
-                FileStorage::delete($item->{$col});
+                $paths[] = $item->{$col};
             }
         }
 
         $item->delete();
+
+        foreach ($paths as $path) {
+            FileStorage::delete($path);
+        }
         $this->dispatch('app-toast', message: 'Data jurnal dihapus', type: 'success');
     }
 

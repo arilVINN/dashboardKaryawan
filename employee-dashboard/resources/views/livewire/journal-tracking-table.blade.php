@@ -238,7 +238,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_jurnal)
+                                    @if ($item->link_jurnal && \App\Support\SafeUrl::isHttp($item->link_jurnal))
                                         <a href="{{ $item->link_jurnal }}" target="_blank" rel="noopener noreferrer"
                                             class="text-[#146C94] hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Buka Link</span>
@@ -297,7 +297,7 @@
 
                                 <td class="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">{{ $item->target_terbit ?: '-' }}</td>
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_published)
+                                    @if ($item->link_published && \App\Support\SafeUrl::isHttp($item->link_published))
                                         <a href="{{ $item->link_published }}" target="_blank" rel="noopener noreferrer"
                                             class="text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Lihat Terbit</span>
@@ -444,7 +444,7 @@
                                 </td>
 
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_published)
+                                    @if ($item->link_published && \App\Support\SafeUrl::isHttp($item->link_published))
                                         <a href="{{ $item->link_published }}" target="_blank" rel="noopener noreferrer"
                                             class="text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Lihat Terbit</span>

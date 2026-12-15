@@ -60,7 +60,6 @@ class JournalTrackingAccess
         $nama = strtolower(trim((string) $division->nama_divisi));
 
         return $kode === 'PJ'
-            || str_contains($nama, 'publikasi jurnal')
-            || str_contains($nama, 'jurnal');
+            || $nama === 'publikasi jurnal';
     }
 }

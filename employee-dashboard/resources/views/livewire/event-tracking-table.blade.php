@@ -147,7 +147,7 @@
                             </td>
 
                             <td class="px-4 py-3">
-                                @if ($item->link)
+                                @if ($item->link && \App\Support\SafeUrl::isHttp($item->link))
                                     <a href="{{ $item->link }}" target="_blank" rel="noopener noreferrer"
                                         title="{{ $item->link }}"
                                         class="inline-flex items-center gap-1.5 max-w-[230px] px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium border border-slate-200 transition">

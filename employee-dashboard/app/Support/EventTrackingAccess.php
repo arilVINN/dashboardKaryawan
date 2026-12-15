@@ -36,7 +36,7 @@ class EventTrackingAccess
         $nama = strtolower(trim((string) $division->nama_divisi));
 
         return $kode === 'AE'
-            || str_contains($nama, 'academic event')
-            || str_contains($nama, 'event');
+            || $nama === 'academic event'
+            || str_contains($nama, 'academic event');
     }
 }

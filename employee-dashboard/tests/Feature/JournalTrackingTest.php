@@ -193,4 +193,51 @@ class JournalTrackingTest extends TestCase
 
         $this->assertTrue($sharedRecord->fresh()->is_done);
     }
+
+    public function test_unsafe_link_schemes_are_rejected_and_legacy_unsafe_links_are_hidden(): void
+    {
+        Livewire::actingAs($this->pjStaff)
+            ->test(JournalTrackingTable::class)
+            ->call('openCreateModal')
+            ->set('nama', 'Penulis Link Berbahaya')
+            ->set('judul', 'Artikel Link Berbahaya')
+            ->set('bahasa', 'Inggris')
+            ->set('link_jurnal', 'javascript:alert(1)')
+            ->set('link_published', 'data:text/html,<script>alert(1)</script>')
+            ->call('save')
+            ->assertHasErrors(['link_jurnal', 'link_published']);
+
+        $this->assertDatabaseMissing('journal_trackings', [
+            'nama' => 'Penulis Link Berbahaya',
+        ]);
+
+        JournalTracking::create([
+            'divisi_id_divisi' => 'DV008',
+            'created_by_user_id' => $this->pjStaff->id_user,
+            'kategori' => JournalTracking::KATEGORI_NON_MEIRA,
+            'nama' => 'Penulis Lama',
+            'judul' => 'Artikel Lama',
+            'bahasa' => 'Inggris',
+            'link_jurnal' => 'javascript:alert(1)',
+            'link_published' => 'javascript:alert(2)',
+        ]);
+
+        Livewire::actingAs($this->pjStaff)
+            ->test(JournalTrackingTable::class)
+            ->assertSee('Artikel Lama')
+            ->assertDontSee('javascript:alert', false);
+    }
+
+    public function test_other_division_name_containing_jurnal_is_denied(): void
+    {
+        Divisi::create([
+            'id_divisi' => 'DV-JRN',
+            'kode_divisi' => 'JRN',
+            'nama_divisi' => 'Jurnalistik',
+            'status_aktif' => 'Aktif',
+        ]);
+        $journalistic = $this->makeUser('KR-JRN', 'US-JRN', 'RL001', 'DV-JRN', 'jurnalistikstaff');
+
+        $this->actingAs($journalistic)->get('/tracking-jurnal')->assertForbidden();
+    }
 }

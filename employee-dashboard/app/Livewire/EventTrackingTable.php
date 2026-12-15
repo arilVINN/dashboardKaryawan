@@ -112,7 +112,7 @@ class EventTrackingTable extends Component
         $validated = $this->validate([
             'no_urut' => ['nullable', 'integer', 'min:1', 'max:999999'],
             'data' => ['required', 'string', 'max:255'],
-            'link' => ['nullable', 'url', 'max:500'],
+            'link' => ['nullable', 'url:http,https', 'max:500'],
             'pelaksanaan' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', 'in:'.implode(',', array_keys(EventTracking::STATUS_OPTIONS))],
             'estimasi_revenue' => ['nullable', 'integer', 'min:0'],
