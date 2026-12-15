@@ -41,30 +41,53 @@
                 </div>
             @endif
 
+            @php
+                $spPalette = \App\Support\StatusPalette::sp($suratPeringatan->status);
+                $steps = [
+                    ['label' => 'Diteruskan ke Legal', 'at' => $suratPeringatan->forwarded_to_legal_at, 'note' => $suratPeringatan->legalKaryawan?->nama ? 'Ditugaskan ke '.$suratPeringatan->legalKaryawan->nama : null, 'done' => (bool) $suratPeringatan->forwarded_to_legal_at],
+                    ['label' => 'Diterbitkan', 'at' => $suratPeringatan->issued_at, 'note' => $suratPeringatan->file ? null : 'Menunggu unggahan surat', 'done' => (bool) $suratPeringatan->issued_at],
+                    ['label' => 'Selesai', 'at' => $suratPeringatan->status === \App\Models\SuratPeringatan::STATUS_SELESAI ? $suratPeringatan->updated_at : null, 'note' => null, 'done' => $suratPeringatan->status === \App\Models\SuratPeringatan::STATUS_SELESAI],
+                ];
+            @endphp
             <div class="mb-5 rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <h2 class="text-base font-semibold text-slate-800">{{ $suratPeringatan->karyawan?->nama ?? '-' }}</h2>
                         <p class="text-sm text-slate-400">
                             {{ $suratPeringatan->karyawan?->divisi?->nama_divisi ?? '-' }}
-                            · SP{{ $suratPeringatan->level }}
                             @if ($suratPeringatan->sp_number) · {{ $suratPeringatan->sp_number }}@endif
-                            · {{ $suratPeringatan->trigger_start?->locale('id')->translatedFormat('d F Y') }} – {{ $suratPeringatan->trigger_end?->locale('id')->translatedFormat('d F Y') }}
+                            · {{ $suratPeringatan->trigger_start?->locale('id')->translatedFormat('d M Y') }} – {{ $suratPeringatan->trigger_end?->locale('id')->translatedFormat('d M Y') }}
                         </p>
                     </div>
-                    <span class="text-sm font-medium text-slate-700">{{ $suratPeringatan->statusLabel() }}</span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center rounded-md border border-[#D5DEE3] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-slate-600">SP{{ $suratPeringatan->level }}</span>
+                        <x-status-badge :status="$suratPeringatan->status" :palette="$spPalette" :label="$spPalette['label'] ?? $suratPeringatan->statusLabel()" :dot="true" />
+                    </div>
                 </div>
-                @if ($suratPeringatan->forwarded_to_legal_at)
-                    <p class="mt-1 text-xs text-slate-400">Diteruskan HRD {{ $suratPeringatan->forwarded_to_legal_at->format('d M Y H:i') }}@if ($suratPeringatan->issued_at) · Diterbitkan {{ $suratPeringatan->issued_at->format('d M Y H:i') }}@endif</p>
-                @endif
+
                 @if ($suratPeringatan->catatan)
-                    <p class="mt-1 text-xs text-slate-400">Catatan: {{ $suratPeringatan->catatan }}</p>
+                    <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Catatan: {{ $suratPeringatan->catatan }}</p>
                 @endif
                 @if ($suratPeringatan->file)
                     <p class="mt-2 text-sm">
                         <a href="{{ route('suratPeringatan.file', $suratPeringatan) }}" target="_blank" class="font-medium text-[#0097B2] hover:underline">Lihat file SP terbitan</a>
                     </p>
                 @endif
+
+                {{-- Linimasa proses --}}
+                <ol class="mt-4 grid gap-3 border-t border-[#EEF2F5] pt-4 sm:grid-cols-3">
+                    @foreach ($steps as $index => $step)
+                        <li class="flex gap-2.5">
+                            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold {{ $step['done'] ? 'bg-[#146C94] text-white' : 'border border-[#D5DEE3] bg-white text-slate-400' }}">{{ $index + 1 }}</span>
+                            <span class="min-w-0">
+                                <span class="block text-xs font-semibold {{ $step['done'] ? 'text-slate-800' : 'text-slate-400' }}">{{ $step['label'] }}</span>
+                                <span class="block text-[11px] {{ $step['done'] ? 'text-slate-500' : 'text-slate-400' }}">
+                                    {{ $step['at'] ? $step['at']->locale('id')->translatedFormat('d M Y H:i') : ($step['note'] ?? 'Menunggu') }}
+                                </span>
+                            </span>
+                        </li>
+                    @endforeach
+                </ol>
             </div>
 
             @if (! ($evidenceValid ?? true) && in_array($suratPeringatan->status, ['diteruskan_legal', 'diterbitkan', 'selesai'], true))
@@ -78,7 +101,10 @@
                 </div>
             @endif
 
-            <h3 class="mb-2 text-sm font-medium text-slate-800">Bukti Kehadiran Periode Alpha</h3>
+            <div class="mb-2 flex flex-wrap items-end justify-between gap-2">
+                <h3 class="text-sm font-medium text-slate-800">Bukti Kehadiran Periode Alpha</h3>
+                <p class="text-xs text-slate-500">{{ $attendances->count() }} hari kerja · {{ $attendances->where('is_confirmed', true)->count() }} alpha terkonfirmasi HRD</p>
+            </div>
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-600">
@@ -130,8 +156,10 @@
                         <form method="POST" action="{{ route('legal.suratPeringatan.issue', $suratPeringatan) }}" enctype="multipart/form-data" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
                             @csrf
                             <h3 class="text-sm font-medium text-slate-800">Terbitkan SP</h3>
+                            <p class="mt-1 text-xs text-slate-500">Unggah surat yang sudah ditandatangani. Hanya PDF, maksimal 10 MB.</p>
                             <input type="file" name="file" accept="application/pdf" required
                                 class="mt-3 block w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#EAF4F8] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#146C94]" />
+                            <p id="issueFileName" class="mt-1 hidden text-[11px] text-slate-500"></p>
                             <button type="submit" class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Unggah & Terbitkan</button>
                         </form>
                     @else
@@ -140,14 +168,56 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('legal.suratPeringatan.return', $suratPeringatan) }}" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
+                    <form method="POST" action="{{ route('legal.suratPeringatan.return', $suratPeringatan) }}" id="returnForm" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
                         @csrf
                         <h3 class="text-sm font-medium text-slate-800">Kembalikan ke HRD</h3>
+                        <p class="mt-1 text-xs text-slate-500">SP keluar dari antrean Legal dan kembali ke HRD beserta catatan Anda.</p>
                         <textarea name="catatan" required maxlength="500" rows="2" placeholder="Alasan pengembalian…"
                             class="mt-3 w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm"></textarea>
-                        <button type="submit" class="mt-3 inline-flex h-9 items-center rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition hover:bg-red-50">Kembalikan</button>
+                        <button type="button" data-modal-open="modalKonfirmasiKembalikan"
+                            class="mt-3 inline-flex h-9 items-center rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition hover:bg-red-50">Kembalikan</button>
                     </form>
                 </div>
+
+                {{-- Modal konfirmasi pengembalian --}}
+                <div id="modalKonfirmasiKembalikan"
+                     class="opacity-0 pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)] transition-opacity duration-150 ease-in-out"
+                     role="presentation">
+                    <div data-modal-panel role="dialog" aria-modal="true" aria-labelledby="modalKonfirmasiKembalikanTitle"
+                         class="w-full max-w-md scale-95 translate-y-2 rounded-xl bg-white p-6 shadow-[0_8px_16px_rgba(0,0,0,0.12)] transition-all duration-150 ease-in-out">
+                        <h3 id="modalKonfirmasiKembalikanTitle" class="text-[15px] font-semibold text-[#172B36]">Kembalikan SP ke HRD?</h3>
+                        <p class="mt-1 text-sm text-slate-500">
+                            SP{{ $suratPeringatan->level }} untuk {{ $suratPeringatan->karyawan?->nama ?? '-' }} akan dikembalikan ke HRD.
+                            Pastikan catatan alasan sudah diisi.
+                        </p>
+                        <div class="mt-4 flex items-center justify-end gap-2">
+                            <button type="button" data-modal-close="modalKonfirmasiKembalikan"
+                                class="rounded-lg border border-[#D5DEE3] bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Batal</button>
+                            <button type="button" id="confirmReturnButton"
+                                class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700">Ya, Kembalikan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    (function () {
+                        var fileInput = document.querySelector('#issueFileName')?.parentElement.querySelector('input[type="file"]');
+                        var fileName = document.getElementById('issueFileName');
+                        if (fileInput && fileName) {
+                            fileInput.addEventListener('change', function () {
+                                fileName.textContent = fileInput.files?.[0]?.name ?? '';
+                                fileName.classList.toggle('hidden', !fileInput.files?.length);
+                            });
+                        }
+
+                        var confirmButton = document.getElementById('confirmReturnButton');
+                        if (confirmButton) {
+                            confirmButton.addEventListener('click', function () {
+                                document.getElementById('returnForm')?.submit();
+                            });
+                        }
+                    })();
+                </script>
             @elseif ($suratPeringatan->status === 'diterbitkan')
                 <form method="POST" action="{{ route('legal.suratPeringatan.complete', $suratPeringatan) }}" class="mt-5">
                     @csrf

@@ -34,12 +34,7 @@
             </div>
 
             <form method="GET" action="{{ $rekapRoute ?? route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
-                <label><span class="sr-only">Bulan</span>
-                    <input type="text" aria-label="Bulan" inputmode="numeric" placeholder="Des 2026" maxlength="8"
-                        value="{{ $monthStart->locale('id')->translatedFormat('M Y') }}"
-                        class="js-month-input block h-9 w-28 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
-                    <input type="hidden" name="month" class="js-month-value" value="{{ $filters['month'] }}" />
-                </label>
+                @include('hrd.partials.native-month-button', ['name' => 'month', 'value' => $filters['month'], 'label' => 'Bulan'])
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
@@ -147,29 +142,6 @@
         </main>
     </div>
 
-    <script>
-        // Input bulan teks MMM yyyy (Indonesia): ketik 122026 → "Des 2026",
-        // nilai hidden tetap dikirim sebagai yyyy-mm untuk server.
-        (function () {
-            var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            document.querySelectorAll('.js-month-input').forEach(function (input) {
-                var hidden = input.closest('label')?.querySelector('.js-month-value');
-                input.addEventListener('input', function () {
-                    var digits = input.value.replace(/\D/g, '').slice(0, 6);
-                    if (digits.length <= 2) {
-                        input.value = digits;
-                        return;
-                    }
-                    var month = parseInt(digits.slice(0, 2), 10);
-                    var label = MONTHS[month - 1] || '';
-                    input.value = (label ? label + ' ' : '') + digits.slice(2);
-                    if (label && digits.length === 6) {
-                        hidden.value = digits.slice(2) + '-' + String(month).padStart(2, '0');
-                    }
-                });
-            });
-        })();
-    </script>
 </body>
 
 </html>
