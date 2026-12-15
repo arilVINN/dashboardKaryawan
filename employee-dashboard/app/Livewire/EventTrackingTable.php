@@ -236,6 +236,19 @@ class EventTrackingTable extends Component
             return '';
         }
 
+        // HTML number inputs may submit scientific notation (e.g. 1e6).
+        if (preg_match('/^[+-]?\d+(?:[.,]\d+)?[eE][+-]?\d+$/', $trimmed)) {
+            $amount = (float) str_replace(',', '.', $trimmed);
+
+            return is_finite($amount) ? (string) (int) round($amount) : '';
+        }
+
+        // Preserve a negative sign so validation (min:0) can reject it
+        // instead of silently turning -500 into 500.
+        if (str_starts_with($trimmed, '-')) {
+            return '-'.(preg_replace('/\D+/', '', substr($trimmed, 1)) ?? '');
+        }
+
         return preg_replace('/\D+/', '', $trimmed) ?? '';
     }
 

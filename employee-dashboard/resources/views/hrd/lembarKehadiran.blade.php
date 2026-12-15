@@ -169,9 +169,13 @@
         });
 
         // Ketik jam manual (HH:MM) — mask menampilkan ":" otomatis, mis. 0730 → 07:30.
+        // Tiga digit (730) dinormalkan menjadi 07:30; 123 tetap menjadi 12:3.
         document.querySelectorAll('.js-time-input').forEach(function (input) {
             input.addEventListener('input', function () {
                 var digits = input.value.replace(/\D/g, '').slice(0, 4);
+                if (digits.length === 3 && parseInt(digits.slice(0, 2), 10) > 23) {
+                    digits = '0' + digits;
+                }
                 input.value = digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits;
             });
         });

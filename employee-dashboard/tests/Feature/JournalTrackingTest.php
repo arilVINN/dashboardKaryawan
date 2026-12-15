@@ -240,4 +240,18 @@ class JournalTrackingTest extends TestCase
 
         $this->actingAs($journalistic)->get('/tracking-jurnal')->assertForbidden();
     }
+
+    public function test_create_modal_renders_each_file_input_only_once(): void
+    {
+        $component = Livewire::actingAs($this->pjStaff)
+            ->test(JournalTrackingTable::class)
+            ->call('openCreateModal');
+
+        $html = $component->html();
+
+        $this->assertSame(1, substr_count($html, 'wire:model="no_invoice"'));
+        $this->assertSame(1, substr_count($html, 'wire:model="receipt"'));
+        $this->assertSame(1, substr_count($html, 'wire:model="loa_file"'));
+        $this->assertSame(1, substr_count($html, 'wire:model="bukti_tf_file"'));
+    }
 }
