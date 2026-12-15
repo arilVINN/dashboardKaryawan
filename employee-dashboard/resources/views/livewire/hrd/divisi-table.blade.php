@@ -66,11 +66,20 @@
             </h2>
         @endif
         @if ($manage)
-            <button type="button" onclick="bukaModalDivisi()"
-                class="text-sm px-4 py-2 bg-[#0097B2] text-white rounded-lg font-medium hover:bg-[#008199] transition flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path></svg>
-                Tambah
-            </button>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('hrd.jabatan.index') }}"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] font-medium text-[#146C94] hover:border-[#146C94] hover:bg-[#EAF4F8] transition">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2-11H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z" />
+                    </svg>
+                    Kelola jabatan
+                </a>
+                <button type="button" onclick="bukaModalDivisi()"
+                    class="text-sm px-4 py-2 bg-[#0097B2] text-white rounded-lg font-medium hover:bg-[#008199] transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path></svg>
+                    Tambah
+                </button>
+            </div>
         @endif
     </div>
 

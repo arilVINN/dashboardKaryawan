@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Divisi;
+use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Role;
 use App\Models\User2;
@@ -247,6 +248,7 @@ class KaryawanTerbaruSeeder extends Seeder
 
             $jabatan = trim((string) ($row['jabatan'] ?? $this->defaultJabatanForRole($roleName)));
             $jobLevel = $row['job_level'] ?? $this->resolveJobLevel($roleName, $jabatan);
+            $jabatanRecord = $this->ensureJabatan($divisi, $jabatan, $roleName);
 
             $existingUser = User2::where('username', $username)->first();
             $idUser = $existingUser?->id_user ?? 'US'.str_pad((string) $nextUser++, 3, '0', STR_PAD_LEFT);
@@ -263,6 +265,7 @@ class KaryawanTerbaruSeeder extends Seeder
                     'email' => $row['email'] ?? ($username.'@silindo.co.id'),
                     'no_telepon' => $row['no_telepon'] ?? null,
                     'jabatan' => $jabatan,
+                    'jabatan_id' => $jabatanRecord->id,
                     'job_level' => $jobLevel,
                     'divisi_id_divisi' => $divisi->id_divisi,
                     'status_karyawan' => $row['status_karyawan'] ?? 'tetap',
@@ -326,6 +329,44 @@ class KaryawanTerbaruSeeder extends Seeder
         foreach ($roles as $id => $name) {
             Role::firstOrCreate(['id_role' => $id], ['nama_role' => $name]);
         }
+    }
+
+    private function ensureJabatan(Divisi $divisi, string $nama, string $roleName): Jabatan
+    {
+        $nama = trim(preg_replace('/\s+/u', ' ', $nama) ?? '');
+
+        $jabatanRoleName = match ($roleName) {
+            'superadmin', 'direktur' => 'direktur',
+            'hrd' => 'hrd',
+            'kadiv' => 'kadiv',
+            default => 'staff',
+        };
+
+        $role = Role::whereRaw('LOWER(nama_role) = ?', [$jabatanRoleName])->first();
+        if (! $role) {
+            throw new \RuntimeException("Role '{$jabatanRoleName}' belum tersedia untuk jabatan '{$nama}'.");
+        }
+
+        $jabatan = Jabatan::query()
+            ->where('division_id', $divisi->id_divisi)
+            ->whereRaw('LOWER(TRIM(nama)) = ?', [mb_strtolower($nama)])
+            ->first();
+
+        if (! $jabatan) {
+            $jabatan = Jabatan::create([
+                'division_id' => $divisi->id_divisi,
+                'nama' => $nama,
+                'role_id_role' => $role->id_role,
+                'aktif' => true,
+            ]);
+        } else {
+            $jabatan->update([
+                'role_id_role' => $role->id_role,
+                'aktif' => true,
+            ]);
+        }
+
+        return $jabatan;
     }
 
     private function ensureOperasionalDivision(): void

@@ -57,7 +57,9 @@
                             <p class="mt-0.5 text-[12px] text-[#4B5563]">{{ $daftarJabatan->count() }} jabatan</p>
                         </div>
                         <button type="button" onclick="bukaDialogJabatan('tambah', null, null, @js((string) $divisionId))"
-                                class="text-[12px] font-medium" style="color:#146C94">Tambah jabatan di divisi ini</button>
+                                class="cursor-pointer rounded-md px-2 py-1 text-[12px] font-medium text-[#146C94] transition hover:bg-[#EAF4F8] hover:text-[#0F5678] hover:underline">
+                            Tambah jabatan di divisi ini
+                        </button>
                     </div>
                     <div class="divide-y divide-[#EEF2F5]">
                         @foreach ($daftarJabatan as $jabatan)
@@ -71,10 +73,14 @@
                                     {{ $jabatan->aktif ? 'Aktif' : 'Nonaktif' }}
                                 </span>
                                 <button type="button" onclick="bukaDialogJabatan('ubah', {{ $jabatan->id }}, @js($jabatan->nama), @js((string) $jabatan->division_id), @js((string) $jabatan->role_id_role))"
-                                        class="text-[12px] font-medium" style="color:#146C94">Ubah jabatan</button>
+                                        class="cursor-pointer rounded-md px-2 py-1 text-[12px] font-medium text-[#146C94] transition hover:bg-[#EAF4F8] hover:text-[#0F5678] hover:underline">
+                                    Ubah jabatan
+                                </button>
                                 @if ($jabatan->aktif)
                                     <button type="button" onclick="nonaktifkanJabatan({{ $jabatan->id }}, @js($jabatan->nama))"
-                                            class="text-[12px] font-medium text-[#B91C1C]">Nonaktifkan</button>
+                                            class="cursor-pointer rounded-md px-2 py-1 text-[12px] font-medium text-[#B91C1C] transition hover:bg-red-50 hover:text-[#991B1B] hover:underline">
+                                        Nonaktifkan
+                                    </button>
                                 @endif
                             </div>
                         @endforeach
