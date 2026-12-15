@@ -191,6 +191,7 @@ class HrdDashboardController extends Controller
 
         $hrdEmployee = auth()->user()?->karyawan;
         $canManageSignature = auth()->user()?->hasRole('hrd') && $hrdEmployee;
+        $canDecide = auth()->user()?->hasRole('hrd') || auth()->user()?->hasRole('superadmin');
         $signatureAvailable = $canManageSignature
             && app(SignatureService::class)->pathFor($hrdEmployee) !== null;
 
@@ -198,6 +199,7 @@ class HrdDashboardController extends Controller
             'suratIzin',
             'hrdEmployee',
             'canManageSignature',
+            'canDecide',
             'signatureAvailable'
         ));
     }

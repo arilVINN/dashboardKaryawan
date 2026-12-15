@@ -392,4 +392,45 @@ class Phase1AuthorizationTest extends TestCase
             ->assertDontSee('>Aksi</th>', false)
             ->assertDontSee('Input Kehadiran');
     }
+
+    public function test_director_sees_no_decision_buttons_on_leave_and_sp_pages(): void
+    {
+        $direktur = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+        $employee = $this->createUser('U-ST', 'stafftarget', 'ROLE-STAFF', 'DIV-A');
+
+        $izin = SuratIzin::create([
+            'id_surat' => 'SI-DIR-2',
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'tanggal_pengajuan' => '2026-12-07',
+            'jenis_izin' => 'Sakit',
+            'kategori_pengajuan' => 'Izin',
+            'judul_surat' => 'Pengajuan Izin - Sakit',
+            'tanggal_mulai' => '2026-12-08',
+            'tanggal_selesai' => '2026-12-08',
+            'status' => 'Pending',
+            'tahap' => 'hrd',
+        ]);
+
+        $sp = SuratPeringatan::create([
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'level' => 1,
+            'status' => SuratPeringatan::STATUS_KANDIDAT,
+            'trigger_start' => '2026-12-07',
+            'trigger_end' => '2026-12-09',
+        ]);
+
+        $this->actingAs($direktur)
+            ->get(route('hrd.suratIzin'))
+            ->assertOk()
+            ->assertSee('Hanya baca')
+            ->assertDontSee(route('hrd.suratIzin.acc', $izin), false)
+            ->assertDontSee(route('hrd.suratIzin.tolak', $izin), false);
+
+        $this->actingAs($direktur)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Hanya baca')
+            ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false)
+            ->assertDontSee(route('hrd.suratPeringatan.cancel', $sp), false);
+    }
 }

@@ -142,20 +142,24 @@
                                             @endif
 
                                             @if ($surat->status === 'Pending' && $surat->tahap === 'hrd')
-                                                <form method="POST" action="{{ route('hrd.suratIzin.acc', $surat) }}">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
-                                                        ACC
-                                                    </button>
-                                                </form>
-                                                <form method="POST" action="{{ route('hrd.suratIzin.tolak', $surat) }}">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition">
-                                                        Tolak
-                                                    </button>
-                                                </form>
+                                                @if ($canDecide ?? true)
+                                                    <form method="POST" action="{{ route('hrd.suratIzin.acc', $surat) }}">
+                                                        @csrf
+                                                        <button type="submit"
+                                                            class="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                                                            ACC
+                                                        </button>
+                                                    </form>
+                                                    <form method="POST" action="{{ route('hrd.suratIzin.tolak', $surat) }}">
+                                                        @csrf
+                                                        <button type="submit"
+                                                            class="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 transition">
+                                                            Tolak
+                                                        </button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-slate-400 text-xs italic">Hanya baca</span>
+                                                @endif
                                             @elseif ($surat->status === 'Pending')
                                                 <span class="text-amber-600 text-xs italic">Menunggu Kadiv</span>
                                             @else

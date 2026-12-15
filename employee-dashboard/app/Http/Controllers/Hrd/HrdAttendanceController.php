@@ -505,12 +505,15 @@ class HrdAttendanceController extends Controller
             return $sp;
         });
 
+        $user = auth()->user();
+        $canAct = (bool) ($user && ($user->hasRole('hrd') || $user->hasRole('superadmin')));
+
         // Counted over the full table, not just the current page.
         $kandidatCount = SuratPeringatan::query()
             ->where('status', SuratPeringatan::STATUS_KANDIDAT)
             ->count();
 
-        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans', 'kandidatCount'));
+        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans', 'kandidatCount', 'canAct'));
     }
 
     public function confirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)
