@@ -566,6 +566,25 @@
             });
         }
 
+        function kfSyncDatePickers() {
+            document.querySelectorAll('[data-date-picker]').forEach((picker) => {
+                const value = picker.querySelector('[data-date-value]');
+                const display = picker.querySelector('[data-date-display]');
+                if (!value || !display) return;
+                const date = kfTanggal(value.value);
+                if (date) {
+                    display.value = kfFormat(date);
+                    picker._kfView = new Date(date.getFullYear(), date.getMonth(), 1);
+                } else {
+                    display.value = '';
+                    const start = picker.dataset.name === 'tanggalLahir'
+                        ? new Date(1990, 0, 1)
+                        : new Date();
+                    picker._kfView = new Date(start.getFullYear(), start.getMonth(), 1);
+                }
+            });
+        }
+
         function kfInitDatePickers() {
             document.querySelectorAll('[data-date-picker]').forEach((picker) => {
                 if (picker._kfReady) return;
@@ -680,7 +699,7 @@
         });
 
         Livewire.on('karyawan-modal-opened', () => {
-            requestAnimationFrame(() => { kfInitDatePickers(); kfFocusPertama(); });
+            requestAnimationFrame(() => { kfInitDatePickers(); kfSyncDatePickers(); kfFocusPertama(); });
         });
 
         Livewire.on('karyawan-modal-closed', () => {
@@ -714,15 +733,14 @@
         });
 
         document.addEventListener('keydown', (e) => {
-            if (!document.getElementById('karyawanModal')) return;
+            const modal = document.getElementById('karyawanModal');
+            if (!modal || modal.classList.contains('hidden')) return;
             const resetDialog = document.getElementById('kf-reset-batal');
-            const jabatanDialog = document.getElementById('kf-jabatan-dialog');
 
             kfTrapFocus(e);
             if (e.key !== 'Escape') return;
             e.preventDefault();
             if (resetDialog) { $wire.set('showResetDialog', false); return; }
-            if (jabatanDialog) { $wire.tutupJabatanDialog(); return; }
             kfTutupDenganKonfirmasi();
         });
 

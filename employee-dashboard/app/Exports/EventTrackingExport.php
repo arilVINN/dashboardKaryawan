@@ -19,6 +19,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
     public function __construct(
         private readonly string $search = '',
         private readonly string $filterStatus = '',
+        private readonly string $filterBulan = '',
     ) {}
 
     public function collection(): Collection
@@ -30,6 +31,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
             $query->where(function ($q) use ($term) {
                 $q->where('data', 'like', $term)
                     ->orWhere('pelaksanaan', 'like', $term)
+                    ->orWhere('bulan', 'like', $term)
                     ->orWhere('link', 'like', $term)
                     ->orWhere('no_urut', 'like', $term);
             });
@@ -37,6 +39,10 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
 
         if ($this->filterStatus !== '' && array_key_exists($this->filterStatus, EventTracking::STATUS_OPTIONS)) {
             $query->where('status', $this->filterStatus);
+        }
+
+        if ($this->filterBulan !== '' && in_array($this->filterBulan, EventTracking::BULAN_OPTIONS, true)) {
+            $query->where('bulan', $this->filterBulan);
         }
 
         $events = $query
@@ -59,6 +65,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
                 $event->data,
                 $event->link ?? '-',
                 $event->pelaksanaan ?? '-',
+                $event->bulan ?? '-',
                 EventTracking::STATUS_OPTIONS[$event->status] ?? $event->status,
                 $revenue,
                 $pengeluaran,
@@ -71,6 +78,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
 
         $rows->push([
             'TOTAL',
+            '',
             '',
             '',
             '',
@@ -90,6 +98,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
             'Data',
             'Link',
             'Pelaksanaan',
+            'Bulan',
             'Status',
             'Estimasi Revenue (Rp)',
             'Estimasi Pengeluaran (Rp)',
@@ -102,9 +111,9 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
         $accountingFormat = '#,##0;(#,##0);"-"';
 
         return [
-            'F' => $accountingFormat,
             'G' => $accountingFormat,
             'H' => $accountingFormat,
+            'I' => $accountingFormat,
         ];
     }
 
@@ -114,9 +123,9 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
         $totalRow = $lastRow;
 
         $filterEndRow = max(1, $totalRow - 1);
-        $sheet->setAutoFilter("A1:H{$filterEndRow}");
+        $sheet->setAutoFilter("A1:I{$filterEndRow}");
 
-        $sheet->getStyle('A1:H1')->applyFromArray([
+        $sheet->getStyle('A1:I1')->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['rgb' => 'FFFFFF'],
@@ -132,13 +141,13 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
         ]);
 
         if ($totalRow > 2) {
-            $sheet->getStyle('F2:H'.($totalRow - 1))
+            $sheet->getStyle('G2:I'.($totalRow - 1))
                 ->getAlignment()
                 ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
         }
 
-        $sheet->mergeCells("A{$totalRow}:E{$totalRow}");
-        $sheet->getStyle("A{$totalRow}:H{$totalRow}")->applyFromArray([
+        $sheet->mergeCells("A{$totalRow}:F{$totalRow}");
+        $sheet->getStyle("A{$totalRow}:I{$totalRow}")->applyFromArray([
             'font' => [
                 'bold' => true,
                 'color' => ['rgb' => 'FFFFFF'],
@@ -152,7 +161,7 @@ class EventTrackingExport implements FromCollection, ShouldAutoSize, WithColumnF
                 'vertical' => Alignment::VERTICAL_CENTER,
             ],
         ]);
-        $sheet->getStyle("F{$totalRow}:H{$totalRow}")
+        $sheet->getStyle("G{$totalRow}:I{$totalRow}")
             ->getAlignment()
             ->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 

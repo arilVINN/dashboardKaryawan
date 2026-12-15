@@ -21,6 +21,9 @@ class EventTrackingTable extends Component
     #[Url]
     public string $filterStatus = '';
 
+    #[Url]
+    public string $filterBulan = '';
+
     // Modal Tambah / Edit
     public bool $showModal = false;
 
@@ -33,6 +36,8 @@ class EventTrackingTable extends Component
     public string $link = '';
 
     public string $pelaksanaan = '';
+
+    public string $bulan = '';
 
     public string $status = EventTracking::STATUS_BELUM_DIMULAI;
 
@@ -55,10 +60,16 @@ class EventTrackingTable extends Component
         $this->resetPage();
     }
 
+    public function updatedFilterBulan(): void
+    {
+        $this->resetPage();
+    }
+
     public function resetFilters(): void
     {
         $this->search = '';
         $this->filterStatus = '';
+        $this->filterBulan = '';
         $this->resetPage();
     }
 
@@ -67,7 +78,7 @@ class EventTrackingTable extends Component
         $this->authorizeAccess();
 
         return Excel::download(
-            new EventTrackingExport($this->search, $this->filterStatus),
+            new EventTrackingExport($this->search, $this->filterStatus, $this->filterBulan),
             'tracking-event-'.now()->format('Y-m-d').'.xlsx'
         );
     }
@@ -90,6 +101,7 @@ class EventTrackingTable extends Component
         $this->data = (string) $record->data;
         $this->link = (string) ($record->link ?? '');
         $this->pelaksanaan = (string) ($record->pelaksanaan ?? '');
+        $this->bulan = (string) ($record->bulan ?? '');
         $this->status = (string) ($record->status ?: EventTracking::STATUS_BELUM_DIMULAI);
         $this->estimasi_revenue = $record->estimasi_revenue !== null ? (string) $record->estimasi_revenue : '';
         $this->estimasi_pengeluaran = $record->estimasi_pengeluaran !== null ? (string) $record->estimasi_pengeluaran : '';
@@ -114,6 +126,7 @@ class EventTrackingTable extends Component
             'data' => ['required', 'string', 'max:255'],
             'link' => ['nullable', 'url', 'max:500'],
             'pelaksanaan' => ['nullable', 'string', 'max:2000'],
+            'bulan' => ['nullable', 'string', 'max:50'],
             'status' => ['required', 'in:'.implode(',', array_keys(EventTracking::STATUS_OPTIONS))],
             'estimasi_revenue' => ['nullable', 'integer', 'min:0'],
             'estimasi_pengeluaran' => ['nullable', 'integer', 'min:0'],
@@ -129,6 +142,7 @@ class EventTrackingTable extends Component
             'data' => trim($validated['data']),
             'link' => filled($validated['link']) ? trim((string) $validated['link']) : null,
             'pelaksanaan' => filled($validated['pelaksanaan']) ? trim((string) $validated['pelaksanaan']) : null,
+            'bulan' => filled($validated['bulan']) ? trim((string) $validated['bulan']) : null,
             'status' => $validated['status'],
             'estimasi_revenue' => $validated['estimasi_revenue'] !== '' && $validated['estimasi_revenue'] !== null ? (int) $validated['estimasi_revenue'] : null,
             'estimasi_pengeluaran' => $validated['estimasi_pengeluaran'] !== '' && $validated['estimasi_pengeluaran'] !== null ? (int) $validated['estimasi_pengeluaran'] : null,
@@ -159,6 +173,19 @@ class EventTrackingTable extends Component
 
         $record = EventTracking::query()->findOrFail($id);
         $record->update(['status' => $status]);
+    }
+
+    public function updateBulan(int $id, string $bulan): void
+    {
+        $this->authorizeAccess();
+
+        $cleanBulan = trim($bulan);
+        if ($cleanBulan !== '' && ! in_array($cleanBulan, EventTracking::BULAN_OPTIONS, true)) {
+            return;
+        }
+
+        $record = EventTracking::query()->findOrFail($id);
+        $record->update(['bulan' => $cleanBulan !== '' ? $cleanBulan : null]);
     }
 
     public function updateFinance(int $id, string $field, string $value): void
@@ -195,6 +222,7 @@ class EventTrackingTable extends Component
             $query->where(function ($q) use ($term) {
                 $q->where('data', 'like', $term)
                     ->orWhere('pelaksanaan', 'like', $term)
+                    ->orWhere('bulan', 'like', $term)
                     ->orWhere('link', 'like', $term)
                     ->orWhere('no_urut', 'like', $term);
             });
@@ -202,6 +230,10 @@ class EventTrackingTable extends Component
 
         if ($this->filterStatus !== '' && array_key_exists($this->filterStatus, EventTracking::STATUS_OPTIONS)) {
             $query->where('status', $this->filterStatus);
+        }
+
+        if ($this->filterBulan !== '' && in_array($this->filterBulan, EventTracking::BULAN_OPTIONS, true)) {
+            $query->where('bulan', $this->filterBulan);
         }
 
         $events = $query
@@ -226,6 +258,7 @@ class EventTrackingTable extends Component
             'events' => $events,
             'stats' => $stats,
             'statusOptions' => EventTracking::STATUS_OPTIONS,
+            'bulanOptions' => EventTracking::BULAN_OPTIONS,
         ]);
     }
 
@@ -246,6 +279,7 @@ class EventTrackingTable extends Component
         $this->data = '';
         $this->link = '';
         $this->pelaksanaan = '';
+        $this->bulan = '';
         $this->status = EventTracking::STATUS_BELUM_DIMULAI;
         $this->estimasi_revenue = '';
         $this->estimasi_pengeluaran = '';

@@ -103,6 +103,7 @@ class EventTrackingTest extends TestCase
             ->set('data', 'Drive Webinar Series')
             ->set('link', 'https://drive.google.com/drive/folders/abc123')
             ->set('pelaksanaan', "MVP Webinar Series #42\n16 Mei 2026")
+            ->set('bulan', 'Mei')
             ->set('status', EventTracking::STATUS_ON_PROGRESS)
             ->set('estimasi_revenue', '15000000')
             ->set('estimasi_pengeluaran', '4500000')
@@ -113,21 +114,24 @@ class EventTrackingTest extends TestCase
         $this->assertNotNull($event);
         $this->assertSame(1, $event->no_urut);
         $this->assertSame('Drive Webinar Series', $event->data);
+        $this->assertSame('Mei', $event->bulan);
         $this->assertSame(EventTracking::STATUS_ON_PROGRESS, $event->status);
         $this->assertSame(15000000, $event->estimasi_revenue);
         $this->assertSame(4500000, $event->estimasi_pengeluaran);
         $this->assertSame(10500000, $event->net_profit);
 
-        // Inline update status & manual revenue/pengeluaran
+        // Inline update status, bulan & manual revenue/pengeluaran
         Livewire::actingAs($this->aeKadiv)
             ->test(EventTrackingTable::class)
             ->call('updateStatus', $event->id, EventTracking::STATUS_SELESAI)
+            ->call('updateBulan', $event->id, 'Juni')
             ->call('updateFinance', $event->id, 'estimasi_revenue', '12.000.000')
             ->call('updateFinance', $event->id, 'estimasi_pengeluaran', '13.500.000')
             ->assertSee('-Rp 1.500.000');
 
         $event->refresh();
         $this->assertSame(EventTracking::STATUS_SELESAI, $event->status);
+        $this->assertSame('Juni', $event->bulan);
         $this->assertSame(12000000, $event->estimasi_revenue);
         $this->assertSame(13500000, $event->estimasi_pengeluaran);
         $this->assertSame(-1500000, $event->net_profit);

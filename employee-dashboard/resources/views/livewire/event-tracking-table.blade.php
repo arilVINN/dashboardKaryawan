@@ -76,6 +76,14 @@
                 class="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]/20">
         </div>
 
+        <select wire:model.live="filterBulan"
+            class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 outline-none focus:border-[#146C94]">
+            <option value="">Bulan: Semua</option>
+            @foreach ($bulanOptions as $bln)
+                <option value="{{ $bln }}">{{ $bln }}</option>
+            @endforeach
+        </select>
+
         <select wire:model.live="filterStatus"
             class="h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm text-slate-700 outline-none focus:border-[#146C94]">
             <option value="">Status: Semua</option>
@@ -84,7 +92,7 @@
             @endforeach
         </select>
 
-        @if ($search !== '' || $filterStatus !== '')
+        @if ($search !== '' || $filterStatus !== '' || $filterBulan !== '')
             <button type="button" wire:click="resetFilters"
                 class="h-10 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
                 Reset
@@ -118,6 +126,7 @@
                         <th class="px-4 py-3.5 min-w-[220px]">Data</th>
                         <th class="px-4 py-3.5 min-w-[200px]">Link</th>
                         <th class="px-4 py-3.5 min-w-[200px]">Pelaksanaan</th>
+                        <th class="px-4 py-3.5 min-w-[140px]" style="min-width: 140px;">Bulan</th>
                         <th class="px-4 py-3.5 min-w-[155px]" style="min-width: 155px;">Status</th>
                         <th class="px-4 py-3.5 min-w-[175px]">Estimasi Revenue</th>
                         <th class="px-4 py-3.5 min-w-[175px]">Estimasi Pengeluaran</th>
@@ -163,6 +172,20 @@
 
                             <td class="px-4 py-3 text-slate-700 text-xs whitespace-pre-line">
                                 {{ $item->pelaksanaan ?: '-' }}
+                            </td>
+
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                <select
+                                    wire:change="updateBulan({{ $item->id }}, $event.target.value)"
+                                    style="min-width: 120px;"
+                                    class="w-full h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white text-xs font-medium text-slate-700 outline-none cursor-pointer focus:border-[#146C94]">
+                                    <option value="">- Pilih Bulan -</option>
+                                    @foreach ($bulanOptions as $bln)
+                                        <option value="{{ $bln }}" @selected($item->bulan === $bln)>
+                                            {{ $bln }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             </td>
 
                             <td class="px-4 py-3 whitespace-nowrap">
@@ -237,7 +260,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="px-4 py-12 text-center text-slate-500">
+                            <td colspan="10" class="px-4 py-12 text-center text-slate-500">
                                 <p class="font-medium text-slate-700">Belum ada data tracking event.</p>
                                 <p class="text-xs mt-1">Klik tombol <strong>Tambah Event</strong> untuk menambahkan event baru.</p>
                             </td>
@@ -300,15 +323,29 @@
                         @error('pelaksanaan') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Status <span class="text-rose-500">*</span></label>
-                        <select wire:model="status"
-                            class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-[#146C94]">
-                            @foreach ($statusOptions as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                        @error('status') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bulan Pelaksanaan</label>
+                            <select wire:model="bulan"
+                                class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-[#146C94]">
+                                <option value="">- Pilih Bulan -</option>
+                                @foreach ($bulanOptions as $bln)
+                                    <option value="{{ $bln }}">{{ $bln }}</option>
+                                @endforeach
+                            </select>
+                            @error('bulan') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Status <span class="text-rose-500">*</span></label>
+                            <select wire:model="status"
+                                class="w-full h-10 px-3 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-[#146C94]">
+                                @foreach ($statusOptions as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('status') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">

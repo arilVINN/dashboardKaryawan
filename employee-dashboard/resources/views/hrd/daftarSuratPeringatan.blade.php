@@ -133,7 +133,10 @@
         document.querySelectorAll('.js-sp-cancel-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 var form = document.getElementById(btn.dataset.target);
-                if (form) form.classList.toggle('hidden');
+                if (form) {
+                    form.classList.toggle('hidden');
+                    form.classList.toggle('flex');
+                }
             });
         });
     </script>

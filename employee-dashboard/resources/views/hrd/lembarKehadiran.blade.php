@@ -76,7 +76,18 @@
                                 @foreach ($rows as $i => $row)
                                     @php
                                         $att = $row['attendance'];
-                                        $defaultStatus = $row['default_status'];
+                                        $defaultStatus = $row['locked']
+                                            ? $row['default_status']
+                                            : old("rows.{$i}.status", $row['default_status']);
+                                        $clockInValue = $row['locked']
+                                            ? ($att?->clock_in ? substr($att->clock_in, 0, 5) : '')
+                                            : old("rows.{$i}.clock_in", $att?->clock_in ? substr($att->clock_in, 0, 5) : '');
+                                        $clockOutValue = $row['locked']
+                                            ? ($att?->clock_out ? substr($att->clock_out, 0, 5) : '')
+                                            : old("rows.{$i}.clock_out", $att?->clock_out ? substr($att->clock_out, 0, 5) : '');
+                                        $keteranganValue = $row['locked']
+                                            ? $att?->keterangan
+                                            : old("rows.{$i}.keterangan", $att?->keterangan);
                                     @endphp
                                     <tr class="transition hover:bg-[#F5FAFC] {{ $row['locked'] ? 'bg-[#F8FAFC]' : '' }}">
                                         <td class="px-4 py-2.5">
@@ -98,12 +109,12 @@
                                             <input type="text" name="rows[{{ $i }}][clock_in]" id="clock-in-{{ $i }}" inputmode="numeric" placeholder="{{ $lateAfter }}" maxlength="5"
                                                 class="js-clock-in js-time-input block h-9 w-24 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm tabular-nums"
                                                 data-target="status-{{ $i }}" data-late-after="{{ $lateAfter }}"
-                                                value="{{ $att?->clock_in ? substr($att->clock_in, 0, 5) : '' }}" @disabled($row['locked']) />
+                                                value="{{ $clockInValue }}" @disabled($row['locked']) />
                                         </td>
                                         <td class="px-4 py-2.5">
                                             <input type="text" name="rows[{{ $i }}][clock_out]" inputmode="numeric" placeholder="{{ $lateAfter }}" maxlength="5"
                                                 class="js-time-input block h-9 w-24 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm tabular-nums"
-                                                value="{{ $att?->clock_out ? substr($att->clock_out, 0, 5) : '' }}" @disabled($row['locked']) />
+                                                value="{{ $clockOutValue }}" @disabled($row['locked']) />
                                         </td>
                                         <td class="px-4 py-2.5">
                                             <select name="rows[{{ $i }}][status]" id="status-{{ $i }}" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2 text-sm" @disabled($row['locked'])>
@@ -118,7 +129,7 @@
                                         <td class="px-4 py-2.5">
                                             <input type="text" name="rows[{{ $i }}][keterangan]" maxlength="500"
                                                 class="block h-9 w-full min-w-44 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm"
-                                                value="{{ $att?->keterangan }}" placeholder="Keterangan (opsional)" @disabled($row['locked']) />
+                                                value="{{ $keteranganValue }}" placeholder="Keterangan (opsional)" @disabled($row['locked']) />
                                         </td>
                                     </tr>
                                 @endforeach
