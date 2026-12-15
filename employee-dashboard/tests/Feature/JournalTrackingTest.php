@@ -95,7 +95,7 @@ class JournalTrackingTest extends TestCase
             ->test(JournalTrackingTable::class)
             ->call('openCreateModal')
             ->set('nama', 'Maria Goretti Catur Yuantari')
-            ->set('no_invoice', 'PA260001')
+            ->set('no_invoice', UploadedFile::fake()->create('PA260001.pdf', 100, 'application/pdf'))
             ->set('afiliasi', 'Universitas Dian Nuswantoro')
             ->set('alamat_email', 'mgcatur.yuantari@dsn.dinus.ac.id')
             ->set('judul', 'Analysis of risk factors for pesticide')
@@ -113,7 +113,7 @@ class JournalTrackingTest extends TestCase
 
         $nonMeira = JournalTracking::where('kategori', JournalTracking::KATEGORI_NON_MEIRA)->first();
         $this->assertNotNull($nonMeira);
-        $this->assertSame('PA260001', $nonMeira->no_invoice);
+        $this->assertStringEndsWith('__PA260001.pdf', (string) $nonMeira->no_invoice);
         $this->assertSame('DV008', $nonMeira->divisi_id_divisi);
         $this->assertSame(18000000, $nonMeira->harga_pub);
         $this->assertSame(28000000, $nonMeira->harga_jual);
@@ -144,7 +144,7 @@ class JournalTrackingTest extends TestCase
             ->call('switchTab', JournalTracking::KATEGORI_MEIRA)
             ->call('openCreateModal')
             ->set('nama', 'Zakaria, Hipdi')
-            ->set('receipt', 'PAJM26001')
+            ->set('receipt', UploadedFile::fake()->create('PAJM26001.pdf', 100, 'application/pdf'))
             ->set('afiliasi', 'Universitas Pelita')
             ->set('alamat_email', 'zakakayla@gmail.com')
             ->set('judul', 'Strategy of Behavior')
@@ -158,7 +158,7 @@ class JournalTrackingTest extends TestCase
 
         $meira = JournalTracking::where('kategori', JournalTracking::KATEGORI_MEIRA)->first();
         $this->assertNotNull($meira);
-        $this->assertSame('PAJM26001', $meira->receipt);
+        $this->assertStringEndsWith('__PAJM26001.pdf', (string) $meira->receipt);
         $this->assertSame('Internasional', $meira->jurnal);
         $this->assertTrue($meira->is_done);
     }
