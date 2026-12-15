@@ -42,12 +42,15 @@ class HrdAttendanceController extends Controller
         $periodRange = $fromDate->locale('id')->translatedFormat('d M Y').' – '.$toDate->locale('id')->translatedFormat('d M Y');
         $periodLabel = $isDefaultPeriod ? 'Bulan berjalan · '.$periodRange : $periodRange;
 
-        // HRD (and directors) manage attendance; Legal viewers are read-only.
+        // Directors get the HRD monitoring layout but remain read-only; Legal
+        // viewers keep their legal routes. Only HRD/superadmin see row actions.
         $user = auth()->user();
         $canManage = (bool) ($user && ($user->hasRole('hrd') || $user->isDirektur()));
+        $canAct = (bool) ($user && ($user->hasRole('hrd') || $user->hasRole('superadmin')));
 
         return view('hrd.daftarKehadiran', [
             'canManage' => $canManage,
+            'canAct' => $canAct,
             'spIndexRoute' => $canManage ? route('hrd.suratPeringatan.index') : route('legal.suratPeringatan.index'),
             // Legal viewers share this view but must stay on legal routes.
             'attendanceIndexRoute' => $canManage ? route('hrd.daftarKehadiran') : route('legal.kehadiran'),

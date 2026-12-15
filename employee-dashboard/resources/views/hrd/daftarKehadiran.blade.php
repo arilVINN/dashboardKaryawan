@@ -34,7 +34,7 @@
                         <a href="{{ $rekapRoute ?? route('hrd.rekapKehadiran') }}" role="tab" aria-selected="false" class="rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Rekap Bulanan</a>
                     </div>
                 </div>
-                @if ($canManage ?? true)
+                @if ($canAct ?? $canManage ?? true)
                     <a href="{{ route('hrd.lembarKehadiran') }}"
                         class="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
@@ -182,7 +182,7 @@
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
-                                @if ($canManage ?? true)
+                                @if ($canAct ?? $canManage ?? true)
                                     <th class="px-5 py-3 text-right font-medium">Aksi</th>
                                 @endif
                             </tr>
@@ -190,7 +190,7 @@
                         <tbody class="divide-y divide-[#EEF2F5]">
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
                                 <tr class="bg-[#F8FAFC]">
-                                    <td colspan="{{ ($canManage ?? true) ? 5 : 4 }}" class="px-5 py-2 text-xs font-semibold text-[#334155]">
+                                    <td colspan="{{ ($canAct ?? $canManage ?? true) ? 5 : 4 }}" class="px-5 py-2 text-xs font-semibold text-[#334155]">
                                         {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d M Y') }}
                                         <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
@@ -227,7 +227,7 @@
                                             <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                         @endif
                                     </td>
-                                    @if ($canManage ?? true)
+                                    @if ($canAct ?? $canManage ?? true)
                                         <td class="px-5 py-3 text-right align-top">
                                             @if ($attendance->status === 'alpha')
                                                 @if ($attendance->is_confirmed)
@@ -252,9 +252,9 @@
                                 @endforeach
                             @empty
                                 <tr>
-                                    <td colspan="{{ ($canManage ?? true) ? 5 : 4 }}" class="px-6 py-12 text-center">
+                                    <td colspan="{{ ($canAct ?? $canManage ?? true) ? 5 : 4 }}" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
-                                        @if ($canManage ?? true)
+                                        @if ($canAct ?? $canManage ?? true)
                                             <a href="{{ route('hrd.lembarKehadiran') }}"
                                                 class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">
                                                 Input Kehadiran

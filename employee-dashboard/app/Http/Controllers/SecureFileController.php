@@ -189,28 +189,39 @@ class SecureFileController extends Controller
 
         if ($record instanceof KPermintDana) {
             return $record->user_id_user === $user->id_user
-                || ($this->isKadiv($user)
-                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+                || $this->canViewSameDivisionFinance($user, $record);
         }
 
         if ($record instanceof KLabaRugi) {
-            return $this->isKadiv($user)
-                && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi;
+            return $this->canViewSameDivisionFinance($user, $record);
         }
 
         if ($record instanceof KPenerimaanDana) {
             return $record->user_id_user === $user->id_user
-                || ($this->isKadiv($user)
-                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+                || $this->canViewSameDivisionFinance($user, $record);
         }
 
         if ($record instanceof KCatatanKeuanganPub) {
             return $record->user_id_user === $user->id_user
-                || ($this->isKadiv($user)
-                    && $user->karyawan?->divisi_id_divisi === $record->divisi_id_divisi);
+                || $this->canViewSameDivisionFinance($user, $record);
         }
 
         return false;
+    }
+
+    /**
+     * Kadiv and staff with finance_access may read finance files for their own
+     * division. Finance-access staff are intentionally still division-scoped.
+     */
+    private function canViewSameDivisionFinance(User2 $user, Model $record): bool
+    {
+        $divisionId = $user->karyawan?->divisi_id_divisi;
+
+        if ($divisionId === null || $divisionId !== ($record->divisi_id_divisi ?? null)) {
+            return false;
+        }
+
+        return $this->isKadiv($user) || $user->isCindyFinanceStaff();
     }
 
     private function canViewMessage(User2 $user, Model $record, bool $isExecutive): bool

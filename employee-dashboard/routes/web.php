@@ -536,19 +536,19 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
         ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.lembarKehadiran.simpan');
     Route::post('/kehadiran/{attendance}/konfirmasi-alpha', [HrdAttendanceController::class, 'confirmAlpha'])
-        ->middleware('throttle:submit-form')
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.kehadiran.confirmAlpha');
     Route::post('/kehadiran/{attendance}/batal-konfirmasi', [HrdAttendanceController::class, 'cancelConfirmAlpha'])
-        ->middleware('throttle:submit-form')
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.kehadiran.cancelConfirmAlpha');
     Route::get('/surat-peringatan', [HrdAttendanceController::class, 'suratPeringatanPage'])
         ->middleware('throttle:pencarian')
         ->name('hrd.suratPeringatan.index');
     Route::post('/surat-peringatan/{suratPeringatan}/teruskan-legal', [HrdAttendanceController::class, 'forwardToLegal'])
-        ->middleware('throttle:submit-form')
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.suratPeringatan.forward');
     Route::post('/surat-peringatan/{suratPeringatan}/batalkan', [HrdAttendanceController::class, 'cancelSp'])
-        ->middleware('throttle:submit-form')
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.suratPeringatan.cancel');
 
     Route::get('/profile', function () {
@@ -650,11 +650,11 @@ Route::middleware(['auth', 'role:hrd,direksi', 'throttle:umum'])->prefix('hrd')-
 
     Route::get('/suratIzin', [HrdDashboardController::class, 'suratIzinPage']);
     Route::post('/suratIzin/{suratIzin}/acc', [HrdDashboardController::class, 'approveSuratIzin'])
-        ->middleware('throttle:submit-form');
+        ->middleware(['throttle:submit-form', 'deny.superadmin']);
     Route::post('/suratIzin/{suratIzin}/tolak', [HrdDashboardController::class, 'rejectSuratIzin'])
-        ->middleware('throttle:submit-form');
+        ->middleware(['throttle:submit-form', 'deny.superadmin']);
     Route::post('/tanda-tangan', [HrdSignatureController::class, 'upload'])
-        ->middleware('throttle:submit-form')
+        ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.signature.upload');
     Route::get('/tanda-tangan', [HrdSignatureController::class, 'show'])
         ->name('hrd.signature.show');
@@ -702,10 +702,10 @@ Route::get('/suratIzin', [HrdDashboardController::class, 'suratIzinPage'])
     ->middleware(['auth', 'role:hrd', 'throttle:pencarian'])
     ->name('hrd.suratIzin');
 Route::post('/suratIzin/{suratIzin}/acc', [HrdDashboardController::class, 'approveSuratIzin'])
-    ->middleware(['auth', 'role:hrd', 'throttle:submit-form'])
+    ->middleware(['auth', 'role:hrd', 'throttle:submit-form', 'deny.superadmin'])
     ->name('hrd.suratIzin.acc');
 Route::post('/suratIzin/{suratIzin}/tolak', [HrdDashboardController::class, 'rejectSuratIzin'])
-    ->middleware(['auth', 'role:hrd', 'throttle:submit-form'])
+    ->middleware(['auth', 'role:hrd', 'throttle:submit-form', 'deny.superadmin'])
     ->name('hrd.suratIzin.tolak');
 
 // Fallback Route (404 Not Found) -> Otomatis diarahkan ke dashboard masing-masing role dengan toast
