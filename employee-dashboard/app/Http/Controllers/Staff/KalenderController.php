@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Staff;
 use App\Http\Controllers\Controller;
 use App\Models\CalendarNote;
 use App\Models\Divisi;
+use App\Models\Holiday;
 use App\Models\Karyawan;
 use App\Models\SuratIzin;
 use App\Models\Tugas;
 use App\Queries\KadivTugasQuery;
 use App\Queries\StaffTugasQuery;
+use App\Services\NationalHolidayService;
+use App\Support\DivisionPalette;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -224,6 +227,8 @@ class KalenderController extends Controller
             }
         }
 
+        $events = array_merge($events, $this->holidayEvents($start, $end));
+
         return response()->json([
             'message' => 'Data event kalender staff',
             'data' => $events,
@@ -416,6 +421,8 @@ class KalenderController extends Controller
             ];
         }
 
+        $events = array_merge($events, $this->holidayEvents($start, $end));
+
         return response()->json(['data' => $events]);
     }
 
@@ -521,6 +528,8 @@ class KalenderController extends Controller
                 ],
             ];
         }
+
+        $events = array_merge($events, $this->holidayEvents($start, $end));
 
         return response()->json([
             'message' => 'Data event kalender divisi',
@@ -661,6 +670,8 @@ class KalenderController extends Controller
                 ],
             ];
         }
+
+        $events = array_merge($events, $this->holidayEvents($start, $end));
 
         return response()->json(['data' => $events]);
     }
@@ -814,6 +825,8 @@ class KalenderController extends Controller
                 ],
             ];
         }
+
+        $events = array_merge($events, $this->holidayEvents($start, $end));
 
         return response()->json([
             'message' => 'Data event kalender HRD',
@@ -978,7 +991,72 @@ class KalenderController extends Controller
             ];
         }
 
+        $events = array_merge($events, $this->holidayEvents($start, $end));
+
         return response()->json(['data' => $events]);
+    }
+
+    /**
+     * National holidays / joint leave for the visible calendar range.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function holidayEvents(?string $start, ?string $end): array
+    {
+        $startDate = $start ? Carbon::parse($start)->startOfDay() : null;
+        $endDate = $end ? Carbon::parse($end)->endOfDay() : null;
+
+        if ($startDate && $endDate) {
+            app(NationalHolidayService::class)->ensureYears(
+                range($startDate->year, $endDate->year)
+            );
+        }
+
+        $query = Holiday::query()->whereIn('type', Holiday::DAY_OFF_TYPES);
+
+        if ($startDate) {
+            $query->whereDate('date', '>=', $startDate->toDateString());
+        }
+
+        if ($endDate) {
+            $query->whereDate('date', '<=', $endDate->toDateString());
+        }
+
+        return $query->orderBy('date')->get()->map(function (Holiday $holiday): array {
+            $palette = DivisionPalette::HOLIDAY;
+            $typeLabel = $holiday->type === Holiday::TYPE_JOINT_LEAVE ? 'Cuti Bersama' : 'Libur Nasional';
+            $dateLabel = $holiday->date->copy()->locale('id')->isoFormat('dddd, D MMMM Y');
+
+            return [
+                'id' => 'HOLIDAY-'.$holiday->id,
+                'title' => $holiday->name,
+                'start' => $holiday->date->toDateString(),
+                'allDay' => true,
+                'backgroundColor' => $palette['fill'],
+                'borderColor' => $palette['border'],
+                'textColor' => $palette['text'],
+                'extendedProps' => [
+                    'type' => 'holiday',
+                    'holiday_id' => $holiday->id,
+                    'holiday_type' => $holiday->type,
+                    'type_label' => $typeLabel,
+                    'judul_murni' => $holiday->name,
+                    'divisi_nama' => 'Hari Libur',
+                    'status' => 'libur',
+                    'status_label' => $typeLabel,
+                    'dot_color' => $palette['dot'],
+                    'deskripsi' => $holiday->type === Holiday::TYPE_JOINT_LEAVE
+                        ? 'Cuti bersama.'
+                        : 'Hari libur nasional.',
+                    'deadline_label' => $dateLabel,
+                    'tanggal_dibuat' => $dateLabel,
+                    'has_submission' => false,
+                    'submission_date' => null,
+                    'detail_url' => null,
+                    'holiday_date' => $holiday->date->toDateString(),
+                ],
+            ];
+        })->all();
     }
 
     private function validateDateRange(Request $request): void

@@ -106,10 +106,11 @@ class NationalHolidayServiceTest extends TestCase
         $this->assertSame(2, $count);
         $this->assertSame(['Natal 2025'], Holiday::whereYear('date', 2025)->pluck('name')->all());
         $this->assertEqualsCanonicalizing(
-            ['Tahun Baru 2026 Masehi', 'Hari Proklamasi Kemerdekaan RI'],
+            ['Data lama', 'Tahun Baru 2026 Masehi', 'Hari Proklamasi Kemerdekaan RI'],
             Holiday::whereYear('date', 2026)->pluck('name')->all()
         );
         $this->assertSame(2, Holiday::whereYear('date', 2026)->where('source', 'api')->count());
+        $this->assertSame(1, Holiday::whereYear('date', 2026)->where('source', 'manual')->count());
     }
 
     public function test_a_failed_sync_keeps_the_existing_rows(): void

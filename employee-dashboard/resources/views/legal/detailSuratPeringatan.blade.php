@@ -67,6 +67,17 @@
                 @endif
             </div>
 
+            @if (! ($evidenceValid ?? true) && in_array($suratPeringatan->status, ['diteruskan_legal', 'diterbitkan', 'selesai'], true))
+                <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    Bukti alpha untuk SP ini sudah berubah (mis. izin disetujui atau absensi dikoreksi).
+                    @if ($suratPeringatan->status === 'diteruskan_legal')
+                        Kembalikan SP ini ke HRD untuk ditinjau sebelum menerbitkan.
+                    @else
+                        SP sudah final; catat temuan ini untuk ditinjau HRD/Legal.
+                    @endif
+                </div>
+            @endif
+
             <h3 class="mb-2 text-sm font-medium text-slate-800">Bukti Kehadiran Periode Alpha</h3>
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="overflow-x-auto">
@@ -115,13 +126,19 @@
 
             @if ($suratPeringatan->status === 'diteruskan_legal')
                 <div class="mt-5 grid gap-5 lg:grid-cols-2">
-                    <form method="POST" action="{{ route('legal.suratPeringatan.issue', $suratPeringatan) }}" enctype="multipart/form-data" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
-                        @csrf
-                        <h3 class="text-sm font-medium text-slate-800">Terbitkan SP</h3>
-                        <input type="file" name="file" accept="application/pdf" required
-                            class="mt-3 block w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#EAF4F8] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#146C94]" />
-                        <button type="submit" class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Unggah & Terbitkan</button>
-                    </form>
+                    @if ($evidenceValid ?? true)
+                        <form method="POST" action="{{ route('legal.suratPeringatan.issue', $suratPeringatan) }}" enctype="multipart/form-data" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
+                            @csrf
+                            <h3 class="text-sm font-medium text-slate-800">Terbitkan SP</h3>
+                            <input type="file" name="file" accept="application/pdf" required
+                                class="mt-3 block w-full rounded-lg border border-[#D5DEE3] px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-[#EAF4F8] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-[#146C94]" />
+                            <button type="submit" class="mt-3 inline-flex h-9 items-center rounded-lg bg-[#146C94] px-4 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Unggah & Terbitkan</button>
+                        </form>
+                    @else
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
+                            Penerbitan dikunci karena bukti alpha tidak lagi valid. Kembalikan SP ke HRD untuk ditinjau.
+                        </div>
+                    @endif
 
                     <form method="POST" action="{{ route('legal.suratPeringatan.return', $suratPeringatan) }}" class="rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-sm">
                         @csrf

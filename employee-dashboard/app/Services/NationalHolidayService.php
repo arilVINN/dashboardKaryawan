@@ -81,7 +81,11 @@ class NationalHolidayService
         }
 
         return DB::transaction(function () use ($year, $holidays) {
-            Holiday::query()->whereYear('date', $year)->delete();
+            // Only API rows are replaced; manually entered holidays stay intact.
+            Holiday::query()
+                ->whereYear('date', $year)
+                ->where('source', 'api')
+                ->delete();
 
             $now = now();
 
@@ -131,6 +135,7 @@ class NationalHolidayService
         // Resync when obsolete row types (e.g. old observances) are present.
         $hasObsoleteRows = Holiday::query()
             ->whereYear('date', $year)
+            ->where('source', 'api')
             ->whereNotIn('type', Holiday::DAY_OFF_TYPES)
             ->exists();
 

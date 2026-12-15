@@ -89,21 +89,21 @@
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
                                         @if (in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
                                             <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                                <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
-                                                    @csrf
-                                                    <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">{{ $sp->status === 'kembali_ke_hrd' ? 'Teruskan Lagi ke Legal' : 'Teruskan ke Legal' }}</button>
-                                                </form>
-                                                @if ($sp->status === 'kandidat')
-                                                    <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
+                                                @if ($sp->evidence_valid ?? true)
+                                                    <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
+                                                        @csrf
+                                                        <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">{{ $sp->status === 'kembali_ke_hrd' ? 'Teruskan Lagi ke Legal' : 'Teruskan ke Legal' }}</button>
+                                                    </form>
+                                                @else
+                                                    <span class="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700">Bukti alpha tidak valid</span>
                                                 @endif
+                                                <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
                                             </div>
-                                            @if ($sp->status === 'kandidat')
-                                                <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
-                                                    @csrf
-                                                    <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
-                                                    <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
-                                                </form>
-                                            @endif
+                                            <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
+                                                @csrf
+                                                <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
+                                                <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
+                                            </form>
                                         @else
                                             <span class="text-xs text-slate-400">—</span>
                                         @endif

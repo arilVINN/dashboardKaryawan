@@ -12,6 +12,7 @@ use App\Models\SuratIzin;
 use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
+use App\Services\SuratPeringatanService;
 use App\Support\StatusPalette;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -267,68 +268,111 @@ class HrdAttendanceController extends Controller
             return back()->withErrors(['rows' => 'Ada karyawan yang belum mulai bekerja / sudah keluar pada tanggal ini.'])->withInput();
         }
 
+        $rowEmployeeIds = array_column($validated['rows'], 'karyawan_id');
         $izinMap = $this->approvedIzinForDate($date);
-        $changedIds = [];
+        $finalSpEmployeeIds = SuratPeringatan::query()
+            ->whereIn('status', [SuratPeringatan::STATUS_DITERBITKAN, SuratPeringatan::STATUS_SELESAI])
+            ->whereIn('karyawan_id_karyawan', $rowEmployeeIds)
+            ->whereDate('trigger_start', '<=', $date->toDateString())
+            ->whereDate('trigger_end', '>=', $date->toDateString())
+            ->pluck('karyawan_id_karyawan')
+            ->unique()
+            ->values()
+            ->all();
 
-        DB::transaction(function () use ($validated, $date, $izinMap, &$changedIds) {
+        if ($finalSpEmployeeIds !== []) {
+            $existingFinal = Attendance::query()
+                ->whereIn('karyawan_id_karyawan', $finalSpEmployeeIds)
+                ->whereDate('date', $date->toDateString())
+                ->get()
+                ->keyBy('karyawan_id_karyawan');
+
             foreach ($validated['rows'] as $row) {
-                $karyawanId = $row['karyawan_id'];
-                $izin = $izinMap->get($karyawanId);
-
-                if ($izin !== null) {
+                // Izin-locked rows are never written by the sheet, so a
+                // locked disabled input cannot trigger a false conflict.
+                if ($izinMap->has($row['karyawan_id']) || ! in_array($row['karyawan_id'], $finalSpEmployeeIds, true)) {
                     continue;
                 }
 
-                $attendance = Attendance::query()
-                    ->where('karyawan_id_karyawan', $karyawanId)
-                    ->whereDate('date', $date->toDateString())
-                    ->first() ?: new Attendance([
-                        'karyawan_id_karyawan' => $karyawanId,
-                        'date' => $date->toDateString(),
-                    ]);
+                $existing = $existingFinal->get($row['karyawan_id']);
+                if ($existing && $this->sheetRowMatches($existing, $row)) {
+                    continue;
+                }
 
-                $newValues = [
-                    'status' => $row['status'],
-                    'clock_in' => $row['clock_in'] ?? null,
-                    'clock_out' => $row['clock_out'] ?? null,
-                    'keterangan' => $row['keterangan'] ?? null,
-                    'source' => 'manual_hr',
-                    'updated_by' => auth()->id(),
-                    'is_confirmed' => $row['status'] === 'alpha',
-                    'confirmed_by' => $row['status'] === 'alpha' ? auth()->id() : null,
-                    'confirmed_at' => $row['status'] === 'alpha' ? now() : null,
-                ];
+                return back()->withErrors([
+                    'rows' => 'Data karyawan pada tanggal ini tercakup SP yang sudah diterbitkan/selesai. Bukti SP final tidak dapat diubah dari lembar kehadiran.',
+                ])->withInput();
+            }
+        }
 
-                $changes = [];
-                foreach ($newValues as $field => $value) {
-                    $old = $attendance->getAttribute($field);
-                    $oldNorm = $old === null ? null : (string) $old;
-                    $newNorm = $value === null ? null : (string) $value;
-                    if ($oldNorm !== $newNorm) {
-                        $changes[$field] = ['old' => $oldNorm, 'new' => $newNorm];
+        $changedIds = [];
+
+        try {
+            DB::transaction(function () use ($validated, $date, $izinMap, &$changedIds, $reconciler, $finalSpEmployeeIds) {
+                foreach ($validated['rows'] as $row) {
+                    $karyawanId = $row['karyawan_id'];
+                    $izin = $izinMap->get($karyawanId);
+
+                    if ($izin !== null || in_array($karyawanId, $finalSpEmployeeIds, true)) {
+                        continue;
+                    }
+
+                    $attendance = Attendance::query()
+                        ->where('karyawan_id_karyawan', $karyawanId)
+                        ->whereDate('date', $date->toDateString())
+                        ->first() ?: new Attendance([
+                            'karyawan_id_karyawan' => $karyawanId,
+                            'date' => $date->toDateString(),
+                        ]);
+
+                    $newValues = [
+                        'status' => $row['status'],
+                        'clock_in' => $row['clock_in'] ?? null,
+                        'clock_out' => $row['clock_out'] ?? null,
+                        'keterangan' => $row['keterangan'] ?? null,
+                        'source' => 'manual_hr',
+                        'updated_by' => auth()->id(),
+                        'is_confirmed' => $row['status'] === 'alpha',
+                        'confirmed_by' => $row['status'] === 'alpha' ? auth()->id() : null,
+                        'confirmed_at' => $row['status'] === 'alpha' ? now() : null,
+                    ];
+
+                    $changes = [];
+                    foreach ($newValues as $field => $value) {
+                        $old = $attendance->getAttribute($field);
+                        $oldNorm = $old === null ? null : (string) $old;
+                        $newNorm = $value === null ? null : (string) $value;
+                        if ($oldNorm !== $newNorm) {
+                            $changes[$field] = ['old' => $oldNorm, 'new' => $newNorm];
+                        }
+                    }
+
+                    $attendance->fill($newValues);
+                    $attendance->save();
+
+                    if ($changes !== []) {
+                        AttendanceAuditLog::create([
+                            'attendance_id' => $attendance->id,
+                            'karyawan_id_karyawan' => $karyawanId,
+                            'date' => $date->toDateString(),
+                            'changes' => $changes,
+                            'user_id' => auth()->id(),
+                        ]);
+                        $changedIds[$karyawanId] = $newValues;
                     }
                 }
 
-                $attendance->fill($newValues);
-                $attendance->save();
+                // Same transaction as the sheet rows: an izin overlay, SP
+                // invalidation, and candidate detection cannot drift from the sheet.
+                $reconciler->reconcileRange($date, $date, array_column($validated['rows'], 'karyawan_id'));
+                $reconciler->invalidateStaleSuratPeringatan();
+                $reconciler->detectSpCandidates();
+            });
+        } catch (\Throwable $e) {
+            report($e);
 
-                if ($changes !== []) {
-                    AttendanceAuditLog::create([
-                        'attendance_id' => $attendance->id,
-                        'karyawan_id_karyawan' => $karyawanId,
-                        'date' => $date->toDateString(),
-                        'changes' => $changes,
-                        'user_id' => auth()->id(),
-                    ]);
-                    $changedIds[$karyawanId] = $newValues;
-                }
-            }
-        });
-
-        // Apply izin overlays to locked rows; manual rows are preserved.
-        $reconciler->reconcileRange($date, $date, array_column($validated['rows'], 'karyawan_id'));
-        $reconciler->pruneInvalidCandidates();
-        $reconciler->detectSpCandidates();
+            return back()->with('error', 'Gagal menyimpan lembar kehadiran. Tidak ada perubahan yang disimpan.')->withInput();
+        }
 
         foreach ($changedIds as $karyawanId => $values) {
             $label = StatusPalette::attendance($values['status'])['label'] ?? $values['status'];
@@ -342,6 +386,17 @@ class HrdAttendanceController extends Controller
 
         return redirect()->route('hrd.lembarKehadiran', ['date' => $date->toDateString()])
             ->with('success', 'Lembar kehadiran '.count($changedIds).' karyawan disimpan.');
+    }
+
+    private function sheetRowMatches(Attendance $existing, array $row): bool
+    {
+        $time = fn ($value) => filled($value) ? substr((string) $value, 0, 5) : null;
+        $text = fn ($value) => filled($value) ? (string) $value : null;
+
+        return $existing->status === $row['status']
+            && $time($existing->clock_in) === $time($row['clock_in'] ?? null)
+            && $time($existing->clock_out) === $time($row['clock_out'] ?? null)
+            && $text($existing->keterangan) === $text($row['keterangan'] ?? null);
     }
 
     private function sheetDate(Request $request): Carbon
@@ -439,6 +494,14 @@ class HrdAttendanceController extends Controller
             ->latest()
             ->paginate(15);
 
+        $suratPeringatans->getCollection()->transform(function (SuratPeringatan $sp) {
+            if (in_array($sp->status, SuratPeringatanService::HRD_DECIDABLE, true)) {
+                $sp->setAttribute('evidence_valid', $sp->hasValidEvidence());
+            }
+
+            return $sp;
+        });
+
         // Counted over the full table, not just the current page.
         $kandidatCount = SuratPeringatan::query()
             ->where('status', SuratPeringatan::STATUS_KANDIDAT)
@@ -449,37 +512,95 @@ class HrdAttendanceController extends Controller
 
     public function confirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)
     {
-        abort_unless($attendance->status === 'alpha' && ! $attendance->is_confirmed, 409, 'Data bukan alpha yang belum dikonfirmasi.');
+        $changed = DB::transaction(function () use ($attendance, $reconciler): bool {
+            $fresh = Attendance::query()
+                ->whereKey($attendance->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $attendance->update([
-            'is_confirmed' => true,
-            'confirmed_by' => auth()->id(),
-            'confirmed_at' => now(),
-        ]);
+            if ($fresh->status !== 'alpha' || $fresh->is_confirmed) {
+                return false;
+            }
 
-        $reconciler->detectSpCandidates();
+            $fresh->update([
+                'is_confirmed' => true,
+                'confirmed_by' => auth()->id(),
+                'confirmed_at' => now(),
+            ]);
+
+            AttendanceAuditLog::create([
+                'attendance_id' => $fresh->id,
+                'karyawan_id_karyawan' => $fresh->karyawan_id_karyawan,
+                'date' => $fresh->date->toDateString(),
+                'changes' => [
+                    'is_confirmed' => ['old' => '0', 'new' => '1'],
+                    'confirmed_by' => ['old' => null, 'new' => (string) auth()->id()],
+                    'confirmed_at' => ['old' => null, 'new' => now()->toDateTimeString()],
+                ],
+                'user_id' => auth()->id(),
+            ]);
+
+            $reconciler->detectSpCandidates();
+
+            return true;
+        });
+
+        abort_unless($changed, 409, 'Data bukan alpha yang belum dikonfirmasi.');
 
         return back()->with('success', 'Alpha dikonfirmasi.');
     }
 
-    public function cancelConfirmAlpha(Attendance $attendance)
+    public function cancelConfirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)
     {
-        abort_unless($attendance->is_confirmed, 409, 'Alpha belum dikonfirmasi.');
+        $changed = DB::transaction(function () use ($attendance, $reconciler): bool {
+            $fresh = Attendance::query()
+                ->whereKey($attendance->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $coveredBySp = SuratPeringatan::query()
-            ->where('karyawan_id_karyawan', $attendance->karyawan_id_karyawan)
-            ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
-            ->whereDate('trigger_start', '<=', $attendance->date)
-            ->whereDate('trigger_end', '>=', $attendance->date)
-            ->exists();
+            if ($fresh->status !== 'alpha' || ! $fresh->is_confirmed) {
+                return false;
+            }
 
-        abort_unless(! $coveredBySp, 409, 'Tanggal ini sudah masuk kandidat SP. Batalkan SP terlebih dahulu.');
+            $coveredByFinalSp = SuratPeringatan::query()
+                ->where('karyawan_id_karyawan', $fresh->karyawan_id_karyawan)
+                ->whereIn('status', [SuratPeringatan::STATUS_DITERBITKAN, SuratPeringatan::STATUS_SELESAI])
+                ->whereDate('trigger_start', '<=', $fresh->date->toDateString())
+                ->whereDate('trigger_end', '>=', $fresh->date->toDateString())
+                ->exists();
 
-        $attendance->update([
-            'is_confirmed' => false,
-            'confirmed_by' => null,
-            'confirmed_at' => null,
-        ]);
+            abort_if($coveredByFinalSp, 409, 'Tanggal ini sudah masuk SP yang diterbitkan/selesai. Bukti SP final tidak dapat diubah.');
+
+            $oldConfirmedBy = $fresh->confirmed_by;
+            $oldConfirmedAt = $fresh->confirmed_at?->toDateTimeString();
+
+            $fresh->update([
+                'is_confirmed' => false,
+                'confirmed_by' => null,
+                'confirmed_at' => null,
+            ]);
+
+            AttendanceAuditLog::create([
+                'attendance_id' => $fresh->id,
+                'karyawan_id_karyawan' => $fresh->karyawan_id_karyawan,
+                'date' => $fresh->date->toDateString(),
+                'changes' => [
+                    'is_confirmed' => ['old' => '1', 'new' => '0'],
+                    'confirmed_by' => ['old' => $oldConfirmedBy, 'new' => null],
+                    'confirmed_at' => ['old' => $oldConfirmedAt, 'new' => null],
+                ],
+                'user_id' => auth()->id(),
+            ]);
+
+            // An unconfirmed alpha invalidates candidate/returned SPs and
+            // sends a forwarded SP back to HRD in the same transaction.
+            // Issued SPs stay final (blocked above).
+            $reconciler->invalidateStaleSuratPeringatan();
+
+            return true;
+        });
+
+        abort_unless($changed, 409, 'Alpha belum dikonfirmasi.');
 
         return back()->with('success', 'Konfirmasi alpha dibatalkan.');
     }
@@ -501,14 +622,8 @@ class HrdAttendanceController extends Controller
         ]);
     }
 
-    public function forwardToLegal(Request $request, SuratPeringatan $suratPeringatan)
+    public function forwardToLegal(Request $request, SuratPeringatan $suratPeringatan, SuratPeringatanService $suratPeringatanService)
     {
-        abort_unless(
-            in_array($suratPeringatan->status, [SuratPeringatan::STATUS_KANDIDAT, SuratPeringatan::STATUS_KEMBALI_KE_HRD], true),
-            409,
-            'SP sudah diteruskan atau dibatalkan.'
-        );
-
         // Legal is a jabatan/divisi in this app, not a login role: forward to
         // the (first) active employee holding a legal position.
         $legal = Karyawan::query()
@@ -518,51 +633,36 @@ class HrdAttendanceController extends Controller
             ->get()
             ->first(fn (Karyawan $k) => $k->isLegal());
 
-        $suratPeringatan->update([
-            'status' => SuratPeringatan::STATUS_DITERUSKAN_LEGAL,
-            'forwarded_by' => auth()->id(),
-            'forwarded_to_legal_at' => now(),
-            'legal_karyawan_id_karyawan' => $legal?->id_karyawan,
-            'sp_number' => $suratPeringatan->sp_number ?: 'SP-'.$suratPeringatan->id,
-            // Clear the previous return note so it doesn't linger after
-            // re-forwarding.
-            'catatan' => null,
-            'issued_at' => null,
-            'file' => null,
-        ]);
+        if (! $legal) {
+            return back()->with('error', 'Belum ada karyawan Legal aktif. SP belum diteruskan.');
+        }
 
-        if ($legal?->user) {
+        $fresh = $suratPeringatanService->forward($suratPeringatan, (string) auth()->id(), $legal);
+        $fresh->loadMissing('karyawan');
+
+        if ($legal->user) {
             Notifikasi::create([
                 'id_notifikasi' => Notifikasi::generateId(),
                 'judul_notifikasi' => 'SP karyawan diteruskan ke Legal',
-                'isi_notif' => "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} ({$suratPeringatan->trigger_start?->format('d M Y')} s/d {$suratPeringatan->trigger_end?->format('d M Y')}) telah dikonfirmasi HRD dan diteruskan ke Legal.",
+                'isi_notif' => "Surat peringatan untuk {$fresh->karyawan?->nama} ({$fresh->trigger_start?->format('d M Y')} s/d {$fresh->trigger_end?->format('d M Y')}) telah dikonfirmasi HRD dan diteruskan ke Legal.",
                 'related_type' => Notifikasi::RELATED_SURAT_PERINGATAN,
-                'related_id' => (string) $suratPeringatan->id,
+                'related_id' => (string) $fresh->id,
                 'tanggal_notifikasi' => now()->toDateString(),
                 'user_id_user' => $legal->user->id_user,
             ]);
         }
 
-        return back()->with('success', 'SP diteruskan ke Legal'.($legal ? " ({$legal->nama})" : '').'.');
+        return back()->with('success', "SP diteruskan ke Legal ({$legal->nama}).");
     }
 
-    public function cancelSp(Request $request, SuratPeringatan $suratPeringatan)
+    public function cancelSp(Request $request, SuratPeringatan $suratPeringatan, SuratPeringatanService $suratPeringatanService)
     {
-        abort_unless(
-            in_array($suratPeringatan->status, [SuratPeringatan::STATUS_KANDIDAT, SuratPeringatan::STATUS_KEMBALI_KE_HRD], true),
-            409,
-            'SP yang sudah diteruskan tidak dapat dibatalkan dari sini.'
-        );
-
         $validated = $request->validate([
             'catatan' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $suratPeringatan->update([
-            'status' => SuratPeringatan::STATUS_DIBATALKAN,
-            'catatan' => $validated['catatan'] ?? null,
-        ]);
+        $suratPeringatanService->cancel($suratPeringatan, $validated['catatan'] ?? null);
 
-        return back()->with('success', 'Kandidat SP dibatalkan.');
+        return back()->with('success', 'SP dibatalkan.');
     }
 }

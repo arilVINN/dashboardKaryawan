@@ -9,9 +9,12 @@ use App\Models\SuratIzin;
 use App\Models\SuratPeringatan;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceReconciler
 {
+    public function __construct(private SuratPeringatanService $suratPeringatan) {}
+
     /**
      * Holiday dates (Y-m-d) that count as days off for the given range.
      *
@@ -186,38 +189,51 @@ class AttendanceReconciler
                 $start = $trigger[0]->date->toDateString();
                 $end = $trigger[$threshold - 1]->date->toDateString();
 
-                // Any existing SP covering the range blocks re-creation —
-                // including cancelled ones, otherwise an HR cancellation is
-                // silently undone on the next reconciliation run.
-                $alreadyCovered = SuratPeringatan::query()
-                    ->where('karyawan_id_karyawan', $karyawanId)
-                    ->where('trigger_start', '<=', $end)
-                    ->where('trigger_end', '>=', $start)
-                    ->exists();
+                $wasCreated = DB::transaction(function () use ($karyawanId, $trigger, $start, $end): bool {
+                    // Serialize candidate creation per employee. The scheduler
+                    // and HR sheet saves can run at the same time; without this
+                    // lock both would see "not covered" and create duplicates.
+                    if (! Karyawan::query()->whereKey($karyawanId)->lockForUpdate()->exists()) {
+                        return false;
+                    }
 
-                if ($alreadyCovered) {
-                    continue;
+                    // Any existing SP covering the range blocks re-creation —
+                    // including cancelled ones, otherwise an HR cancellation is
+                    // silently undone on the next reconciliation run.
+                    $alreadyCovered = SuratPeringatan::query()
+                        ->where('karyawan_id_karyawan', $karyawanId)
+                        ->where('trigger_start', '<=', $end)
+                        ->where('trigger_end', '>=', $start)
+                        ->exists();
+
+                    if ($alreadyCovered) {
+                        return false;
+                    }
+
+                    $level = min(3, SuratPeringatan::query()
+                        ->where('karyawan_id_karyawan', $karyawanId)
+                        ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+                        ->count() + 1);
+
+                    $firstConfirmed = collect($trigger)->first(fn (Attendance $a) => $a->confirmed_by);
+
+                    SuratPeringatan::create([
+                        'karyawan_id_karyawan' => $karyawanId,
+                        'level' => $level,
+                        'status' => SuratPeringatan::STATUS_KANDIDAT,
+                        'trigger_start' => $start,
+                        'trigger_end' => $end,
+                        'attendance_ids' => collect($trigger)->pluck('id')->values()->all(),
+                        'confirmed_by' => $firstConfirmed?->confirmed_by,
+                        'confirmed_at' => $firstConfirmed?->confirmed_at,
+                    ]);
+
+                    return true;
+                });
+
+                if ($wasCreated) {
+                    $created++;
                 }
-
-                $level = min(3, SuratPeringatan::query()
-                    ->where('karyawan_id_karyawan', $karyawanId)
-                    ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
-                    ->count() + 1);
-
-                $firstConfirmed = collect($trigger)->first(fn (Attendance $a) => $a->confirmed_by);
-
-                SuratPeringatan::create([
-                    'karyawan_id_karyawan' => $karyawanId,
-                    'level' => $level,
-                    'status' => SuratPeringatan::STATUS_KANDIDAT,
-                    'trigger_start' => $start,
-                    'trigger_end' => $end,
-                    'attendance_ids' => collect($trigger)->pluck('id')->values()->all(),
-                    'confirmed_by' => $firstConfirmed?->confirmed_by,
-                    'confirmed_at' => $firstConfirmed?->confirmed_at,
-                ]);
-
-                $created++;
             }
         }
 
@@ -225,43 +241,72 @@ class AttendanceReconciler
     }
 
     /**
-     * Cancel pending candidates whose evidence is no longer confirmed alpha
-     * (e.g. HRD approved an izin after the candidate was created). Only
-     * candidates are pruned; forwarded/issued SPs are left for HRD/Legal.
+     * Reconcile SP states with their attendance evidence:
+     *  - candidate / returned-to-HRD  -> cancelled
+     *  - forwarded to Legal           -> returned to HRD for review
+     *  - issued / completed           -> left untouched; the detail page flags
+     *                                    the stale evidence for human review.
+     */
+    public function invalidateStaleSuratPeringatan(): int
+    {
+        $changed = 0;
+
+        $ids = SuratPeringatan::query()
+            ->whereIn('status', [
+                SuratPeringatan::STATUS_KANDIDAT,
+                SuratPeringatan::STATUS_KEMBALI_KE_HRD,
+                SuratPeringatan::STATUS_DITERUSKAN_LEGAL,
+            ])
+            ->pluck('id');
+
+        foreach ($ids as $id) {
+            $updated = DB::transaction(function () use ($id): bool {
+                $sp = SuratPeringatan::query()
+                    ->whereKey($id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $sp || ! in_array($sp->status, [
+                    SuratPeringatan::STATUS_KANDIDAT,
+                    SuratPeringatan::STATUS_KEMBALI_KE_HRD,
+                    SuratPeringatan::STATUS_DITERUSKAN_LEGAL,
+                ], true)) {
+                    return false;
+                }
+
+                if ($this->suratPeringatan->evidenceIsValid($sp, lock: true)) {
+                    return false;
+                }
+
+                if ($sp->status === SuratPeringatan::STATUS_DITERUSKAN_LEGAL) {
+                    $sp->update([
+                        'status' => SuratPeringatan::STATUS_KEMBALI_KE_HRD,
+                        'catatan' => 'Dikembalikan otomatis ke HRD: bukti alpha sudah tidak valid (mis. izin disetujui atau absensi dikoreksi).',
+                    ]);
+                } else {
+                    $sp->update([
+                        'status' => SuratPeringatan::STATUS_DIBATALKAN,
+                        'catatan' => 'Dibatalkan otomatis: bukti alpha sudah tidak valid (mis. izin disetujui atau absensi dikoreksi).',
+                    ]);
+                }
+
+                return true;
+            });
+
+            if ($updated) {
+                $changed++;
+            }
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Backward-compatible alias used by older callers/tests.
      */
     public function pruneInvalidCandidates(): int
     {
-        $pruned = 0;
-
-        $candidates = SuratPeringatan::query()
-            ->where('status', SuratPeringatan::STATUS_KANDIDAT)
-            ->get();
-
-        foreach ($candidates as $sp) {
-            $ids = $sp->attendance_ids ?? [];
-
-            if ($ids === []) {
-                continue;
-            }
-
-            $stillValid = Attendance::query()
-                ->whereIn('id', $ids)
-                ->where('status', 'alpha')
-                ->where('is_confirmed', true)
-                ->count();
-
-            if ($stillValid >= count($ids)) {
-                continue;
-            }
-
-            $sp->update([
-                'status' => SuratPeringatan::STATUS_DIBATALKAN,
-                'catatan' => 'Dibatalkan otomatis: bukti alpha sudah tidak valid (mis. izin disetujui).',
-            ]);
-            $pruned++;
-        }
-
-        return $pruned;
+        return $this->invalidateStaleSuratPeringatan();
     }
 
     /**

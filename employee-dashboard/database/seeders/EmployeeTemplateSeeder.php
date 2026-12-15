@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Hash;
  * TEMPLATE seeder untuk menambah karyawan + akun login secara manual.
  *
  * Cara pakai:
- *   1. Ubah 5 data contoh di array $rows (tambahkan/hapus baris sesuai perlu).
+ *   1. Isi array $rows di bawah (tambahkan baris sesuai perlu).
  *   2. Jalankan: php artisan db:seed --class=EmployeeTemplateSeeder
  *
  * ID karyawan (KR001, KR002, ...) dan ID user (US001, ...) dibuat OTOMATIS,
@@ -33,115 +33,14 @@ class EmployeeTemplateSeeder extends Seeder
 {
     /**
      * ─────────────────────────────────────────────────────────────────────
-     * 5 DATA CONTOH — ubah namanya, username, divisi, dan jabatannya.
+     * Isi array di bawah dengan data karyawan yang ingin dibuat.
      *
-     * - Hapus satu blok [...] untuk melewati baris tersebut.
      * - Field wajib: nama, username, role, divisi, jabatan.
      * - Field opsional: password (default pass123), jenis_kelamin,
      *   email, no_telepon, tanggal_masuk.
      * ─────────────────────────────────────────────────────────────────────
      */
-    private array $rows = [
-        [
-            'nama' => 'Yovita Aryani, S.TP., M.P.',
-            'username' => 'yovita',
-            'password' => 'pass001',
-            'role' => 'staff',
-            'divisi' => 'PJ',
-            'jabatan' => 'Staff',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'Agnes Galih Chris Roseita',
-            'username' => 'agnes',
-            'password' => 'pass002',
-            'role' => 'hrd',
-            'divisi' => 'HR',
-            'jabatan' => 'HRD Manager',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'Vega Rossy Danang Pratama',
-            'username' => 'vega',
-            'password' => 'pass003',
-            'role' => 'staff',
-            'divisi' => 'MARKOM',
-            'jabatan' => 'Staff',
-            'jenis_kelamin' => 'Laki-laki',
-        ],
-        [
-            'nama' => 'Annisa Sholikhatul Fatih',
-            'username' => 'annisa',
-            'password' => 'pass004',
-            'role' => 'staff',
-            'divisi' => 'PJ',
-            'jabatan' => 'Manager',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'VINI ARUMSARI, S.P., M.',
-            'username' => 'vini',
-            'password' => 'pass005',
-            'role' => 'kadiv',
-            'divisi' => 'PJ',
-            'jabatan' => 'Kepala Divisi',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'Cindy Reta Qorinsa',
-            'username' => 'cindy',
-            'password' => 'pass006',
-            'role' => 'staff',
-            'divisi' => 'PB',
-            'jabatan' => 'Staff',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'Argha Yudha Prathama',
-            'username' => 'argha',
-            'password' => 'pass007',
-            'role' => 'staff',
-            'divisi' => 'PB',
-            'jabatan' => 'Staff',
-            'jenis_kelamin' => 'Laki-laki',
-        ],
-        [
-            'nama' => 'Mukhamad Miftakhul',
-            'username' => 'mukhamad',
-            'password' => 'pass008',
-            'role' => 'staff',
-            'divisi' => 'MARKOM',
-            'jabatan' => 'Staff',
-            'jenis_kelamin' => 'Laki-laki',
-        ],
-        [
-            'nama' => 'Durotur Rohma',
-            'username' => 'durotur',
-            'password' => 'pass009',
-            'role' => 'kadiv',
-            'divisi' => 'PB',
-            'jabatan' => 'Kepala Divisi',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-        [
-            'nama' => 'Test Admin',
-            'username' => 'testadmin',
-            'password' => 'pass010',
-            'role' => 'superadmin',
-            'divisi' => 'MGT',
-            'jabatan' => 'Superadmin',
-            'jenis_kelamin' => 'Laki-laki',
-        ],
-        [
-            'nama' => 'Bu Sari Handayani',
-            'username' => 'sarifin',
-            'password' => 'pass123',
-            'role' => 'kadiv',
-            'divisi' => 'FIN',
-            'jabatan' => 'Kepala Divisi Finance',
-            'jenis_kelamin' => 'Perempuan',
-        ],
-    ];
+    private array $rows = [];
 
     /*
      * Contoh baris KADIV — salin ke dalam $rows bila perlu:

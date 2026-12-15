@@ -32,7 +32,7 @@
                     </p>
                 </div>
 
-                <button type="button" onclick="openModal('modal-kirim-laporan')"
+                <button type="button" onclick="openCreateReportModal()"
                     class="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0097B2] px-4 text-[13px] font-medium text-white shadow-sm transition hover:bg-[#008199] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
                         aria-hidden="true">
@@ -186,6 +186,22 @@
                                         @endif
                                     </td>
                                     <td class="whitespace-nowrap px-4 py-3">
+                                        @if ($item->status_verifikasi === \App\Models\KLabaRugi::STATUS_PERLU_REVISI)
+                                            <button type="button" onclick="openRevisionModal(this)"
+                                                data-revisi-url="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi.revisi' : 'kadiv.laporanLabaRugi.revisi', $item) }}"
+                                                data-periode="{{ $item->periode }}"
+                                                data-minggu="{{ $item->minggu_ke }}"
+                                                data-tanggal-mulai="{{ $item->tanggal_mulai?->toDateString() }}"
+                                                data-tanggal-selesai="{{ $item->tanggal_selesai?->toDateString() }}"
+                                                data-pendapatan-operasional="{{ $item->pendapatan_operasional ?? 0 }}"
+                                                data-pendapatan-non-operasional="{{ $item->pendapatan_non_operasional ?? 0 }}"
+                                                data-beban-operasional="{{ $item->beban_operasional ?? 0 }}"
+                                                data-beban-non-operasional="{{ $item->beban_non_operasional ?? 0 }}"
+                                                data-catatan="{{ $item->catatan }}"
+                                                class="mr-1.5 inline-flex h-8 items-center rounded-lg border border-[#F5A3A3] bg-[#FDE0E0] px-2.5 text-[12px] font-semibold text-[#B91C1C] transition hover:bg-[#FBD5D5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]">
+                                                Revisi
+                                            </button>
+                                        @endif
                                         <button type="button" onclick="openReportDetailModal(this)"
                                             data-date-range="{{ \App\Helpers\FormatTanggal::rentang($item->tanggal_mulai, $item->tanggal_selesai) }}"
                                             data-week="{{ $item->minggu_ke }}"
@@ -258,8 +274,8 @@
             <div class="modal-panel-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#E2E8EC] bg-white p-5 shadow-xl">
             <div class="flex items-start justify-between gap-4 border-b border-[#E2E8EC] pb-4">
                 <div>
-                    <h3 class="text-[16px] font-semibold text-[#172B36]">Kirim laporan mingguan</h3>
-                    <p class="mt-0.5 text-[12px] text-[#4B5563]">Laporan akan dikirim ke Finance untuk diverifikasi.</p>
+                    <h3 id="report-modal-title" class="text-[16px] font-semibold text-[#172B36]">Kirim laporan mingguan</h3>
+                    <p id="report-modal-subtitle" class="mt-0.5 text-[12px] text-[#4B5563]">Laporan akan dikirim ke Finance untuk diverifikasi.</p>
                 </div>
                 <button type="button" onclick="closeModal('modal-kirim-laporan')" aria-label="Tutup dialog"
                     class="rounded-lg p-1 text-[#4B5563] transition hover:bg-[#F5FAFC] hover:text-[#172B36]">
@@ -270,7 +286,9 @@
                 </button>
             </div>
 
-            <form method="POST" action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi.store' : 'kadiv.laporanLabaRugi.store') }}" enctype="multipart/form-data"
+            <form method="POST" id="report-modal-form"
+                data-store-url="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi.store' : 'kadiv.laporanLabaRugi.store') }}"
+                action="{{ route(auth()->user()?->isCindyFinanceStaff() ? 'staff.laporanLabaRugi.store' : 'kadiv.laporanLabaRugi.store') }}" enctype="multipart/form-data"
                 class="mt-4 space-y-4">
                 @csrf
 
@@ -385,11 +403,12 @@
                 </div>
 
                 <div>
-                    <label for="bukti_laporan" class="mb-1 block text-[12px] font-medium text-[#4B5563]">
+                    <label for="bukti_laporan" id="bukti-laporan-label" class="mb-1 block text-[12px] font-medium text-[#4B5563]">
                         Upload file laporan / rekap (PDF/Excel, wajib)
                     </label>
                     <input type="file" id="bukti_laporan" name="bukti_laporan" accept=".pdf,.xlsx,.xls,.jpg,.jpeg,.png" required
                         class="w-full cursor-pointer text-[12px] text-[#4B5563] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F5FAFC] file:px-4 file:py-2 file:text-[12px] file:font-medium file:text-[#172B36] hover:file:bg-[#EAF4F8]">
+                    <p id="report-modal-file-note" class="mt-1 hidden text-[11px] text-[#64748B]">Biarkan kosong untuk mempertahankan file bukti sebelumnya.</p>
                 </div>
 
                 <div>
@@ -403,7 +422,7 @@
                         class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
                         Batal
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="report-modal-submit"
                         class="inline-flex h-9 items-center rounded-lg bg-[#0097B2] px-4 text-[12px] font-medium text-white shadow-sm transition hover:bg-[#008199]">
                         Kirim laporan
                     </button>
@@ -613,30 +632,63 @@
             openModal('modal-report-detail');
         }
 
-            const statusMap = {
-                disetujui: ['Terverifikasi', 'border-[#7DD3C8] bg-[#D5F3F0] text-[#0D9488]'],
-                perlu_revisi: ['Perlu revisi', 'border-[#F5A3A3] bg-[#FDE0E0] text-[#B91C1C]'],
-                menunggu: ['Menunggu', 'border-[#F5C85C] bg-[#FEF0C3] text-[#B45309]'],
-            };
-            const meta = statusMap[data.status] || statusMap.menunggu;
-            const status = document.getElementById('report-detail-status');
-            status.textContent = meta[0];
-            status.className = 'mt-1 inline-flex items-center rounded-md border px-2 py-0.5 text-[12px] font-medium ' + meta[1];
+        const reportForm = document.getElementById('report-modal-form');
+        const reportDefaults = {
+            periode: document.getElementById('periode').value,
+            minggu_ke: document.getElementById('minggu_ke').value,
+            tanggal_mulai: document.getElementById('tanggal_mulai').value,
+            tanggal_selesai: document.getElementById('tanggal_selesai').value,
+        };
 
-            const file = document.getElementById('report-detail-file');
-            const empty = document.getElementById('report-detail-file-empty');
-            if (data.file) {
-                file.href = data.file;
-                file.classList.remove('hidden');
-                file.classList.add('inline-flex');
-                empty.classList.add('hidden');
-            } else {
-                file.classList.add('hidden');
-                file.classList.remove('inline-flex');
-                empty.classList.remove('hidden');
-            }
+        function resetReportModal() {
+            reportForm.action = reportForm.dataset.storeUrl;
+            document.getElementById('report-modal-title').textContent = 'Kirim laporan mingguan';
+            document.getElementById('report-modal-subtitle').textContent = 'Laporan akan dikirim ke Finance untuk diverifikasi.';
+            document.getElementById('report-modal-submit').textContent = 'Kirim laporan';
+            document.getElementById('bukti-laporan-label').textContent = 'Upload file laporan / rekap (PDF/Excel, wajib)';
+            document.getElementById('bukti_laporan').required = true;
+            document.getElementById('report-modal-file-note').classList.add('hidden');
+            document.getElementById('periode').value = reportDefaults.periode;
+            document.getElementById('minggu_ke').value = reportDefaults.minggu_ke;
+            document.getElementById('tanggal_mulai').value = reportDefaults.tanggal_mulai;
+            document.getElementById('tanggal_selesai').value = reportDefaults.tanggal_selesai;
+            document.getElementById('pendapatan_operasional').value = 0;
+            document.getElementById('pendapatan_non_operasional').value = 0;
+            document.getElementById('beban_operasional').value = 0;
+            document.getElementById('beban_non_operasional').value = 0;
+            document.getElementById('bukti_laporan').value = '';
+            document.getElementById('catatan').value = '';
+            calculateSummaryLabaRugi();
+        }
 
-            openModal('modal-report-detail');
+        function openCreateReportModal() {
+            resetReportModal();
+            openModal('modal-kirim-laporan');
+        }
+
+        function openRevisionModal(button) {
+            resetReportModal();
+            const data = button.dataset;
+            reportForm.action = data.revisiUrl;
+            document.getElementById('report-modal-title').textContent = 'Kirim revisi laporan mingguan';
+            document.getElementById('report-modal-subtitle').textContent = 'Perbaiki data laporan lalu kirim ulang ke Finance untuk diverifikasi.';
+            document.getElementById('report-modal-submit').textContent = 'Kirim revisi';
+            document.getElementById('bukti-laporan-label').textContent = 'Upload file laporan / rekap pengganti (opsional)';
+            document.getElementById('bukti_laporan').required = false;
+            document.getElementById('report-modal-file-note').classList.remove('hidden');
+
+            document.getElementById('periode').value = data.periode || '';
+            document.getElementById('minggu_ke').value = data.minggu || '1';
+            document.getElementById('tanggal_mulai').value = data.tanggalMulai || '';
+            document.getElementById('tanggal_selesai').value = data.tanggalSelesai || '';
+            document.getElementById('pendapatan_operasional').value = data.pendapatanOperasional || 0;
+            document.getElementById('pendapatan_non_operasional').value = data.pendapatanNonOperasional || 0;
+            document.getElementById('beban_operasional').value = data.bebanOperasional || 0;
+            document.getElementById('beban_non_operasional').value = data.bebanNonOperasional || 0;
+            document.getElementById('catatan').value = data.catatan || '';
+            calculateSummaryLabaRugi();
+
+            openModal('modal-kirim-laporan');
         }
     </script>
 

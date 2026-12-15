@@ -182,12 +182,15 @@
                                 <th class="px-5 py-3 font-medium">Jam</th>
                                 <th class="px-5 py-3 font-medium">Status</th>
                                 <th class="px-5 py-3 font-medium">Keterangan</th>
+                                @if ($canManage ?? true)
+                                    <th class="px-5 py-3 text-right font-medium">Aksi</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F5]">
                             @forelse ($attendances->groupBy(fn ($a) => $a->date?->toDateString() ?? '') as $dateKey => $dayAttendances)
                                 <tr class="bg-[#F8FAFC]">
-                                    <td colspan="4" class="px-5 py-2 text-xs font-semibold text-[#334155]">
+                                    <td colspan="{{ ($canManage ?? true) ? 5 : 4 }}" class="px-5 py-2 text-xs font-semibold text-[#334155]">
                                         {{ \Carbon\Carbon::parse($dateKey)->locale('id')->translatedFormat('l, d M Y') }}
                                         <span class="ml-2 font-normal text-slate-400">{{ $dayAttendances->count() }} data</span>
                                     </td>
@@ -224,11 +227,31 @@
                                             <div class="text-slate-500">Catatan: {{ $attendance->keterangan }}</div>
                                         @endif
                                     </td>
+                                    @if ($canManage ?? true)
+                                        <td class="px-5 py-3 text-right align-top">
+                                            @if ($attendance->status === 'alpha')
+                                                @if ($attendance->is_confirmed)
+                                                    <form method="POST" action="{{ route('hrd.kehadiran.cancelConfirmAlpha', $attendance) }}" class="inline"
+                                                        onsubmit="return confirm('Batalkan konfirmasi alpha untuk {{ $attendance->karyawan?->nama }}? SP yang belum terbit akan dibatalkan/dikembalikan ke HRD.')">
+                                                        @csrf
+                                                        <button type="submit" class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">Batalkan</button>
+                                                    </form>
+                                                @else
+                                                    <form method="POST" action="{{ route('hrd.kehadiran.confirmAlpha', $attendance) }}" class="inline">
+                                                        @csrf
+                                                        <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">Konfirmasi</button>
+                                                    </form>
+                                                @endif
+                                            @else
+                                                <span class="text-xs text-slate-300">—</span>
+                                            @endif
+                                        </td>
+                                    @endif
                                 </tr>
                                 @endforeach
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-6 py-12 text-center">
+                                    <td colspan="{{ ($canManage ?? true) ? 5 : 4 }}" class="px-6 py-12 text-center">
                                         <p class="text-sm text-slate-400">Belum ada data pada periode ini.</p>
                                         @if ($canManage ?? true)
                                             <a href="{{ route('hrd.lembarKehadiran') }}"

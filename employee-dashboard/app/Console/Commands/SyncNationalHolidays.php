@@ -15,6 +15,12 @@ class SyncNationalHolidays extends Command
 
     public function handle(NationalHolidayService $holidays): int
     {
+        if (! config('services.holiday.auto_sync')) {
+            $this->warn('Sinkronisasi hari libur dilewati (HOLIDAY_AUTO_SYNC=false).');
+
+            return self::SUCCESS;
+        }
+
         $year = $this->argument('year');
 
         if ($year !== null) {

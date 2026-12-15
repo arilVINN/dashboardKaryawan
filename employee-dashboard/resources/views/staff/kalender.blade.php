@@ -2320,6 +2320,22 @@
             `;
         }
 
+        function buildDayPopoverHolidayHtml(props, event) {
+            const title = props.judul_murni || event.title;
+            const label = props.type_label || 'Hari Libur';
+            const dotColor = props.dot_color || '#A39161';
+
+            return `
+                <div class="popover-event-row">
+                    <div class="popover-event-main">
+                        <span class="popover-event-dot" style="background-color: ${escapeHtml(dotColor)};"></span>
+                        <span class="popover-event-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
+                    </div>
+                    <div class="popover-event-flow">${escapeHtml(label)}</div>
+                </div>
+            `;
+        }
+
         function buildDayPopoverNoteHtml(event) {
             return `
                 <div class="flex items-center gap-2 min-w-0">
@@ -2514,6 +2530,24 @@
                         return { domNodes: [el] };
                     }
 
+                    // Tampilan Khusus Hari Libur
+                    if (props.type === 'holiday') {
+                        if (isList) {
+                            el.className = 'flex items-center gap-2 py-0.5 w-full';
+                            el.innerHTML = `
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#F4F1E6] text-[#5C4D14] shrink-0">${escapeHtml(props.type_label || 'Libur')}</span>
+                                <span class="font-bold text-[12px] text-[#5C4D14]" title="${escapeHtml(arg.event.title)}">${escapeHtml(arg.event.title)}</span>
+                            `;
+                        } else {
+                            el.className = 'w-full px-1.5 py-1 leading-snug flex items-center gap-1.5 overflow-hidden';
+                            el.innerHTML = `
+                                <span class="shrink-0 text-[10px] text-[#A39161]">★</span>
+                                <span class="font-semibold text-[11px] truncate text-[#5C4D14]" title="${escapeHtml(arg.event.title)}">${escapeHtml(arg.event.title)}</span>
+                            `;
+                        }
+                        return { domNodes: [el] };
+                    }
+
                     const divisiNama = props.divisi_nama || 'Divisi';
                     const pengirimNama = props.pengirim_nama || 'Kadiv';
                     const staffName = props.staff_nama || 'Staff';
@@ -2603,7 +2637,9 @@
                     if (info.el.closest('.fc-popover')) {
                         closeDayPopover({ focus: false });
                     }
-                    if (info.event.extendedProps?.type === 'note') {
+                    if (info.event.extendedProps?.type === 'holiday') {
+                        return;
+                    } else if (info.event.extendedProps?.type === 'note') {
                         openModalDetailNote(info.event);
                     } else {
                         lastEventTrigger =
@@ -2615,6 +2651,19 @@
                 eventDidMount: function(info) {
                     const props = info.event.extendedProps || {};
                     const isList = info.view.type.startsWith('list');
+
+                    if (props.type === 'holiday') {
+                        info.el.setAttribute('title', `${props.type_label || 'Hari Libur'}: ${info.event.title}`);
+                        info.el.style.cursor = 'default';
+
+                        if (info.el.closest('.fc-popover-body')) {
+                            const main = info.el.querySelector('.fc-event-main') || info.el;
+                            main.innerHTML = buildDayPopoverHolidayHtml(props, info.event);
+                            setTimeout(decorateDayPopover, 0);
+                        }
+
+                        return;
+                    }
 
                     if (props.type === 'note') {
                         info.el.setAttribute('title', `Catatan: ${info.event.title}`);

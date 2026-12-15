@@ -292,4 +292,52 @@ class LegalAttendanceAccessTest extends TestCase
             ->assertRedirect();
         $this->assertSame(SuratPeringatan::STATUS_DITERUSKAN_LEGAL, $sp->fresh()->status);
     }
+
+    public function test_legal_issue_is_blocked_when_sp_evidence_is_no_longer_valid(): void
+    {
+        Storage::fake('private');
+        $sp = $this->makeForwardedSp('KRY-A');
+
+        Attendance::query()
+            ->where('karyawan_id_karyawan', 'KRY-A')
+            ->whereDate('date', '2026-12-08')
+            ->update(['status' => 'sakit', 'is_confirmed' => false]);
+
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.show', $sp))
+            ->assertOk()
+            ->assertSee('Bukti alpha untuk SP ini sudah berubah')
+            ->assertSee('Penerbitan dikunci');
+
+        $pdf = UploadedFile::fake()->createWithContent('sp.pdf', '%PDF-1.4 dummy');
+        $this->actingAs($this->legal)
+            ->post(route('legal.suratPeringatan.issue', $sp), ['file' => $pdf])
+            ->assertStatus(409);
+
+        $this->assertSame(SuratPeringatan::STATUS_DITERUSKAN_LEGAL, $sp->fresh()->status);
+        $this->assertCount(0, Storage::disk('private')->allFiles('surat_peringatan'));
+    }
+
+    public function test_hrd_can_cancel_returned_sp_from_the_list_and_route(): void
+    {
+        $sp = $this->makeForwardedSp('KRY-B');
+
+        $this->actingAs($this->legal)
+            ->post(route('legal.suratPeringatan.return', $sp), ['catatan' => 'bukti kurang lengkap'])
+            ->assertRedirect();
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Dikembalikan ke HRD')
+            ->assertSee(route('hrd.suratPeringatan.cancel', $sp), false)
+            ->assertSee('Batalkan');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'tidak dilanjutkan'])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
+    }
 }

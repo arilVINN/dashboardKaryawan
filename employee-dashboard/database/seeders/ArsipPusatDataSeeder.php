@@ -226,7 +226,7 @@ class ArsipPusatDataSeeder extends Seeder
             $data['created_at'] = now()->subDays(rand(1, 14))->subHours(rand(1, 12));
             $data['updated_at'] = $data['created_at'];
 
-            TowerDatabase::create($data);
+            TowerDatabase::firstOrCreate(['nama' => $data['nama']], $data);
             $insertedCount++;
         }
 
