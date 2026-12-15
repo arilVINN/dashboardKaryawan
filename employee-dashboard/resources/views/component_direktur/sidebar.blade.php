@@ -72,6 +72,7 @@
             || request()->is('pusat-data*')
             || request()->is('profile*')
             || request()->is('kalender-konten*')
+            || request()->is('tracking-event*')
             || request()->is('tracking-buku*')
             || request()->is('tracking-jurnal*');
     @endphp
@@ -244,6 +245,12 @@
                     <a href="{{ url('/kalender-konten') }}"
                         class="block px-3.5 py-2 rounded-lg transition {{ request()->is('kalender-konten*') ? $activeClass : $idleClass }}">
                         Kalender Konten
+                    </a>
+                @endif
+                @if (\App\Support\EventTrackingAccess::allows(auth()->user()))
+                    <a href="{{ url('/tracking-event') }}"
+                        class="block px-3.5 py-2 rounded-lg transition {{ request()->is('tracking-event*') ? $activeClass : $idleClass }}">
+                        Tracking Event
                     </a>
                 @endif
                 @if (\App\Support\BookTrackingAccess::allows(auth()->user()))

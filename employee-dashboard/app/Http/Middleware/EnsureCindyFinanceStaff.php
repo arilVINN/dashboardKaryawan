@@ -16,9 +16,7 @@ class EnsureCindyFinanceStaff
             return redirect()->route('login');
         }
 
-        $isCindy = strtolower(trim((string) $user->username)) === 'cindy';
-
-        if (! $isCindy) {
+        if (! $user->isCindyFinanceStaff()) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'message' => 'Forbidden.',

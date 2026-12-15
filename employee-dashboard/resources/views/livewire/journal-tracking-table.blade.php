@@ -154,12 +154,13 @@
         <div class="overflow-x-auto">
             @if ($activeTab === 'non_meira')
                 {{-- TABEL 1: NON-MEIRA --}}
-                <table class="min-w-[2350px] w-full text-left border-collapse">
+                <table class="min-w-[2450px] w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-[#D5DEE3] bg-[#EAF4F8] text-[11px] font-bold uppercase tracking-wider text-[#334155]">
                             <th class="px-4 py-3 w-12">No</th>
                             <th class="px-4 py-3 min-w-[200px]">Nama</th>
                             <th class="px-4 py-3 min-w-[120px]">No Invoice</th>
+                            <th class="px-4 py-3 min-w-[120px]">Receipt</th>
                             <th class="px-4 py-3 min-w-[190px]">Afiliasi</th>
                             <th class="px-4 py-3 min-w-[210px]">Alamat Email</th>
                             <th class="px-4 py-3 min-w-[260px]">Judul</th>
@@ -184,6 +185,10 @@
                             @php
                                 $loaUrl = $item->loa_file ? \App\Support\FileStorage::url($item->loa_file) : null;
                                 $loaName = $item->loa_file ? \App\Support\FileStorage::originalFilename($item->loa_file) : null;
+                                $invoiceUrl = $item->no_invoice ? \App\Support\FileStorage::url($item->no_invoice) : null;
+                                $invoiceName = $item->no_invoice ? \App\Support\FileStorage::originalFilename($item->no_invoice) : null;
+                                $receiptUrl = $item->receipt ? \App\Support\FileStorage::url($item->receipt) : null;
+                                $receiptName = $item->receipt ? \App\Support\FileStorage::originalFilename($item->receipt) : null;
                                 $tfUrl = $item->bukti_tf_file ? \App\Support\FileStorage::url($item->bukti_tf_file) : null;
                                 $tfName = $item->bukti_tf_file ? \App\Support\FileStorage::originalFilename($item->bukti_tf_file) : null;
                             @endphp
@@ -192,7 +197,20 @@
                                     {{ ($items->firstItem() ?? 1) + $loop->index }}
                                 </td>
                                 <td class="px-4 py-3.5 font-semibold text-slate-900">{{ $item->nama }}</td>
-                                <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">{{ $item->no_invoice ?: '-' }}</td>
+                                <td class="px-4 py-3.5 text-xs">
+                                    @if ($invoiceUrl)
+                                        <a href="{{ $invoiceUrl }}" target="_blank" title="{{ $invoiceName }}" class="text-[#146C94] hover:underline">{{ $invoiceName }}</a>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3.5 text-xs">
+                                    @if ($receiptUrl)
+                                        <a href="{{ $receiptUrl }}" target="_blank" title="{{ $receiptName }}" class="text-[#146C94] hover:underline">{{ $receiptName }}</a>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3.5 text-xs text-slate-700">{{ $item->afiliasi ?: '-' }}</td>
                                 <td class="px-4 py-3.5 text-xs text-slate-600 break-all">{{ $item->alamat_email ?: '-' }}</td>
                                 <td class="px-4 py-3.5 font-medium text-slate-800">{{ $item->judul }}</td>
@@ -315,7 +333,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="20" class="px-6 py-12 text-center text-sm text-slate-500">
+                                <td colspan="21" class="px-6 py-12 text-center text-sm text-slate-500">
                                     Belum ada data Non-Meira. Klik tombol <strong>+ Tambah Data Non-Meira</strong> untuk mulai menambahkan.
                                 </td>
                             </tr>
@@ -324,11 +342,12 @@
                 </table>
             @else
                 {{-- TABEL 2: MEIRA --}}
-                <table class="min-w-[1850px] w-full text-left border-collapse">
+                <table class="min-w-[1950px] w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-[#D5DEE3] bg-[#EAF4F8] text-[11px] font-bold uppercase tracking-wider text-[#334155]">
                             <th class="px-4 py-3 w-12">No</th>
                             <th class="px-4 py-3 min-w-[200px]">Nama</th>
+                            <th class="px-4 py-3 min-w-[120px]">No Invoice</th>
                             <th class="px-4 py-3 min-w-[130px]">Receipt</th>
                             <th class="px-4 py-3 min-w-[190px]">Afiliasi</th>
                             <th class="px-4 py-3 min-w-[210px]">Alamat Email</th>
@@ -349,6 +368,10 @@
                             @php
                                 $loaUrl = $item->loa_file ? \App\Support\FileStorage::url($item->loa_file) : null;
                                 $loaName = $item->loa_file ? \App\Support\FileStorage::originalFilename($item->loa_file) : null;
+                                $invoiceUrl = $item->no_invoice ? \App\Support\FileStorage::url($item->no_invoice) : null;
+                                $invoiceName = $item->no_invoice ? \App\Support\FileStorage::originalFilename($item->no_invoice) : null;
+                                $receiptUrl = $item->receipt ? \App\Support\FileStorage::url($item->receipt) : null;
+                                $receiptName = $item->receipt ? \App\Support\FileStorage::originalFilename($item->receipt) : null;
                                 $tfUrl = $item->bukti_tf_file ? \App\Support\FileStorage::url($item->bukti_tf_file) : null;
                                 $tfName = $item->bukti_tf_file ? \App\Support\FileStorage::originalFilename($item->bukti_tf_file) : null;
                             @endphp
@@ -357,7 +380,20 @@
                                     {{ ($items->firstItem() ?? 1) + $loop->index }}
                                 </td>
                                 <td class="px-4 py-3.5 font-semibold text-slate-900">{{ $item->nama }}</td>
-                                <td class="px-4 py-3.5 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">{{ $item->receipt ?: '-' }}</td>
+                                <td class="px-4 py-3.5 text-xs">
+                                    @if ($invoiceUrl)
+                                        <a href="{{ $invoiceUrl }}" target="_blank" title="{{ $invoiceName }}" class="text-[#146C94] hover:underline">{{ $invoiceName }}</a>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3.5 text-xs">
+                                    @if ($receiptUrl)
+                                        <a href="{{ $receiptUrl }}" target="_blank" title="{{ $receiptName }}" class="text-[#146C94] hover:underline">{{ $receiptName }}</a>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
                                 <td class="px-4 py-3.5 text-xs text-slate-700">{{ $item->afiliasi ?: '-' }}</td>
                                 <td class="px-4 py-3.5 text-xs text-slate-600 break-all">{{ $item->alamat_email ?: '-' }}</td>
                                 <td class="px-4 py-3.5 font-medium text-slate-800">{{ $item->judul }}</td>
@@ -460,7 +496,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="15" class="px-6 py-12 text-center text-sm text-slate-500">
+                                <td colspan="16" class="px-6 py-12 text-center text-sm text-slate-500">
                                     Belum ada data Meira. Klik tombol <strong>+ Tambah Data Meira</strong> untuk mulai menambahkan.
                                 </td>
                             </tr>
@@ -504,19 +540,25 @@
                             @error('nama') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                         </div>
 
-                        @if ($activeTab === 'non_meira')
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">No Invoice</label>
-                                <input type="text" wire:model="no_invoice" placeholder="Contoh: PA260001"
-                                    class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-[#146C94]">
-                            </div>
-                        @else
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Receipt</label>
-                                <input type="text" wire:model="receipt" placeholder="Contoh: PAJM26001"
-                                    class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-[#146C94]">
-                            </div>
-                        @endif
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">No Invoice</label>
+                            <input type="file" wire:model="no_invoice" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                            @if (!empty($existingFiles['no_invoice']))
+                                <p class="text-[11px] text-slate-500 mt-1">Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['no_invoice']) }}</p>
+                            @endif
+                            @error('no_invoice') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Receipt</label>
+                            <input type="file" wire:model="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                            @if (!empty($existingFiles['receipt']))
+                                <p class="text-[11px] text-slate-500 mt-1">Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['receipt']) }}</p>
+                            @endif
+                            @error('receipt') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Afiliasi</label>
@@ -625,8 +667,32 @@
                         </div>
                     </div>
 
-                    {{-- Upload LOA & Bukti TF --}}
+                    {{-- Upload No. Invoice, Receipt, LOA & Bukti TF --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">File No. Invoice</label>
+                            <input type="file" wire:model="no_invoice"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                            @if (!empty($existingFiles['no_invoice']))
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['no_invoice']) }}
+                                </p>
+                            @endif
+                            @error('no_invoice') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">File Receipt</label>
+                            <input type="file" wire:model="receipt"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                            @if (!empty($existingFiles['receipt']))
+                                <p class="text-[11px] text-slate-500 mt-1">
+                                    Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['receipt']) }}
+                                </p>
+                            @endif
+                            @error('receipt') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">File LOA</label>
                             <input type="file" wire:model="loa_file"

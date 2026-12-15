@@ -185,6 +185,20 @@
                                     @error('jabatanId') <p data-error class="{{ $errorText }}">{{ $message }}</p> @enderror
                                 </div>
 
+                                @if ($this->selectedJabatanRole === 'staff')
+                                    <div class="sm:col-span-2 rounded-lg border border-[#D5DEE3] bg-[#F8FAFB] px-3.5 py-3">
+                                        <label for="kf-finance-access" class="flex cursor-pointer items-start gap-3">
+                                            <input id="kf-finance-access" type="checkbox" role="switch" wire:model.live="financeAccess"
+                                                   class="mt-0.5 h-4 w-4 rounded border-[#AAB6BE] text-[#146C94] focus:ring-[#146C94]">
+                                            <span>
+                                                <span class="block text-[13px] font-medium text-[#172B36]">Aktifkan fitur keuangan</span>
+                                                <span class="mt-0.5 block text-[12px] text-[#4B5563]">Izinkan Staff mengakses menu keuangan divisi.</span>
+                                            </span>
+                                        </label>
+                                        @error('financeAccess') <p data-error class="{{ $errorText }}">{{ $message }}</p> @enderror
+                                    </div>
+                                @endif
+
                                 <div wire:ignore wire:key="dp-masuk-{{ $mode }}-{{ $karyawanId ?? 'new' }}">
                                     @include('components.karyawan-date-picker', [
                                         'name' => 'tanggalMasuk',

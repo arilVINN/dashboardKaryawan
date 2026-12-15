@@ -5,6 +5,7 @@ namespace App\Livewire\Hrd;
 use App\Models\Divisi;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Models\Role;
 use App\Services\EmployeeValidation;
 use App\Services\EmployeeWriteService;
 use App\Services\HrdProtectionService;
@@ -76,6 +77,8 @@ class KaryawanForm extends Component
 
     public string $jabatanResetNote = '';
 
+    public bool $financeAccess = false;
+
     // Akun login
     public bool $hasAccount = false;
 
@@ -122,6 +125,8 @@ class KaryawanForm extends Component
             $this->divisiId = $this->divisiTerkunci;
         }
 
+        $this->ensureStandardJabatans();
+
         if ($this->mode === 'edit') {
             $karyawan = Karyawan::with(['jabatanRef', 'divisi', 'user', 'lampiran'])->findOrFail($id);
             $this->karyawanId = $karyawan->id_karyawan;
@@ -143,6 +148,14 @@ class KaryawanForm extends Component
             }
             $this->jabatanId = $jabatanId ? (int) $jabatanId : null;
             $this->jabatanNama = (string) ($karyawan->jabatanRef?->nama ?? $karyawan->jabatan ?? '');
+            $this->financeAccess = (bool) $karyawan->finance_access;
+            $this->ensureStandardJabatans();
+
+            $role = strtolower((string) ($karyawan->user?->role?->nama_role ?? ''));
+            if (in_array($role, ['staff', 'kadiv'], true)) {
+                $this->jabatanId = $this->jabatanForRole($role);
+                $this->jabatanNama = $role === 'kadiv' ? 'Kepala Divisi' : 'Staff';
+            }
             $this->tanggalMasuk = ($karyawan->tanggal_masuk ?? $karyawan->tanggal_rekrut)?->toDateString();
             $this->tanggalAkhirKontrak = $karyawan->tanggal_akhir_kontrak?->toDateString();
             $this->pendidikan = (string) ($karyawan->pendidikan ?? '');
@@ -182,7 +195,18 @@ class KaryawanForm extends Component
             $this->jabatanResetNote = 'Jabatan direset karena divisi berubah.';
         }
 
+        $this->ensureStandardJabatans();
         $this->validateOnly('divisiId');
+    }
+
+    public function updatedJabatanId(): void
+    {
+        $selected = $this->jabatanOptions->firstWhere('id', (int) $this->jabatanId);
+        $this->jabatanNama = (string) ($selected['label'] ?? '');
+
+        if (($selected['role'] ?? null) !== 'staff') {
+            $this->financeAccess = false;
+        }
     }
 
     /**
@@ -286,6 +310,7 @@ class KaryawanForm extends Component
         $rules = EmployeeValidation::rules($this->mode === 'create', $this->karyawanId, true);
         $map = [
             'jabatan_id' => 'jabatanId',
+            'finance_access' => 'financeAccess',
             'divisi_id_divisi' => 'divisiId',
             'jenis_kelamin' => 'jenisKelamin',
             'tanggal_lahir' => 'tanggalLahir',
@@ -331,17 +356,42 @@ class KaryawanForm extends Component
             return collect();
         }
 
-        return Jabatan::query()
+        $options = Jabatan::query()
             ->where('division_id', $this->divisiId)
-            ->where(function ($query) {
-                $query->where('aktif', true);
-                if ($this->mode === 'edit' && $this->jabatanId) {
-                    $query->orWhere('id', $this->jabatanId);
-                }
-            })
-            ->orderBy('nama')
+            ->where('aktif', true)
+            ->whereIn('nama', ['Staff', 'Kepala Divisi'])
             ->get()
-            ->map(fn (Jabatan $j) => ['id' => $j->id, 'label' => $j->label(), 'aktif' => $j->aktif]);
+            ->map(fn (Jabatan $j) => [
+                'id' => $j->id,
+                'label' => $j->nama,
+                'aktif' => $j->aktif,
+                'role' => $j->nama === 'Kepala Divisi' ? 'kadiv' : 'staff',
+            ]);
+
+        if ($this->mode === 'edit' && $this->jabatanId && ! $options->contains('id', $this->jabatanId)) {
+            $current = Jabatan::query()
+                ->where('division_id', $this->divisiId)
+                ->whereKey($this->jabatanId)
+                ->where('aktif', true)
+                ->first();
+
+            if ($current) {
+                $options->push([
+                    'id' => $current->id,
+                    'label' => $current->nama,
+                    'aktif' => $current->aktif,
+                    'role' => strtolower((string) $current->role?->nama_role),
+                ]);
+            }
+        }
+
+        return $options->sortBy('label')->values();
+    }
+
+    #[Computed]
+    public function selectedJabatanRole(): string
+    {
+        return (string) ($this->jabatanOptions->firstWhere('id', (int) $this->jabatanId)['role'] ?? '');
     }
 
     /**
@@ -402,6 +452,7 @@ class KaryawanForm extends Component
             'divisi_id_divisi' => $this->divisiId,
             'jabatan_id' => $this->jabatanId,
             'jabatan' => $this->jabatanNama,
+            'finance_access' => $this->financeAccess,
             'pendidikan' => $this->pendidikan ?: null,
             'job_level' => $this->jobLevel ?: null,
             'jobdesk' => trim($this->jobdesk) ?: null,
@@ -447,6 +498,7 @@ class KaryawanForm extends Component
     {
         $map = [
             'jabatan_id' => 'jabatanId',
+            'finance_access' => 'financeAccess',
             'divisi_id_divisi' => 'divisiId',
             'jenis_kelamin' => 'jenisKelamin',
             'tanggal_lahir' => 'tanggalLahir',
@@ -483,6 +535,7 @@ class KaryawanForm extends Component
         $this->divisiId = $this->divisiTerkunci ?? '';
         $this->jabatanId = null;
         $this->jabatanNama = '';
+        $this->financeAccess = false;
         $this->tanggalMasuk = null;
         $this->tanggalAkhirKontrak = null;
         $this->pendidikan = '';
@@ -518,6 +571,37 @@ class KaryawanForm extends Component
         }
 
         return '';
+    }
+
+    private function ensureStandardJabatans(): void
+    {
+        if ($this->divisiId === '') {
+            return;
+        }
+
+        foreach (['Staff' => 'staff', 'Kepala Divisi' => 'kadiv'] as $nama => $roleName) {
+            $roleId = Role::query()->whereRaw('LOWER(nama_role) = ?', [$roleName])->value('id_role');
+            if (! $roleId) {
+                continue;
+            }
+
+            $jabatan = Jabatan::firstOrNew(['division_id' => $this->divisiId, 'nama' => $nama]);
+            if (! $jabatan->exists || ! $jabatan->aktif || (string) $jabatan->role_id_role !== (string) $roleId) {
+                $jabatan->role_id_role = $roleId;
+                $jabatan->aktif = true;
+                $jabatan->save();
+            }
+        }
+    }
+
+    private function jabatanForRole(string $role): ?int
+    {
+        $nama = $role === 'kadiv' ? 'Kepala Divisi' : 'Staff';
+
+        return Jabatan::query()
+            ->where('division_id', $this->divisiId)
+            ->where('nama', $nama)
+            ->value('id');
     }
 
     private function authorizeWrite(): void

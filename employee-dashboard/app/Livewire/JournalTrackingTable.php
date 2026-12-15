@@ -53,8 +53,6 @@ class JournalTrackingTable extends Component
     public bool $is_done = false;
 
     // Non-Meira specific
-    public string $no_invoice = '';
-
     public string $indeksasi = '';
 
     public string $link_jurnal = '';
@@ -68,9 +66,13 @@ class JournalTrackingTable extends Component
     public string $harga_jual = '';
 
     // Meira specific
-    public string $receipt = '';
-
     public string $jurnal = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $no_invoice = null;
+
+    /** @var TemporaryUploadedFile|null */
+    public $receipt = null;
 
     /** @var TemporaryUploadedFile|null */
     public $loa_file = null;
@@ -162,7 +164,6 @@ class JournalTrackingTable extends Component
         $this->link_published = (string) ($item->link_published ?? '');
         $this->is_done = (bool) $item->is_done;
 
-        $this->no_invoice = (string) ($item->no_invoice ?? '');
         $this->indeksasi = (string) ($item->indeksasi ?? '');
         $this->link_jurnal = (string) ($item->link_jurnal ?? '');
         $this->publisher = (string) ($item->publisher ?? '');
@@ -170,7 +171,6 @@ class JournalTrackingTable extends Component
         $this->harga_pub = $item->harga_pub !== null ? (string) $item->harga_pub : '';
         $this->harga_jual = $item->harga_jual !== null ? (string) $item->harga_jual : '';
 
-        $this->receipt = (string) ($item->receipt ?? '');
         $this->jurnal = (string) ($item->jurnal ?? '');
 
         foreach (array_keys(JournalTracking::FILE_COLUMNS) as $col) {
@@ -202,14 +202,14 @@ class JournalTrackingTable extends Component
             'kontak_pic' => ['nullable', 'string', 'max:150'],
             'link_published' => ['nullable', 'string', 'max:500'],
             'is_done' => ['boolean'],
-            'no_invoice' => ['nullable', 'string', 'max:100'],
+            'no_invoice' => $fileRule,
             'indeksasi' => ['nullable', 'string', 'max:100'],
             'link_jurnal' => ['nullable', 'string', 'max:500'],
             'publisher' => ['nullable', 'string', 'max:200'],
             'target_terbit' => ['nullable', 'string', 'max:100'],
             'harga_pub' => ['nullable', 'integer', 'min:0'],
             'harga_jual' => ['nullable', 'integer', 'min:0'],
-            'receipt' => ['nullable', 'string', 'max:100'],
+            'receipt' => $fileRule,
             'jurnal' => ['nullable', 'string', 'max:150'],
             'loa_file' => $fileRule,
             'bukti_tf_file' => $fileRule,
@@ -240,14 +240,12 @@ class JournalTrackingTable extends Component
             'kontak_pic' => trim((string) ($validated['kontak_pic'] ?? '')) ?: null,
             'link_published' => trim((string) ($validated['link_published'] ?? '')) ?: null,
             'is_done' => (bool) $validated['is_done'],
-            'no_invoice' => $isNonMeira ? (trim((string) ($validated['no_invoice'] ?? '')) ?: null) : null,
             'indeksasi' => $isNonMeira ? (trim((string) ($validated['indeksasi'] ?? '')) ?: null) : null,
             'link_jurnal' => $isNonMeira ? (trim((string) ($validated['link_jurnal'] ?? '')) ?: null) : null,
             'publisher' => $isNonMeira ? (trim((string) ($validated['publisher'] ?? '')) ?: null) : null,
             'target_terbit' => $isNonMeira ? (trim((string) ($validated['target_terbit'] ?? '')) ?: null) : null,
             'harga_pub' => $isNonMeira && $validated['harga_pub'] !== '' && $validated['harga_pub'] !== null ? (int) $validated['harga_pub'] : null,
             'harga_jual' => $isNonMeira && $validated['harga_jual'] !== '' && $validated['harga_jual'] !== null ? (int) $validated['harga_jual'] : null,
-            'receipt' => ! $isNonMeira ? (trim((string) ($validated['receipt'] ?? '')) ?: null) : null,
             'jurnal' => ! $isNonMeira ? (trim((string) ($validated['jurnal'] ?? '')) ?: null) : null,
         ]);
 
@@ -465,14 +463,14 @@ class JournalTrackingTable extends Component
         $this->kontak_pic = '';
         $this->link_published = '';
         $this->is_done = false;
-        $this->no_invoice = '';
+        $this->no_invoice = null;
         $this->indeksasi = '';
         $this->link_jurnal = '';
         $this->publisher = '';
         $this->target_terbit = '';
         $this->harga_pub = '';
         $this->harga_jual = '';
-        $this->receipt = '';
+        $this->receipt = null;
         $this->jurnal = '';
         $this->loa_file = null;
         $this->bukti_tf_file = null;
