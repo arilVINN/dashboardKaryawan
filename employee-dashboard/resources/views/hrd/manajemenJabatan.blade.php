@@ -57,7 +57,12 @@
                             <p class="mt-0.5 text-[12px] text-[#4B5563]">{{ $daftarJabatan->count() }} jabatan</p>
                         </div>
                         <button type="button" onclick="bukaDialogJabatan('tambah', null, null, @js((string) $divisionId))"
-                                class="text-[12px] font-medium" style="color:#146C94">Tambah jabatan di divisi ini</button>
+                                class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[#146C94] bg-[#146C94] px-3 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#0F5678] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] focus-visible:ring-offset-2">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" d="M12 5v14m7-7H5" />
+                            </svg>
+                            Tambah jabatan di divisi ini
+                        </button>
                     </div>
                     <div class="divide-y divide-[#EEF2F5]">
                         @foreach ($daftarJabatan as $jabatan)
