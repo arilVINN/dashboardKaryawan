@@ -34,6 +34,7 @@ class Karyawan extends Model
         'alamat',
         'jabatan',
         'jabatan_id',
+        'finance_access',
         'status_aktif',
         'tanggal_keluar',
         'foto',
@@ -53,6 +54,7 @@ class Karyawan extends Model
         'tanggal_akhir_kontrak' => 'date',
         'tanggal_keluar' => 'date',
         'aktif' => 'boolean',
+        'finance_access' => 'boolean',
     ];
 
     public function getTanggalRekrutAttribute()

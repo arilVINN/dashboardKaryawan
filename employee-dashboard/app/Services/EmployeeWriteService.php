@@ -48,6 +48,7 @@ final class EmployeeWriteService
                 $jabatan = Jabatan::findOrFail($validated['jabatan_id']);
                 $roleId = $this->defaultRoleId($jabatan, $divisi, $validated['role_id_role'] ?? null);
                 $this->assertRoleAllowed($roleId);
+                $roleName = strtolower((string) Role::where('id_role', $roleId)->value('nama_role'));
 
                 $idKaryawan = $this->nextGeneratedId(Karyawan::class, 'id_karyawan', 'KR');
                 $idUser = $this->nextGeneratedId(User2::class, 'id_user', 'US');
@@ -68,6 +69,7 @@ final class EmployeeWriteService
                     'alamat' => $validated['alamat'] ?? null,
                     'jabatan' => $jabatan->nama,
                     'jabatan_id' => $jabatan->id,
+                    'finance_access' => $roleName === 'staff' && (bool) ($validated['finance_access'] ?? false),
                     'status_aktif' => $validated['status_aktif'] ?? 'Aktif',
                     'aktif' => ($validated['status_aktif'] ?? 'Aktif') === 'Aktif',
                     'divisi_id_divisi' => $divisi->id_divisi,
@@ -165,6 +167,16 @@ final class EmployeeWriteService
                     if (! in_array('jabatan', $changedKeys, true) && $jabatan->nama !== $karyawan->jabatan) {
                         $changedKeys[] = 'jabatan';
                     }
+                }
+
+                $effectiveRoleId = $jabatan
+                    ? $this->defaultRoleId($jabatan, $divisi, null)
+                    : $karyawan->user?->role_id_role;
+                $effectiveRoleName = $effectiveRoleId
+                    ? strtolower((string) Role::where('id_role', $effectiveRoleId)->value('nama_role'))
+                    : '';
+                if ($effectiveRoleName !== 'staff') {
+                    $changes['finance_access'] = false;
                 }
 
                 if (array_key_exists('tanggal_akhir_kontrak', $validated)) {
@@ -393,7 +405,7 @@ final class EmployeeWriteService
         $keys = [
             'nama', 'jenis_kelamin', 'tanggal_lahir', 'tanggal_masuk',
             'tanggal_akhir_kontrak', 'no_rekening', 'no_telepon', 'email',
-            'alamat', 'divisi_id_divisi', 'pendidikan', 'job_level', 'jobdesk', 'status_aktif',
+            'alamat', 'divisi_id_divisi', 'pendidikan', 'job_level', 'jobdesk', 'status_aktif', 'finance_access',
         ];
 
         $nullableKeys = ['no_rekening', 'no_telepon', 'email', 'alamat', 'pendidikan', 'job_level'];
