@@ -13,6 +13,7 @@ use App\Support\FileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SuratIzinController extends Controller
 {
@@ -55,6 +56,20 @@ class SuratIzinController extends Controller
         ]);
 
         $karyawanId = auth()->user()->karyawan_id_karyawan;
+
+        $overlapping = SuratIzin::query()
+            ->where('karyawan_id_karyawan', $karyawanId)
+            ->whereIn('status', ['Pending', 'Disetujui'])
+            ->whereDate('tanggal_mulai', '<=', $data['tanggal_selesai'])
+            ->whereDate('tanggal_selesai', '>=', $data['tanggal_mulai'])
+            ->exists();
+
+        if ($overlapping) {
+            throw ValidationException::withMessages([
+                'tanggal_mulai' => 'Masih ada pengajuan izin yang menunggu atau disetujui pada rentang tanggal tersebut.',
+            ]);
+        }
+
         $kategori = $data['jenis_pengajuan'] === 'Lainnya'
             ? ($data['kategori_pengajuan'] ?? SuratIzin::kategoriUntukJenis($data['jenis_pengajuan']))
             : SuratIzin::kategoriUntukJenis($data['jenis_pengajuan']);

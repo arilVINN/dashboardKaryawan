@@ -59,6 +59,28 @@ class SuratPeringatan extends Model
         return $this->belongsTo(Karyawan::class, 'legal_karyawan_id_karyawan', 'id_karyawan');
     }
 
+    /**
+     * Every attendance row captured as evidence must still be a confirmed alpha.
+     */
+    public function hasValidEvidence(): bool
+    {
+        $ids = array_values(array_unique(array_filter(
+            $this->attendance_ids ?? [],
+            fn ($id) => $id !== null && $id !== ''
+        )));
+
+        if ($ids === []) {
+            return false;
+        }
+
+        $rows = Attendance::query()
+            ->whereIn('id', $ids)
+            ->get(['id', 'status', 'is_confirmed']);
+
+        return $rows->count() === count($ids)
+            && $rows->every(fn (Attendance $row) => $row->status === 'alpha' && $row->is_confirmed);
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {

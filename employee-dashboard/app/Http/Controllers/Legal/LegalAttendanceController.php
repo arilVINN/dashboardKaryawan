@@ -9,6 +9,7 @@ use App\Models\Notifikasi;
 use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
+use App\Services\SuratPeringatanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -65,13 +66,14 @@ class LegalAttendanceController extends Controller
             ->orderBy('date')
             ->get();
 
-        return view('legal.detailSuratPeringatan', compact('suratPeringatan', 'attendances'));
+        $evidenceValid = $suratPeringatan->hasValidEvidence();
+
+        return view('legal.detailSuratPeringatan', compact('suratPeringatan', 'attendances', 'evidenceValid'));
     }
 
-    public function issue(Request $request, SuratPeringatan $suratPeringatan)
+    public function issue(Request $request, SuratPeringatan $suratPeringatan, SuratPeringatanService $suratPeringatanService)
     {
         $this->authorizeAssignee($suratPeringatan);
-        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_DITERUSKAN_LEGAL, 409, 'SP tidak sedang menunggu penerbitan.');
 
         $validated = $request->validate([
             'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
@@ -79,61 +81,62 @@ class LegalAttendanceController extends Controller
 
         $path = $request->file('file')->store('surat_peringatan', 'private');
 
-        $suratPeringatan->update([
-            'file' => $path,
-            'issued_at' => now(),
-            'status' => SuratPeringatan::STATUS_DITERBITKAN,
-        ]);
+        try {
+            $fresh = $suratPeringatanService->issue($suratPeringatan, $path);
+        } catch (\Throwable $e) {
+            Storage::disk('private')->delete($path);
+
+            throw $e;
+        }
+
+        $fresh->loadMissing('karyawan');
 
         $this->notifyUser(
-            $suratPeringatan->forwarded_by,
+            $fresh->forwarded_by,
             'SP diterbitkan Legal',
-            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah diterbitkan Legal dan dapat dilihat di halaman Surat Peringatan.",
+            "Surat peringatan untuk {$fresh->karyawan?->nama} telah diterbitkan Legal dan dapat dilihat di halaman Surat Peringatan.",
             Notifikasi::RELATED_SURAT_PERINGATAN,
-            (string) $suratPeringatan->id
+            (string) $fresh->id
         );
 
         return back()->with('success', 'Surat peringatan diterbitkan.');
     }
 
-    public function complete(SuratPeringatan $suratPeringatan)
+    public function complete(SuratPeringatan $suratPeringatan, SuratPeringatanService $suratPeringatanService)
     {
         $this->authorizeAssignee($suratPeringatan);
-        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_DITERBITKAN, 409, 'SP harus diterbitkan terlebih dahulu.');
 
-        $suratPeringatan->update(['status' => SuratPeringatan::STATUS_SELESAI]);
+        $fresh = $suratPeringatanService->complete($suratPeringatan);
+        $fresh->loadMissing('karyawan');
 
         $this->notifyUser(
-            $suratPeringatan->forwarded_by,
+            $fresh->forwarded_by,
             'SP selesai',
-            "Proses surat peringatan untuk {$suratPeringatan->karyawan?->nama} telah selesai di Legal.",
+            "Proses surat peringatan untuk {$fresh->karyawan?->nama} telah selesai di Legal.",
             Notifikasi::RELATED_SURAT_PERINGATAN,
-            (string) $suratPeringatan->id
+            (string) $fresh->id
         );
 
         return back()->with('success', 'Surat peringatan ditandai selesai.');
     }
 
-    public function returnToHrd(Request $request, SuratPeringatan $suratPeringatan)
+    public function returnToHrd(Request $request, SuratPeringatan $suratPeringatan, SuratPeringatanService $suratPeringatanService)
     {
         $this->authorizeAssignee($suratPeringatan);
-        abort_unless($suratPeringatan->status === SuratPeringatan::STATUS_DITERUSKAN_LEGAL, 409, 'SP yang sudah diterbitkan tidak dapat dikembalikan dari sini.');
 
         $validated = $request->validate([
             'catatan' => ['required', 'string', 'max:500'],
         ]);
 
-        $suratPeringatan->update([
-            'status' => SuratPeringatan::STATUS_KEMBALI_KE_HRD,
-            'catatan' => $validated['catatan'],
-        ]);
+        $fresh = $suratPeringatanService->returnToHrd($suratPeringatan, $validated['catatan']);
+        $fresh->loadMissing('karyawan');
 
         $this->notifyUser(
-            $suratPeringatan->forwarded_by,
+            $fresh->forwarded_by,
             'SP dikembalikan Legal ke HRD',
-            "Surat peringatan untuk {$suratPeringatan->karyawan?->nama} dikembalikan Legal: {$validated['catatan']}",
+            "Surat peringatan untuk {$fresh->karyawan?->nama} dikembalikan Legal: {$validated['catatan']}",
             Notifikasi::RELATED_SURAT_PERINGATAN,
-            (string) $suratPeringatan->id
+            (string) $fresh->id
         );
 
         return back()->with('success', 'Surat peringatan dikembalikan ke HRD.');

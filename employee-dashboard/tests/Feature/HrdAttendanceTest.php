@@ -15,7 +15,9 @@ use App\Models\User2;
 use App\Services\AttendanceReconciler;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class HrdAttendanceTest extends TestCase
@@ -533,7 +535,8 @@ class HrdAttendanceTest extends TestCase
             ->assertSee('07:30')
             ->assertDontSee('Finalisasi lewat Input Kehadiran')
             ->assertDontSee('terkonfirmasi ·')
-            ->assertDontSee('>Aksi</th>', false)
+            ->assertSee('>Aksi</th>', false)
+            ->assertSee('Konfirmasi')
             ->assertSee('Menampilkan')
             ->assertDontSee('Rekap dari fingerprint, surat izin yang disetujui, dan hari libur.');
     }
@@ -656,5 +659,285 @@ class HrdAttendanceTest extends TestCase
             'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir']],
         ])->assertRedirect();
         $this->assertDatabaseCount('attendances', 0);
+    }
+
+    private function createLegalUser(): User2
+    {
+        Karyawan::create([
+            'id_karyawan' => 'KRY-LGL',
+            'nama' => 'Legal Officer',
+            'jenis_kelamin' => 'Perempuan',
+            'tanggal_lahir' => '1992-01-01',
+            'tanggal_masuk' => '2020-01-01',
+            'aktif' => true,
+            'no_telepon' => '0812',
+            'jabatan' => 'Legal',
+            'divisi_id_divisi' => 'DIV-IT',
+        ]);
+
+        return User2::create([
+            'id_user' => 'USR-LGL',
+            'username' => 'legaluser',
+            'password' => Hash::make('pass123'),
+            'role_id_role' => 'ROLE-STAFF',
+            'karyawan_id_karyawan' => 'KRY-LGL',
+        ]);
+    }
+
+    private function makeConfirmedCandidate(string $employeeId = 'KRY-A'): SuratPeringatan
+    {
+        $reconciler = app(AttendanceReconciler::class);
+        $reconciler->reconcileRange(Carbon::parse('2026-12-07'), Carbon::parse('2026-12-09'), [$employeeId]);
+
+        $attendances = Attendance::query()
+            ->where('karyawan_id_karyawan', $employeeId)
+            ->whereDate('date', '>=', '2026-12-07')
+            ->whereDate('date', '<=', '2026-12-09')
+            ->orderBy('date')
+            ->get();
+
+        foreach ($attendances as $attendance) {
+            $this->actingAs($this->hrd)
+                ->post(route('hrd.kehadiran.confirmAlpha', $attendance))
+                ->assertRedirect();
+        }
+
+        return SuratPeringatan::query()
+            ->where('karyawan_id_karyawan', $employeeId)
+            ->latest('id')
+            ->firstOrFail();
+    }
+
+    private function makePendingIzin(string $id, string $start, string $end, string $jenis = 'Sakit'): SuratIzin
+    {
+        return SuratIzin::create([
+            'id_surat' => $id,
+            'karyawan_id_karyawan' => 'KRY-A',
+            'tanggal_pengajuan' => $start,
+            'jenis_izin' => $jenis,
+            'kategori_pengajuan' => $jenis === 'Tahunan' ? 'Cuti' : 'Izin',
+            'judul_surat' => 'Pengajuan '.$jenis,
+            'tanggal_mulai' => $start,
+            'tanggal_selesai' => $end,
+            'status' => 'Pending',
+            'tahap' => 'hrd',
+        ]);
+    }
+
+    public function test_unconfirmed_alpha_shows_confirm_action_and_can_be_toggled(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'),
+            Carbon::parse('2026-12-07'),
+            ['KRY-A']
+        );
+        $attendance = Attendance::where('karyawan_id_karyawan', 'KRY-A')->sole();
+        $this->assertFalse($attendance->is_confirmed);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-07']))
+            ->assertOk()
+            ->assertSee('>Aksi</th>', false)
+            ->assertSee('Konfirmasi')
+            ->assertSee(route('hrd.kehadiran.confirmAlpha', $attendance), false);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.kehadiran.confirmAlpha', $attendance))
+            ->assertRedirect();
+
+        $attendance->refresh();
+        $this->assertTrue($attendance->is_confirmed);
+        $this->assertDatabaseHas('attendance_audit_logs', [
+            'attendance_id' => $attendance->id,
+            'user_id' => 'USR-HRD',
+        ]);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-07']))
+            ->assertOk()
+            ->assertSee(route('hrd.kehadiran.cancelConfirmAlpha', $attendance), false)
+            ->assertSee('Batalkan');
+    }
+
+    public function test_cancelling_alpha_confirmation_returns_forwarded_sp_to_hrd(): void
+    {
+        $legal = $this->createLegalUser();
+        $sp = $this->makeConfirmedCandidate();
+        $this->actingAs($this->hrd)->post(route('hrd.suratPeringatan.forward', $sp))->assertRedirect();
+        $this->assertSame(SuratPeringatan::STATUS_DITERUSKAN_LEGAL, $sp->fresh()->status);
+
+        $attendance = Attendance::where('karyawan_id_karyawan', 'KRY-A')
+            ->whereDate('date', '2026-12-08')
+            ->sole();
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.kehadiran.cancelConfirmAlpha', $attendance))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $sp->refresh();
+        $this->assertSame(SuratPeringatan::STATUS_KEMBALI_KE_HRD, $sp->status);
+        $this->assertStringContainsString('otomatis', (string) $sp->catatan);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.forward', $sp))
+            ->assertStatus(409);
+        $this->assertSame(SuratPeringatan::STATUS_KEMBALI_KE_HRD, $sp->fresh()->status);
+        $this->assertNotNull($legal);
+    }
+
+    public function test_sheet_edit_on_forwarded_sp_returns_it_to_hrd(): void
+    {
+        $this->createLegalUser();
+        $sp = $this->makeConfirmedCandidate();
+        $this->actingAs($this->hrd)->post(route('hrd.suratPeringatan.forward', $sp))->assertRedirect();
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-08',
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir', 'clock_in' => '07:30', 'clock_out' => '16:00']],
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('hadir', $this->statusOn('2026-12-08'));
+        $this->assertSame(SuratPeringatan::STATUS_KEMBALI_KE_HRD, $sp->fresh()->status);
+    }
+
+    public function test_approved_izin_returns_forwarded_sp_and_blocks_reforward(): void
+    {
+        $this->createLegalUser();
+        $sp = $this->makeConfirmedCandidate();
+        $this->actingAs($this->hrd)->post(route('hrd.suratPeringatan.forward', $sp))->assertRedirect();
+
+        $izin = $this->makePendingIzin('SI-SP1', '2026-12-08', '2026-12-08');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratIzin.acc', $izin))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame('sakit', $this->statusOn('2026-12-08'));
+        $this->assertSame(SuratPeringatan::STATUS_KEMBALI_KE_HRD, $sp->fresh()->status);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Bukti alpha tidak valid')
+            ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.forward', $sp))
+            ->assertStatus(409);
+    }
+
+    public function test_hrd_approval_rejects_overlapping_approved_leave(): void
+    {
+        SuratIzin::create([
+            'id_surat' => 'SI-EXIST',
+            'karyawan_id_karyawan' => 'KRY-A',
+            'tanggal_pengajuan' => '2026-12-08',
+            'jenis_izin' => 'Sakit',
+            'kategori_pengajuan' => 'Izin',
+            'judul_surat' => 'Pengajuan Sakit',
+            'tanggal_mulai' => '2026-12-08',
+            'tanggal_selesai' => '2026-12-08',
+            'status' => 'Disetujui',
+            'tahap' => 'selesai',
+        ]);
+        $pending = $this->makePendingIzin('SI-OVERLAP', '2026-12-08', '2026-12-08', 'Tahunan');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratIzin.acc', $pending))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame('Pending', $pending->fresh()->status);
+        $this->assertNull($pending->fresh()->hrd_approved_at);
+    }
+
+    public function test_hrd_approval_rolls_back_when_attendance_sync_fails(): void
+    {
+        $pending = $this->makePendingIzin('SI-FAIL', '2026-12-08', '2026-12-08');
+
+        $this->mock(AttendanceReconciler::class, function ($mock): void {
+            $mock->shouldReceive('reconcileRange')->andThrow(new \RuntimeException('sync failed'));
+        });
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratIzin.acc', $pending))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame('Pending', $pending->fresh()->status);
+        $this->assertNull($pending->fresh()->hrd_approved_at);
+        $this->assertNull($this->statusOn('2026-12-08'));
+    }
+
+    public function test_staff_cannot_submit_overlapping_leave_request(): void
+    {
+        $staff = User2::create([
+            'id_user' => 'USR-A',
+            'username' => 'andiuser',
+            'password' => Hash::make('pass123'),
+            'role_id_role' => 'ROLE-STAFF',
+            'karyawan_id_karyawan' => 'KRY-A',
+        ]);
+        $this->makePendingIzin('SI-FIRST', '2026-12-08', '2026-12-08');
+
+        $this->actingAs($staff)
+            ->post(route('staff.suratIzin.store'), [
+                'tanggal_pengajuan' => now()->toDateString(),
+                'keperluan' => 'Pribadi',
+                'jenis_pengajuan' => 'Sakit',
+                'tanggal_mulai' => '2026-12-08',
+                'tanggal_selesai' => '2026-12-08',
+            ])
+            ->assertSessionHasErrors('tanggal_mulai');
+
+        $this->assertSame(1, SuratIzin::count());
+    }
+
+    public function test_final_sp_evidence_cannot_be_changed_from_sheet_or_cancel_confirm(): void
+    {
+        Storage::fake('private');
+        $legal = $this->createLegalUser();
+        $sp = $this->makeConfirmedCandidate();
+        $this->actingAs($this->hrd)->post(route('hrd.suratPeringatan.forward', $sp))->assertRedirect();
+
+        $pdf = UploadedFile::fake()->createWithContent('sp.pdf', '%PDF-1.4 dummy');
+        $this->actingAs($legal)
+            ->post(route('legal.suratPeringatan.issue', $sp), ['file' => $pdf])
+            ->assertRedirect();
+        $this->assertSame(SuratPeringatan::STATUS_DITERBITKAN, $sp->fresh()->status);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.lembarKehadiran.simpan'), [
+                'date' => '2026-12-08',
+                'rows' => [['karyawan_id' => 'KRY-A', 'status' => 'hadir']],
+            ])
+            ->assertSessionHasErrors('rows');
+        $this->assertSame('alpha', $this->statusOn('2026-12-08'));
+
+        $attendance = Attendance::where('karyawan_id_karyawan', 'KRY-A')
+            ->whereDate('date', '2026-12-08')
+            ->sole();
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.kehadiran.cancelConfirmAlpha', $attendance))
+            ->assertStatus(409);
+        $this->assertTrue($attendance->fresh()->is_confirmed);
+        $this->assertSame(SuratPeringatan::STATUS_DITERBITKAN, $sp->fresh()->status);
+    }
+
+    public function test_forward_is_blocked_when_no_active_legal_employee_exists(): void
+    {
+        $sp = $this->makeConfirmedCandidate();
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.forward', $sp))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertSame(SuratPeringatan::STATUS_KANDIDAT, $sp->fresh()->status);
     }
 }

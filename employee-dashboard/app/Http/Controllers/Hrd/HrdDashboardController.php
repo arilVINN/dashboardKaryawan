@@ -229,14 +229,35 @@ class HrdDashboardController extends Controller
         }
 
         try {
-            $processed = DB::transaction(function () use ($suratIzin, $status, $hrdSignaturePath): bool {
+            $outcome = DB::transaction(function () use ($suratIzin, $status, $hrdSignaturePath): string {
                 $fresh = SuratIzin::query()
                     ->whereKey($suratIzin->getKey())
                     ->lockForUpdate()
                     ->first();
 
                 if (! $fresh || $fresh->status !== 'Pending' || $fresh->tahap !== 'hrd') {
-                    return false;
+                    return 'stale';
+                }
+
+                // Serialize final decisions per employee so two overlapping
+                // requests cannot both become Disetujui.
+                Karyawan::query()
+                    ->whereKey($fresh->karyawan_id_karyawan)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($status === 'Disetujui' && $fresh->tanggal_mulai && $fresh->tanggal_selesai) {
+                    $overlap = SuratIzin::query()
+                        ->where('karyawan_id_karyawan', $fresh->karyawan_id_karyawan)
+                        ->whereKeyNot($fresh->getKey())
+                        ->where('status', 'Disetujui')
+                        ->whereDate('tanggal_mulai', '<=', $fresh->tanggal_selesai->toDateString())
+                        ->whereDate('tanggal_selesai', '>=', $fresh->tanggal_mulai->toDateString())
+                        ->exists();
+
+                    if ($overlap) {
+                        return 'overlap';
+                    }
                 }
 
                 $update = [
@@ -254,7 +275,20 @@ class HrdDashboardController extends Controller
 
                 $fresh->update($update);
 
-                return true;
+                // Keep the attendance ledger in the same transaction as the
+                // final decision: an approval that cannot be applied must not
+                // leave Surat Izin approved while attendance still says alpha.
+                if ($status === 'Disetujui' && $fresh->tanggal_mulai && $fresh->tanggal_selesai) {
+                    $reconciler = app(AttendanceReconciler::class);
+                    $reconciler->reconcileRange(
+                        Carbon::parse($fresh->tanggal_mulai),
+                        Carbon::parse($fresh->tanggal_selesai),
+                        [$fresh->karyawan_id_karyawan]
+                    );
+                    $reconciler->invalidateStaleSuratPeringatan();
+                }
+
+                return 'ok';
             });
         } catch (\Throwable $e) {
             if ($hrdSignaturePath) {
@@ -272,7 +306,7 @@ class HrdDashboardController extends Controller
             return back()->with('error', 'Gagal memproses surat izin. Silakan coba lagi.');
         }
 
-        if (! $processed) {
+        if ($outcome === 'stale') {
             if ($hrdSignaturePath) {
                 Storage::disk('private')->delete($hrdSignaturePath);
             }
@@ -280,24 +314,15 @@ class HrdDashboardController extends Controller
             abort(409, 'Surat izin sudah diproses.');
         }
 
-        $suratIzin->refresh();
-
-        // Keep the attendance ledger in sync: an approval in this range can
-        // turn an alpha into izin/sakit/cuti/dinas (and vice versa on reject).
-        if ($suratIzin->tanggal_mulai && $suratIzin->tanggal_selesai) {
-            try {
-                $reconciler = app(AttendanceReconciler::class);
-                $reconciler->reconcileRange(
-                    Carbon::parse($suratIzin->tanggal_mulai),
-                    Carbon::parse($suratIzin->tanggal_selesai),
-                    [$suratIzin->karyawan_id_karyawan]
-                );
-                // An approval can invalidate an SP candidate built on alpha.
-                $reconciler->pruneInvalidCandidates();
-            } catch (\Throwable $e) {
-                report($e);
+        if ($outcome === 'overlap') {
+            if ($hrdSignaturePath) {
+                Storage::disk('private')->delete($hrdSignaturePath);
             }
+
+            return back()->with('error', 'Tidak dapat disetujui: sudah ada surat izin lain yang disetujui pada tanggal yang sama/beririsan.');
         }
+
+        $suratIzin->refresh();
 
         $this->safeNotifySuratIzinRequester($suratIzin, $status);
         $this->safeAuditSuratIzin($suratIzin, $status);
