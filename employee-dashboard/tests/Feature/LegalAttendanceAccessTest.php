@@ -375,8 +375,14 @@ class LegalAttendanceAccessTest extends TestCase
             ->get(route('hrd.suratPeringatan.index'))
             ->assertOk()
             ->assertSee('Dikembalikan ke HRD')
+            ->assertSee('bukti kurang lengkap');
+
+        // Decisions moved to the detail page (with a confirm modal).
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.show', $sp))
+            ->assertOk()
             ->assertSee(route('hrd.suratPeringatan.cancel', $sp), false)
-            ->assertSee('Batalkan');
+            ->assertSee('modalKonfirmasiBatalkan', false);
 
         $this->actingAs($this->hrd)
             ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'tidak dilanjutkan'])

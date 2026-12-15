@@ -60,18 +60,7 @@
 
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="flex items-center gap-2 border-b border-[#EEF2F5] px-5 py-3">
-                    <svg class="h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
-                    </svg>
                     <h2 class="text-sm font-medium text-slate-800">Antrean Surat Peringatan</h2>
-                    @if (($pendingCount ?? 0) > 0)
-                        <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $pendingCount }} menunggu</span>
-                    @endif
-                    @foreach ($statusOptions as $value => $palette)
-                        @if (($value !== 'diteruskan_legal') && (($statusCounts[$value] ?? 0) > 0))
-                            <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" style="background-color: {{ $palette['bg'] }}; color: {{ $palette['dot'] }};">{{ $palette['label'] }} {{ $statusCounts[$value] }}</span>
-                        @endif
-                    @endforeach
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-600">
@@ -94,7 +83,7 @@
                                     <td class="px-5 py-3 whitespace-nowrap">
                                         <span class="inline-flex items-center rounded-md border border-[#D5DEE3] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-slate-600">SP{{ $sp->level }}</span>
                                     </td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->trigger_start?->format('d M Y') }} – {{ $sp->trigger_end?->format('d M Y') }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->trigger_start?->locale('id')->translatedFormat('d M Y') }} – {{ $sp->trigger_end?->locale('id')->translatedFormat('d M Y') }}</td>
                                     <td class="px-5 py-3 whitespace-nowrap">
                                         @php($spPalette = \App\Support\StatusPalette::sp($sp->status))
                                         <x-status-badge :status="$sp->status" :palette="$spPalette" :label="$spPalette['label'] ?? $sp->statusLabel()" :dot="true" />

@@ -429,7 +429,14 @@ class Phase1AuthorizationTest extends TestCase
         $this->actingAs($direktur)
             ->get(route('hrd.suratPeringatan.index'))
             ->assertOk()
-            ->assertSee('Hanya baca')
+            ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false)
+            ->assertDontSee(route('hrd.suratPeringatan.cancel', $sp), false);
+
+        // Read-only viewers see the detail evidence without action buttons.
+        $this->actingAs($direktur)
+            ->get(route('hrd.suratPeringatan.show', $sp))
+            ->assertOk()
+            ->assertSee('Bukti Kehadiran Periode Alpha')
             ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false)
             ->assertDontSee(route('hrd.suratPeringatan.cancel', $sp), false);
     }

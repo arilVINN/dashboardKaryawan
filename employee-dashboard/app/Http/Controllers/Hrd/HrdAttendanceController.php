@@ -489,13 +489,26 @@ class HrdAttendanceController extends Controller
         return null;
     }
 
-    public function suratPeringatanPage()
+    public function suratPeringatanPage(Request $request)
     {
+        $status = $request->query('status');
+        $search = trim((string) $request->query('q'));
+
+        $statusOptions = collect(StatusPalette::SP_STATUSES)
+            ->except([SuratPeringatan::STATUS_DIBATALKAN])
+            ->all();
+
         $suratPeringatans = SuratPeringatan::query()
             ->with(['karyawan.divisi', 'legalKaryawan'])
             ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+            ->when(array_key_exists((string) $status, $statusOptions),
+                fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->whereHas('karyawan', fn ($k) => $k->whereRaw('LOWER(nama) LIKE ?', ['%'.mb_strtolower($search).'%']));
+            })
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         $suratPeringatans->getCollection()->transform(function (SuratPeringatan $sp) {
             if (in_array($sp->status, SuratPeringatanService::HRD_DECIDABLE, true)) {
@@ -508,12 +521,48 @@ class HrdAttendanceController extends Controller
         $user = auth()->user();
         $canAct = (bool) ($user && ($user->hasRole('hrd') || $user->hasRole('superadmin')));
 
-        // Counted over the full table, not just the current page.
-        $kandidatCount = SuratPeringatan::query()
-            ->where('status', SuratPeringatan::STATUS_KANDIDAT)
-            ->count();
+        // Counts over the whole list (unfiltered) so header badges stay stable.
+        $statusCounts = SuratPeringatan::query()
+            ->where('status', '!=', SuratPeringatan::STATUS_DIBATALKAN)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
 
-        return view('hrd.daftarSuratPeringatan', compact('suratPeringatans', 'kandidatCount', 'canAct'));
+        return view('hrd.daftarSuratPeringatan', [
+            'suratPeringatans' => $suratPeringatans,
+            'kandidatCount' => $statusCounts[SuratPeringatan::STATUS_KANDIDAT] ?? 0,
+            'statusCounts' => $statusCounts,
+            'statusOptions' => $statusOptions,
+            'filters' => ['status' => $status, 'q' => $search],
+            'canAct' => $canAct,
+        ]);
+    }
+
+    /**
+     * HRD view of one SP with its evidence, so forwarding/cancelling is an
+     * informed decision (mirrors the Legal detail page).
+     */
+    public function showSuratPeringatan(SuratPeringatan $suratPeringatan)
+    {
+        $user = auth()->user();
+        $canAct = (bool) ($user && ($user->hasRole('hrd') || $user->hasRole('superadmin')));
+
+        $suratPeringatan->load(['karyawan.divisi', 'legalKaryawan']);
+
+        $attendances = Attendance::query()
+            ->with('suratIzin')
+            ->whereIn('id', $suratPeringatan->attendance_ids ?? [])
+            ->orderBy('date')
+            ->get();
+
+        return view('hrd.detailSuratPeringatan', [
+            'suratPeringatan' => $suratPeringatan,
+            'attendances' => $attendances,
+            'evidenceValid' => $suratPeringatan->hasValidEvidence(),
+            'canAct' => $canAct,
+        ]);
     }
 
     public function confirmAlpha(Attendance $attendance, AttendanceReconciler $reconciler)
