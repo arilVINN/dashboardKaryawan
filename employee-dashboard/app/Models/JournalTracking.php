@@ -60,6 +60,8 @@ class JournalTracking extends Model
     ];
 
     public const FILE_COLUMNS = [
+        'no_invoice' => 'No. Invoice',
+        'receipt' => 'Receipt',
         'loa_file' => 'LOA',
         'bukti_tf_file' => 'Bukti TF',
     ];

@@ -228,6 +228,7 @@ class User2 extends Authenticatable
 
     public function isCindyFinanceStaff(): bool
     {
-        return strtolower(trim((string) $this->username)) === 'cindy';
+        return strtolower(trim((string) $this->username)) === 'cindy'
+            || ($this->hasRole('staff') && (bool) ($this->karyawan?->finance_access ?? false));
     }
 }

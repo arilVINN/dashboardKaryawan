@@ -109,7 +109,9 @@ class SecureFileController extends Controller
                 ->whereIn('divisi_id_divisi', JournalTrackingAccess::journalDivisionIds())
                 ->where(function ($query) use ($path): void {
                     $query->where('loa_file', $path)
-                        ->orWhere('bukti_tf_file', $path);
+                        ->orWhere('bukti_tf_file', $path)
+                        ->orWhere('no_invoice', $path)
+                        ->orWhere('receipt', $path);
                 })
                 ->first(),
             default => null,
