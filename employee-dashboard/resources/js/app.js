@@ -1,4 +1,5 @@
 import './bootstrap';
+import { maskTimeInput } from './form-masks';
 
 let isRedirectingToLogin = false;
 
@@ -163,3 +164,11 @@ document.addEventListener('livewire:init', () => {
     });
     window.addEventListener('pageshow', hideLoader);
 })();
+
+
+// Time input mask (attendance sheet): keep partial typing, normalize 730 -> 07:30.
+document.addEventListener('input', function (event) {
+    const input = event.target;
+    if (!input || typeof input.closest !== 'function' || !input.closest('.js-time-input')) return;
+    input.value = maskTimeInput(input.value);
+});

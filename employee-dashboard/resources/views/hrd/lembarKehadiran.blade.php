@@ -179,14 +179,6 @@
             });
         });
 
-        // Ketik jam manual (HH:MM) — mask menampilkan ":" otomatis, mis. 0730 → 07:30.
-        document.querySelectorAll('.js-time-input').forEach(function (input) {
-            input.addEventListener('input', function () {
-                var digits = input.value.replace(/\D/g, '').slice(0, 4);
-                input.value = digits.length > 2 ? digits.slice(0, 2) + ':' + digits.slice(2) : digits;
-            });
-        });
-
         document.querySelectorAll('.js-clock-in').forEach(function (input) {
             input.addEventListener('change', function () {
                 if (!input.value) return;

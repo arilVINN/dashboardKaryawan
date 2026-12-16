@@ -98,7 +98,8 @@
                         </button>
 
                         <form method="POST" action="{{ route('hrd.karyawan.keluar', $karyawan->id_karyawan) }}"
-                            onsubmit="return confirm('Tandai {{ $karyawan->nama }} sebagai karyawan keluar? Akun akan dinonaktifkan dan tanggal keluar otomatis diset hari ini.');"
+                            data-confirm="Tandai {{ $karyawan->nama }} sebagai karyawan keluar? Akun akan dinonaktifkan dan tanggal keluar otomatis diset hari ini."
+                            onsubmit="return confirm(this.dataset.confirm);"
                             class="inline-block m-0">
                             @csrf
                             @method('PATCH')

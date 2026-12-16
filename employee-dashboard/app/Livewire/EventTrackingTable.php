@@ -124,7 +124,7 @@ class EventTrackingTable extends Component
         $validated = $this->validate([
             'no_urut' => ['nullable', 'integer', 'min:1', 'max:999999'],
             'data' => ['required', 'string', 'max:255'],
-            'link' => ['nullable', 'url', 'max:500'],
+            'link' => ['nullable', 'url:http,https', 'max:500'],
             'pelaksanaan' => ['nullable', 'string', 'max:2000'],
             'bulan' => ['nullable', 'string', 'max:50'],
             'status' => ['required', 'in:'.implode(',', array_keys(EventTracking::STATUS_OPTIONS))],
@@ -267,6 +267,19 @@ class EventTrackingTable extends Component
         $trimmed = trim($value);
         if ($trimmed === '') {
             return '';
+        }
+
+        // HTML number inputs may submit scientific notation (e.g. 1e6).
+        if (preg_match('/^[+-]?\d+(?:[.,]\d+)?[eE][+-]?\d+$/', $trimmed)) {
+            $amount = (float) str_replace(',', '.', $trimmed);
+
+            return is_finite($amount) ? (string) (int) round($amount) : '';
+        }
+
+        // Preserve a negative sign so validation (min:0) can reject it
+        // instead of silently turning -500 into 500.
+        if (str_starts_with($trimmed, '-')) {
+            return '-'.(preg_replace('/\D+/', '', substr($trimmed, 1)) ?? '');
         }
 
         return preg_replace('/\D+/', '', $trimmed) ?? '';

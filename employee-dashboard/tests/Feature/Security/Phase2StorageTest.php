@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Models\DailyJournal;
 use App\Models\Divisi;
+use App\Models\JournalTracking;
 use App\Models\Karyawan;
 use App\Models\KPermintDana;
 use App\Models\Pesan;
@@ -337,5 +338,68 @@ class Phase2StorageTest extends TestCase
         Storage::disk('public')->assertMissing('pesan-lampiran/legacy.pdf');
         // Public-by-design assets must not be touched.
         Storage::disk('public')->assertExists('carousels/public.png');
+    }
+
+    public function test_tracking_journal_files_require_journal_division_or_director(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        Divisi::insert([
+            ['id_divisi' => 'DIV-PJ', 'kode_divisi' => 'PJ', 'nama_divisi' => 'Publikasi Jurnal', 'status_aktif' => 'aktif'],
+        ]);
+
+        $journalStaff = $this->createUser('U-PJ', 'journal.staff', 'ROLE-STAFF', 'DIV-PJ');
+        $otherStaff = $this->createUser('U-OUT', 'staff.b', 'ROLE-STAFF', 'DIV-B');
+        $hrd = $this->createUser('U-HRD', 'hrd.user', 'ROLE-HRD', 'DIV-A');
+        $director = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+
+        JournalTracking::create([
+            'divisi_id_divisi' => 'DIV-PJ',
+            'created_by_user_id' => $journalStaff->id_user,
+            'kategori' => JournalTracking::KATEGORI_NON_MEIRA,
+            'nama' => 'Penulis',
+            'judul' => 'Artikel',
+            'loa_file' => 'tracking-jurnal/secret.pdf',
+        ]);
+        $this->putPrivate('tracking-jurnal/secret.pdf');
+
+        $this->actingAs($journalStaff)->get('/files/tracking-jurnal/secret.pdf')->assertOk();
+        $this->actingAs($director)->get('/files/tracking-jurnal/secret.pdf')->assertOk();
+        $this->actingAs($otherStaff)->get('/files/tracking-jurnal/secret.pdf')->assertForbidden();
+        $this->actingAs($hrd)->get('/files/tracking-jurnal/secret.pdf')->assertForbidden();
+    }
+
+    public function test_finance_access_staff_can_view_same_division_finance_files_only(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        $owner = $this->createUser('U-OWNER', 'staff.a', 'ROLE-STAFF', 'DIV-A');
+        $financeStaff = $this->createUser('U-FST', 'finance.staff', 'ROLE-STAFF', 'DIV-A');
+        $financeStaff->karyawan->update(['finance_access' => true]);
+        $otherFinanceStaff = $this->createUser('U-FST-B', 'finance.staff.b', 'ROLE-STAFF', 'DIV-B');
+        $otherFinanceStaff->karyawan->update(['finance_access' => true]);
+
+        KPermintDana::create([
+            'id_kpd' => 'KPD001',
+            'nomor_pengajuan' => 'REQ001',
+            'judul_pengajuan' => 'Perjalanan dinas',
+            'keperluan' => 'Kunjungan klien.',
+            'nominal_diajukan' => 1000000,
+            'lampiran_proposal' => 'keuangan/proposal/secret.pdf',
+            'status' => KPermintDana::STATUS_MENUNGGU,
+            'divisi_id_divisi' => 'DIV-A',
+            'user_id_user' => $owner->id_user,
+        ]);
+        $this->putPrivate('keuangan/proposal/secret.pdf');
+
+        $this->actingAs($financeStaff)
+            ->get('/files/keuangan/proposal/secret.pdf')
+            ->assertOk();
+
+        $this->actingAs($otherFinanceStaff)
+            ->get('/files/keuangan/proposal/secret.pdf')
+            ->assertForbidden();
     }
 }

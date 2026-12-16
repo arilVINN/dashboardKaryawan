@@ -87,7 +87,7 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
-                                        @if (in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
+                                        @if (($canAct ?? true) && in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
                                             <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                                 @if ($sp->evidence_valid ?? true)
                                                     <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
@@ -104,6 +104,8 @@
                                                 <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
                                                 <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
                                             </form>
+                                        @elseif (in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
+                                            <span class="text-xs italic text-slate-400">Hanya baca</span>
                                         @else
                                             <span class="text-xs text-slate-400">—</span>
                                         @endif

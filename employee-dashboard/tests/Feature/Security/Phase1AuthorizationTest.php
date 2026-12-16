@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Security;
 
+use App\Models\Attendance;
 use App\Models\Divisi;
 use App\Models\Karyawan;
 use App\Models\KPermintDana;
 use App\Models\Role;
+use App\Models\SuratIzin;
+use App\Models\SuratPeringatan;
 use App\Models\Tugas;
 use App\Models\User2;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -298,5 +301,136 @@ class Phase1AuthorizationTest extends TestCase
         }
 
         $last->assertStatus(429);
+    }
+
+    public function test_director_roles_cannot_mutate_attendance_or_warning_letters(): void
+    {
+        $direktur = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+        $direksi = $this->createUser('U-DIRKSI', 'direksi', 'ROLE-DIRKSI', 'DIV-A');
+        $employee = $this->createUser('U-ST', 'stafftarget', 'ROLE-STAFF', 'DIV-A');
+
+        $attendance = Attendance::create([
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'date' => '2026-12-07',
+            'status' => 'alpha',
+            'is_confirmed' => false,
+        ]);
+
+        $sp = SuratPeringatan::create([
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'level' => 1,
+            'status' => SuratPeringatan::STATUS_KANDIDAT,
+            'trigger_start' => '2026-12-07',
+            'trigger_end' => '2026-12-09',
+        ]);
+
+        foreach ([$direktur, $direksi] as $actor) {
+            $this->actingAs($actor)
+                ->post(route('hrd.kehadiran.confirmAlpha', $attendance))
+                ->assertForbidden();
+            $this->actingAs($actor)
+                ->post(route('hrd.kehadiran.cancelConfirmAlpha', $attendance))
+                ->assertForbidden();
+            $this->actingAs($actor)
+                ->post(route('hrd.suratPeringatan.forward', $sp))
+                ->assertForbidden();
+            $this->actingAs($actor)
+                ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'x'])
+                ->assertForbidden();
+        }
+
+        $this->assertFalse($attendance->fresh()->is_confirmed);
+        $this->assertSame(SuratPeringatan::STATUS_KANDIDAT, $sp->fresh()->status);
+    }
+
+    public function test_director_roles_cannot_decide_leave_or_upload_hrd_signature(): void
+    {
+        $direktur = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+        $employee = $this->createUser('U-ST', 'stafftarget', 'ROLE-STAFF', 'DIV-A');
+
+        $izin = SuratIzin::create([
+            'id_surat' => 'SI-DIR-1',
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'tanggal_pengajuan' => '2026-12-07',
+            'jenis_izin' => 'Sakit',
+            'kategori_pengajuan' => 'Izin',
+            'judul_surat' => 'Pengajuan Izin - Sakit',
+            'tanggal_mulai' => '2026-12-08',
+            'tanggal_selesai' => '2026-12-08',
+            'status' => 'Pending',
+            'tahap' => 'hrd',
+        ]);
+
+        $this->actingAs($direktur)
+            ->post(route('hrd.suratIzin.acc', $izin))
+            ->assertForbidden();
+        $this->actingAs($direktur)
+            ->post(route('hrd.suratIzin.tolak', $izin))
+            ->assertForbidden();
+        $this->actingAs($direktur)
+            ->post(route('hrd.signature.upload'), [])
+            ->assertForbidden();
+
+        $this->assertSame('Pending', $izin->fresh()->status);
+    }
+
+    public function test_director_sees_read_only_attendance_monitoring_page(): void
+    {
+        $direktur = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+        $employee = $this->createUser('U-ST', 'stafftarget', 'ROLE-STAFF', 'DIV-A');
+
+        Attendance::create([
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'date' => '2026-12-07',
+            'status' => 'alpha',
+            'is_confirmed' => true,
+        ]);
+
+        $this->actingAs($direktur)
+            ->get(route('hrd.daftarKehadiran', ['from' => '2026-12-07', 'to' => '2026-12-07']))
+            ->assertOk()
+            ->assertDontSee('>Aksi</th>', false)
+            ->assertDontSee('Input Kehadiran');
+    }
+
+    public function test_director_sees_no_decision_buttons_on_leave_and_sp_pages(): void
+    {
+        $direktur = $this->createUser('U-DIR', 'direktur', 'ROLE-DIR', 'DIV-A');
+        $employee = $this->createUser('U-ST', 'stafftarget', 'ROLE-STAFF', 'DIV-A');
+
+        $izin = SuratIzin::create([
+            'id_surat' => 'SI-DIR-2',
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'tanggal_pengajuan' => '2026-12-07',
+            'jenis_izin' => 'Sakit',
+            'kategori_pengajuan' => 'Izin',
+            'judul_surat' => 'Pengajuan Izin - Sakit',
+            'tanggal_mulai' => '2026-12-08',
+            'tanggal_selesai' => '2026-12-08',
+            'status' => 'Pending',
+            'tahap' => 'hrd',
+        ]);
+
+        $sp = SuratPeringatan::create([
+            'karyawan_id_karyawan' => $employee->karyawan_id_karyawan,
+            'level' => 1,
+            'status' => SuratPeringatan::STATUS_KANDIDAT,
+            'trigger_start' => '2026-12-07',
+            'trigger_end' => '2026-12-09',
+        ]);
+
+        $this->actingAs($direktur)
+            ->get(route('hrd.suratIzin'))
+            ->assertOk()
+            ->assertSee('Hanya baca')
+            ->assertDontSee(route('hrd.suratIzin.acc', $izin), false)
+            ->assertDontSee(route('hrd.suratIzin.tolak', $izin), false);
+
+        $this->actingAs($direktur)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Hanya baca')
+            ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false)
+            ->assertDontSee(route('hrd.suratPeringatan.cancel', $sp), false);
     }
 }

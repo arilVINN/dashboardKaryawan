@@ -179,4 +179,77 @@ class EventTrackingTest extends TestCase
             ->call('exportExcel')
             ->assertFileDownloaded('tracking-event-'.now()->format('Y-m-d').'.xlsx');
     }
+
+    public function test_division_name_containing_event_without_academic_event_is_denied(): void
+    {
+        Divisi::create([
+            'id_divisi' => 'DV-EVT',
+            'kode_divisi' => 'EVT',
+            'nama_divisi' => 'Event Organizer',
+            'status_aktif' => 'Aktif',
+        ]);
+        $eventOrganizer = $this->makeUser('KR-EVT', 'US-EVT', 'RL001', 'DV-EVT', 'eventstaff');
+
+        $this->actingAs($eventOrganizer)->get('/tracking-event')->assertForbidden();
+    }
+
+    public function test_unsafe_link_schemes_are_rejected_and_legacy_unsafe_links_are_hidden(): void
+    {
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->call('openCreateModal')
+            ->set('data', 'Event dengan link berbahaya')
+            ->set('link', 'javascript:alert(1)')
+            ->set('status', EventTracking::STATUS_BELUM_DIMULAI)
+            ->call('save')
+            ->assertHasErrors('link');
+
+        $this->assertDatabaseMissing('event_trackings', [
+            'data' => 'Event dengan link berbahaya',
+        ]);
+
+        EventTracking::create([
+            'data' => 'Event lama',
+            'link' => 'javascript:alert(1)',
+            'status' => EventTracking::STATUS_BELUM_DIMULAI,
+        ]);
+
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->assertSee('Event lama')
+            ->assertDontSee('javascript:alert(1)', false);
+    }
+
+    public function test_numeric_inputs_normalize_scientific_notation_and_reject_negative_values(): void
+    {
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->call('openCreateModal')
+            ->set('data', 'Event berformat ilmiah')
+            ->set('status', EventTracking::STATUS_BELUM_DIMULAI)
+            ->set('estimasi_revenue', '1e6')
+            ->set('estimasi_pengeluaran', '2,5e6')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $event = EventTracking::query()->where('data', 'Event berformat ilmiah')->firstOrFail();
+        $this->assertSame(1000000, $event->estimasi_revenue);
+        $this->assertSame(2500000, $event->estimasi_pengeluaran);
+
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->call('updateFinance', $event->id, 'estimasi_revenue', '1e3');
+        $this->assertSame(1000, $event->fresh()->estimasi_revenue);
+
+        Livewire::actingAs($this->aeKadiv)
+            ->test(EventTrackingTable::class)
+            ->call('openCreateModal')
+            ->set('data', 'Event nominal negatif')
+            ->set('status', EventTracking::STATUS_BELUM_DIMULAI)
+            ->set('estimasi_revenue', '-500')
+            ->call('save')
+            ->assertHasErrors('estimasi_revenue');
+
+        $this->assertDatabaseMissing('event_trackings', ['data' => 'Event nominal negatif']);
+    }
 }

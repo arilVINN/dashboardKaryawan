@@ -238,7 +238,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_jurnal)
+                                    @if ($item->link_jurnal && \App\Support\SafeUrl::isHttp($item->link_jurnal))
                                         <a href="{{ $item->link_jurnal }}" target="_blank" rel="noopener noreferrer"
                                             class="text-[#146C94] hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Buka Link</span>
@@ -297,7 +297,7 @@
 
                                 <td class="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">{{ $item->target_terbit ?: '-' }}</td>
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_published)
+                                    @if ($item->link_published && \App\Support\SafeUrl::isHttp($item->link_published))
                                         <a href="{{ $item->link_published }}" target="_blank" rel="noopener noreferrer"
                                             class="text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Lihat Terbit</span>
@@ -444,7 +444,7 @@
                                 </td>
 
                                 <td class="px-4 py-3.5 text-xs">
-                                    @if ($item->link_published)
+                                    @if ($item->link_published && \App\Support\SafeUrl::isHttp($item->link_published))
                                         <a href="{{ $item->link_published }}" target="_blank" rel="noopener noreferrer"
                                             class="text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
                                             <span>Lihat Terbit</span>
@@ -541,26 +541,6 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">No Invoice</label>
-                            <input type="file" wire:model="no_invoice" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
-                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
-                            @if (!empty($existingFiles['no_invoice']))
-                                <p class="text-[11px] text-slate-500 mt-1">Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['no_invoice']) }}</p>
-                            @endif
-                            @error('no_invoice') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Receipt</label>
-                            <input type="file" wire:model="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
-                                class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
-                            @if (!empty($existingFiles['receipt']))
-                                <p class="text-[11px] text-slate-500 mt-1">Saat ini: {{ \App\Support\FileStorage::originalFilename($existingFiles['receipt']) }}</p>
-                            @endif
-                            @error('receipt') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
-                        </div>
-
-                        <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Afiliasi</label>
                             <input type="text" wire:model="afiliasi" placeholder="Contoh: Universitas Dian Nuswantoro"
                                 class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-[#146C94]">
@@ -622,6 +602,7 @@
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Link Jurnal</label>
                                 <input type="url" wire:model="link_jurnal" placeholder="https://..."
                                     class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-[#146C94]">
+                                @error('link_jurnal') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
@@ -664,6 +645,7 @@
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Link Published</label>
                             <input type="url" wire:model="link_published" placeholder="https://..."
                                 class="w-full h-10 px-3 rounded-xl border border-slate-300 text-sm outline-none focus:border-[#146C94]">
+                            @error('link_published') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
@@ -671,7 +653,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">File No. Invoice</label>
-                            <input type="file" wire:model="no_invoice"
+                            <input type="file" wire:model="no_invoice" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
                                 class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
                             @if (!empty($existingFiles['no_invoice']))
                                 <p class="text-[11px] text-slate-500 mt-1">
@@ -683,7 +665,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">File Receipt</label>
-                            <input type="file" wire:model="receipt"
+                            <input type="file" wire:model="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
                                 class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
                             @if (!empty($existingFiles['receipt']))
                                 <p class="text-[11px] text-slate-500 mt-1">
@@ -695,7 +677,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">File LOA</label>
-                            <input type="file" wire:model="loa_file"
+                            <input type="file" wire:model="loa_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
                                 class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
                             @if (!empty($existingFiles['loa_file']))
                                 <p class="text-[11px] text-slate-500 mt-1">
@@ -709,7 +691,7 @@
                             <label class="block text-xs font-semibold text-slate-700 mb-1">
                                 File {{ $activeTab === 'non_meira' ? 'Bukti TF Invoice' : 'Bukti TF' }}
                             </label>
-                            <input type="file" wire:model="bukti_tf_file"
+                            <input type="file" wire:model="bukti_tf_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.zip,.rar"
                                 class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
                             @if (!empty($existingFiles['bukti_tf_file']))
                                 <p class="text-[11px] text-slate-500 mt-1">
