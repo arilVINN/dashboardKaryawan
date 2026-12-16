@@ -112,10 +112,21 @@ class ConversationWorkspaceTest extends TestCase
         Livewire::actingAs($this->staff)
             ->test(ConversationWorkspace::class, ['mode' => 'staff'])
             ->assertViewHas('conversations', function (array $conversations): bool {
-                return count($conversations) === 1
-                    && $conversations[0]['name'] === 'Kadiv Satu'
-                    && $conversations[0]['preview'] === 'Pesan ketiga';
+                $directConversation = collect($conversations)->firstWhere('name', 'Kadiv Satu');
+
+                return count($conversations) === 2
+                    && $directConversation !== null
+                    && $directConversation['preview'] === 'Pesan ketiga';
             });
+    }
+
+    public function test_empty_company_channel_can_render_without_a_message_url(): void
+    {
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->assertSee('PT Silindo')
+            ->assertSee(route('pesan'), false)
+            ->assertSet('activeKey', ConversationQuery::CHANNEL_KEY);
     }
 
     public function test_task_linked_messages_stay_inside_the_person_conversation(): void
@@ -128,10 +139,12 @@ class ConversationWorkspaceTest extends TestCase
 
         Livewire::actingAs($this->staff)
             ->test(ConversationWorkspace::class, ['mode' => 'staff'])
-            ->assertViewHas('conversations', function (array $conversations): bool {
-                return count($conversations) === 1
-                    && in_array('pesan', $conversations[0]['types'], true)
-                    && ! in_array('tugas', $conversations[0]['types'], true);
+            ->assertViewHas('conversations', function (array $conversations) use ($key): bool {
+                $directConversation = collect($conversations)->firstWhere('key', $key);
+
+                return $directConversation !== null
+                    && in_array('pesan', $directConversation['types'], true)
+                    && ! in_array('tugas', $directConversation['types'], true);
             })
             ->call('selectConversation', $key)
             ->assertViewHas('active', function (array $active): bool {
@@ -267,7 +280,7 @@ class ConversationWorkspaceTest extends TestCase
 
         $this->assertSame('', $reply->deskripsi);
         $this->assertSame($root->id_pesan, $reply->balasan_dari_id_pesan);
-        Storage::disk('private')->assertExists($reply->file_lampiran);
+        $this->assertTrue(Storage::disk('private')->exists($reply->file_lampiran));
     }
 
     public function test_new_message_can_be_sent_with_only_an_attachment(): void
@@ -288,7 +301,7 @@ class ConversationWorkspaceTest extends TestCase
 
         $this->assertSame('', $message->deskripsi);
         $this->assertSame('Pesan baru', $message->judul_pesan);
-        Storage::disk('private')->assertExists($message->file_lampiran);
+        $this->assertTrue(Storage::disk('private')->exists($message->file_lampiran));
     }
 
     public function test_reply_rejects_an_unsupported_attachment_type(): void
@@ -362,7 +375,8 @@ class ConversationWorkspaceTest extends TestCase
         Livewire::actingAs($this->hrd)
             ->test(ConversationWorkspace::class, ['mode' => 'hrd'])
             ->assertViewHas('conversations', function (array $conversations): bool {
-                return count($conversations) === 0;
+                return count($conversations) === 1
+                    && $conversations[0]['key'] === ConversationQuery::CHANNEL_KEY;
             })
             ->dispatch('open-compose-message')
             ->call('selectComposeRecipient', $superadmin->id_user)

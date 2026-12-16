@@ -18,6 +18,37 @@ use Illuminate\Support\Str;
  */
 class SendConversationMessage
 {
+    public function channel(User2 $sender, ?Pesan $root, string $body, ?UploadedFile $file = null): Pesan
+    {
+        $body = trim($body);
+        $storedPath = $file ? FileStorage::storeWithOriginalName($file, 'pesan-lampiran') : null;
+
+        try {
+            $message = Pesan::create([
+                'id_pesan' => $this->generatePesanId(),
+                'judul_pesan' => 'PT Silindo',
+                'deskripsi' => $body,
+                'tipe' => 'pesan',
+                'file_lampiran' => $storedPath,
+                'tanggal_pesan' => now()->toDateString(),
+                'pengirim_id_user' => $sender->id_user,
+                'penerima_id_user' => null,
+                'balasan_dari_id_pesan' => $root?->id_pesan,
+                'channel_code' => 'pt-silindo',
+            ]);
+        } catch (\Throwable $exception) {
+            if ($storedPath) {
+                FileStorage::delete($storedPath);
+            }
+
+            throw $exception;
+        }
+
+        PesanDikirim::dispatch($message);
+
+        return $message;
+    }
+
     public function reply(User2 $sender, Pesan $root, User2 $recipient, string $body, ?UploadedFile $file = null): Pesan
     {
         $storedPath = $file ? FileStorage::storeWithOriginalName($file, 'pesan-lampiran') : null;

@@ -23,6 +23,12 @@ use Illuminate\Support\Str;
  */
 class ConversationQuery
 {
+    public const CHANNEL_CODE = 'pt-silindo';
+
+    public const CHANNEL_KEY = 'channel|pt-silindo';
+
+    public const CHANNEL_NAME = 'PT Silindo';
+
     private const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     private ?Collection $messages = null;
@@ -97,6 +103,10 @@ class ConversationQuery
         $message = Pesan::query()->whereKey($messageId)->first();
 
         if (! $message || ! $message->pengirim_id_user || ! $message->penerima_id_user) {
+            if ($message && $message->channel_code === self::CHANNEL_CODE) {
+                return self::CHANNEL_KEY;
+            }
+
             return null;
         }
 
@@ -139,6 +149,9 @@ class ConversationQuery
                 'body' => (string) ($message->deskripsi ?? ''),
                 'tipe' => $message->tipe ?? 'pesan',
                 'is_mine' => $message->pengirim_id_user === $this->viewer->id_user,
+                'sender_name' => $this->personLabel($message->pengirim) ?: 'Pengguna',
+                'sender_avatar' => $this->avatar($message->pengirim),
+                'sender_initials' => $this->initials($this->personLabel($message->pengirim) ?: 'Pengguna'),
                 'time' => $at->format('H:i'),
                 'date_key' => $dateKey,
                 'date_label' => $dateKey !== $previousDate ? $this->dateLabel($at) : null,
@@ -208,6 +221,43 @@ class ConversationQuery
     private function buildMeta(string $key, Collection $messages): ?array
     {
         $messages = $messages->sortBy(fn (Pesan $message): int => $this->timestamp($message))->values();
+
+        if ($key === self::CHANNEL_KEY) {
+            /** @var Pesan|null $latest */
+            $latest = $messages->last();
+            $body = $latest ? trim(preg_replace('/\s+/', ' ', (string) ($latest->deskripsi ?? ''))) : '';
+            $preview = $latest ? Str::limit($body, 90) : '';
+            $lastAt = $latest ? $this->carbon($latest) : now()->timezone(config('app.timezone'));
+
+            if ($preview === '' && $latest && $latest->file_lampiran) {
+                $preview = 'Lampiran';
+            }
+
+            $root = $messages->first(fn (Pesan $message): bool => $message->channel_code === self::CHANNEL_CODE
+                && $message->balasan_dari_id_pesan === null);
+
+            return [
+                'key' => $key,
+                'is_participant' => true,
+                'name' => self::CHANNEL_NAME,
+                'subtitle' => 'Grup chat',
+                'participants' => 'PT Silindo',
+                'avatar' => null,
+                'initials' => 'PS',
+                'preview' => $preview,
+                'preview_is_mine' => $latest ? $latest->pengirim_id_user === $this->viewer->id_user : false,
+                'last_at' => $latest ? $lastAt->getTimestamp() : 0,
+                'time_label' => $latest ? $this->listTimeLabel($lastAt) : '',
+                'types' => ['pesan'],
+                'can_reply' => true,
+                'reply_root_id' => $root?->id_pesan,
+                'reply_recipient_id' => null,
+                'anchor_message_id' => $latest?->id_pesan,
+                'root_message_id' => $root?->id_pesan,
+                'is_channel' => true,
+            ];
+        }
+
         /** @var Pesan|null $latest */
         $latest = $messages->last();
 
@@ -298,8 +348,15 @@ class ConversationQuery
         }
 
         $this->groups = [];
+        $this->groups[self::CHANNEL_KEY] = [];
 
         foreach ($this->messages() as $message) {
+            if ($message->channel_code === self::CHANNEL_CODE) {
+                $this->groups[self::CHANNEL_KEY][] = $message;
+
+                continue;
+            }
+
             $sender = $message->pengirim_id_user;
             $recipient = $message->penerima_id_user;
 
@@ -332,7 +389,8 @@ class ConversationQuery
 
         if ($this->mode !== 'hrd') {
             $query->where(function ($inner): void {
-                $inner->where('pengirim_id_user', $this->viewer->id_user)
+                $inner->where('channel_code', self::CHANNEL_CODE)
+                    ->orWhere('pengirim_id_user', $this->viewer->id_user)
                     ->orWhere('penerima_id_user', $this->viewer->id_user);
             });
         }

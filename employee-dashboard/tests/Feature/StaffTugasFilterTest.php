@@ -105,7 +105,7 @@ class StaffTugasFilterTest extends TestCase
             ->assertSee('id="staffPesanSearch"', false)
             ->assertSee('Cari percakapan...', false)
             ->assertSee('Pesan baru')
-            ->assertSee('Pilih percakapan')
+            ->assertSee('PT Silindo')
             ->assertDontSee('setStaffPesanSort', false)
             ->assertDontSee('data-sort-indicator', false);
     }
