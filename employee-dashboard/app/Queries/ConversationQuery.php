@@ -24,7 +24,9 @@ use Illuminate\Support\Str;
 class ConversationQuery
 {
     public const CHANNEL_CODE = 'pt-silindo';
+
     public const CHANNEL_KEY = 'channel|pt-silindo';
+
     public const CHANNEL_NAME = 'PT Silindo';
 
     private const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -100,7 +102,7 @@ class ConversationQuery
     {
         $message = Pesan::query()->whereKey($messageId)->first();
 
-        if (! $message || ! $message->pengirim_id_user || ! $message->penerima_id_user) {
+        if (!$message || !$message->pengirim_id_user || !$message->penerima_id_user) {
             if ($message && $message->channel_code === self::CHANNEL_CODE) {
                 return self::CHANNEL_KEY;
             }
@@ -122,7 +124,7 @@ class ConversationQuery
     {
         $groups = $this->groups();
 
-        if (! isset($groups[$key])) {
+        if (!isset($groups[$key])) {
             return null;
         }
 
@@ -357,7 +359,7 @@ class ConversationQuery
             $sender = $message->pengirim_id_user;
             $recipient = $message->penerima_id_user;
 
-            if (! $sender || ! $recipient) {
+            if (!$sender || !$recipient) {
                 continue;
             }
 
@@ -432,7 +434,7 @@ class ConversationQuery
 
     private function personLabel(?User2 $user): string
     {
-        if (! $user) {
+        if (!$user) {
             return '';
         }
 
@@ -441,7 +443,7 @@ class ConversationQuery
 
     private function roleSubtitle(?User2 $user): string
     {
-        if (! $user) {
+        if (!$user) {
             return '';
         }
 
