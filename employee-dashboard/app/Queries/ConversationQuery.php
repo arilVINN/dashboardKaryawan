@@ -102,7 +102,7 @@ class ConversationQuery
     {
         $message = Pesan::query()->whereKey($messageId)->first();
 
-        if (!$message || !$message->pengirim_id_user || !$message->penerima_id_user) {
+        if (! $message || ! $message->pengirim_id_user || ! $message->penerima_id_user) {
             if ($message && $message->channel_code === self::CHANNEL_CODE) {
                 return self::CHANNEL_KEY;
             }
@@ -124,7 +124,7 @@ class ConversationQuery
     {
         $groups = $this->groups();
 
-        if (!isset($groups[$key])) {
+        if (! isset($groups[$key])) {
             return null;
         }
 
@@ -353,13 +353,14 @@ class ConversationQuery
         foreach ($this->messages() as $message) {
             if ($message->channel_code === self::CHANNEL_CODE) {
                 $this->groups[self::CHANNEL_KEY][] = $message;
+
                 continue;
             }
 
             $sender = $message->pengirim_id_user;
             $recipient = $message->penerima_id_user;
 
-            if (!$sender || !$recipient) {
+            if (! $sender || ! $recipient) {
                 continue;
             }
 
@@ -434,7 +435,7 @@ class ConversationQuery
 
     private function personLabel(?User2 $user): string
     {
-        if (!$user) {
+        if (! $user) {
             return '';
         }
 
@@ -443,7 +444,7 @@ class ConversationQuery
 
     private function roleSubtitle(?User2 $user): string
     {
-        if (!$user) {
+        if (! $user) {
             return '';
         }
 
