@@ -20,7 +20,7 @@
         function sizeTextarea() {
             if (!input) return;
             input.style.height = 'auto';
-            input.style.height = Math.min(input.scrollHeight, 186) + 'px';
+            input.style.height = Math.min(input.scrollHeight, window.innerHeight * 0.4) + 'px';
         }
 
         function setSubmitState() {
@@ -87,7 +87,7 @@
                 }
             });
             input.addEventListener('keydown', function (event) {
-                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                if (!event.shiftKey && event.key === 'Enter') {
                     event.preventDefault();
                     if (submit && !submit.disabled) submit.click();
                 }

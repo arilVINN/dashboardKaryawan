@@ -118,6 +118,15 @@ class ConversationWorkspaceTest extends TestCase
             });
     }
 
+    public function test_empty_company_channel_can_render_without_a_message_url(): void
+    {
+        Livewire::actingAs($this->staff)
+            ->test(ConversationWorkspace::class, ['mode' => 'staff'])
+            ->assertSee('PT Silindo')
+            ->assertSee('href="/pesan"', false)
+            ->assertSet('activeKey', ConversationQuery::CHANNEL_KEY);
+    }
+
     public function test_task_linked_messages_stay_inside_the_person_conversation(): void
     {
         $tugas = $this->tugas();
@@ -267,7 +276,7 @@ class ConversationWorkspaceTest extends TestCase
 
         $this->assertSame('', $reply->deskripsi);
         $this->assertSame($root->id_pesan, $reply->balasan_dari_id_pesan);
-        Storage::disk('private')->assertExists($reply->file_lampiran);
+        $this->assertTrue(Storage::disk('private')->exists($reply->file_lampiran));
     }
 
     public function test_new_message_can_be_sent_with_only_an_attachment(): void
@@ -288,7 +297,7 @@ class ConversationWorkspaceTest extends TestCase
 
         $this->assertSame('', $message->deskripsi);
         $this->assertSame('Pesan baru', $message->judul_pesan);
-        Storage::disk('private')->assertExists($message->file_lampiran);
+        $this->assertTrue(Storage::disk('private')->exists($message->file_lampiran));
     }
 
     public function test_reply_rejects_an_unsupported_attachment_type(): void

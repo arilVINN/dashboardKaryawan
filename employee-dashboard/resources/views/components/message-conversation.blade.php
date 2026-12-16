@@ -82,10 +82,10 @@
             <label for="messageReplyInput" class="sr-only">Tulis balasan</label>
             <textarea id="messageReplyInput" rows="3" maxlength="2000" data-reply-input
                       placeholder="Tulis balasan..."
-                      class="block w-full resize-none overflow-hidden rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[14px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#6B7680] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
+                      class="block max-h-[40vh] w-full resize-none overflow-y-auto rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[14px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#6B7680] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
             <p class="mt-1 hidden text-[12px] text-[#B91C1C]" data-reply-error role="alert"></p>
             <div class="mt-2 flex items-center justify-between gap-3">
-                <span class="text-[12px] text-[#4B5563]">Ctrl + Enter untuk mengirim</span>
+                <span class="text-[12px] text-[#4B5563]">Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                 <button type="button" data-reply-submit disabled
                         class="inline-flex h-9 items-center gap-2 rounded-lg bg-[#146C94] px-4 text-[13px] font-medium text-white transition hover:bg-[#0F5678] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94] disabled:cursor-not-allowed disabled:bg-[#A9C7D6]">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
