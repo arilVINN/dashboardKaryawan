@@ -34,17 +34,7 @@
             </div>
 
             <form method="GET" action="{{ $rekapRoute ?? route($canManage ? 'hrd.rekapKehadiran' : 'legal.rekapKehadiran') }}" class="mb-5 flex flex-wrap items-center gap-2">
-                @php
-                    $selectedMonth = \Carbon\Carbon::createFromFormat('Y-m', $filters['month'])->locale('id')->translatedFormat('M Y');
-                @endphp
-                <div class="relative h-9 w-32">
-                    <span class="pointer-events-none absolute inset-0 flex items-center justify-between gap-2 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
-                        <span class="js-native-month-display tabular-nums">{{ $selectedMonth }}</span>
-                        <svg class="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" /></svg>
-                    </span>
-                    <input type="month" name="month" aria-label="Bulan" value="{{ $filters['month'] }}"
-                        class="js-native-month absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-                </div>
+                @include('hrd.partials.native-month-button', ['name' => 'month', 'value' => $filters['month'], 'label' => 'Bulan'])
                 <label><span class="sr-only">Divisi</span>
                     <select name="divisi_id" aria-label="Divisi" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
                         <option value="">Semua divisi</option>
@@ -152,22 +142,6 @@
         </main>
     </div>
 
-    <script>
-        // Format tampilan bulan sebagai MMM yyyy (Indonesia) dari nilai yyyy-mm input month.
-        (function () {
-            var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            document.querySelectorAll('.js-native-month').forEach(function (input) {
-                var display = input.closest('.relative')?.querySelector('.js-native-month-display');
-                if (!display) return;
-                input.addEventListener('change', function () {
-                    var parts = (input.value || '').split('-').map(Number);
-                    if (parts.length === 2 && parts[0] && parts[1] >= 1 && parts[1] <= 12) {
-                        display.textContent = MONTHS[parts[1] - 1] + ' ' + parts[0];
-                    }
-                });
-            });
-        })();
-    </script>
 </body>
 
 </html>

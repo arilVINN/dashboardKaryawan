@@ -43,15 +43,26 @@
                 </div>
             @endif
 
+            <form method="GET" action="{{ route('hrd.suratPeringatan.index') }}" class="mb-4 flex flex-wrap items-center gap-2">
+                <label><span class="sr-only">Status</span>
+                    <select name="status" aria-label="Status" class="block h-9 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700">
+                        <option value="">Semua status</option>
+                        @foreach ($statusOptions as $value => $palette)
+                            <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $palette['label'] }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label><span class="sr-only">Cari karyawan</span>
+                    <input type="search" name="q" aria-label="Cari karyawan" value="{{ $filters['q'] ?? '' }}" placeholder="Cari nama karyawan…"
+                        class="block h-9 w-56 rounded-lg border border-[#D5DEE3] bg-white px-2.5 text-sm text-slate-700" />
+                </label>
+                <button type="submit" class="inline-flex h-9 items-center rounded-lg bg-[#146C94] px-3.5 text-sm font-semibold text-white transition hover:bg-[#0F5A7A]">Tampilkan</button>
+                <a href="{{ route('hrd.suratPeringatan.index') }}" class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-3.5 text-sm font-medium text-slate-600 transition hover:bg-[#F1F5F9]">Reset</a>
+            </form>
+
             <div class="overflow-hidden rounded-xl border border-[#E2E8EC] bg-white shadow-sm">
                 <div class="flex items-center gap-2 border-b border-[#EEF2F5] px-5 py-3">
-                    <svg class="h-4 w-4 shrink-0 text-red-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3h.01M10.28 3.39a1.85 1.85 0 0 1 3.44 0l7.5 13a1.85 1.85 0 0 1-1.6 2.77H4.38a1.85 1.85 0 0 1-1.6-2.77l7.5-13Z" />
-                    </svg>
-                    <h2 class="text-sm font-medium text-slate-800">Surat Peringatan dari Alpha Terkonfirmasi</h2>
-                    @if (($kandidatCount ?? 0) > 0)
-                        <span class="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">{{ $kandidatCount }} kandidat</span>
-                    @endif
+                    <h2 class="text-sm font-medium text-slate-800">Daftar Surat Peringatan</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-600">
@@ -72,12 +83,15 @@
                                         <div class="font-medium text-slate-800">{{ $sp->karyawan?->nama ?? '-' }}</div>
                                         <div class="text-[11px] text-slate-400">{{ $sp->karyawan?->divisi?->nama_divisi ?? '-' }}@if ($sp->sp_number) · {{ $sp->sp_number }}@endif</div>
                                     </td>
-                                    <td class="px-5 py-3 whitespace-nowrap"><x-status-badge :status="'menunggu'" :label="'SP'.$sp->level" :dot="true" /></td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->trigger_start?->format('d M Y') }} – {{ $sp->trigger_end?->format('d M Y') }}</td>
-                                    <td class="px-5 py-3 whitespace-nowrap text-xs font-medium">
-                                        {{ $sp->statusLabel() }}
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        <span class="inline-flex items-center rounded-md border border-[#D5DEE3] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold text-slate-600">SP{{ $sp->level }}</span>
+                                    </td>
+                                    <td class="px-5 py-3 whitespace-nowrap text-xs">{{ $sp->trigger_start?->locale('id')->translatedFormat('d M Y') }} – {{ $sp->trigger_end?->locale('id')->translatedFormat('d M Y') }}</td>
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        @php($spPalette = \App\Support\StatusPalette::sp($sp->status))
+                                        <x-status-badge :status="$sp->status" :palette="$spPalette" :label="$spPalette['label'] ?? $sp->statusLabel()" :dot="true" />
                                         @if ($sp->status === 'kembali_ke_hrd' && $sp->catatan)
-                                            <div class="mt-0.5 max-w-56 whitespace-normal font-normal text-slate-400" title="{{ $sp->catatan }}">{{ $sp->catatan }}</div>
+                                            <div class="mt-1 max-w-56 whitespace-normal rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] text-rose-700" title="{{ $sp->catatan }}">{{ $sp->catatan }}</div>
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-xs">
@@ -87,33 +101,19 @@
                                         @endif
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap text-right">
-                                        @if (($canAct ?? true) && in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
-                                            <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
-                                                @if ($sp->evidence_valid ?? true)
-                                                    <form method="POST" action="{{ route('hrd.suratPeringatan.forward', $sp) }}">
-                                                        @csrf
-                                                        <button type="submit" class="rounded-md bg-[#146C94] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0F5A7A]">{{ $sp->status === 'kembali_ke_hrd' ? 'Teruskan Lagi ke Legal' : 'Teruskan ke Legal' }}</button>
-                                                    </form>
-                                                @else
-                                                    <span class="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700">Bukti alpha tidak valid</span>
-                                                @endif
-                                                <button type="button" class="js-sp-cancel-btn rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50" data-target="spCancel{{ $sp->id }}">Batalkan</button>
-                                            </div>
-                                            <form method="POST" action="{{ route('hrd.suratPeringatan.cancel', $sp) }}" id="spCancel{{ $sp->id }}" class="mt-2 hidden items-center justify-end gap-1.5">
-                                                @csrf
-                                                <input type="text" name="catatan" maxlength="500" placeholder="Alasan batal (opsional)" class="w-44 rounded-md border border-[#D5DEE3] px-2 py-1.5 text-xs" />
-                                                <button type="submit" class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700">Ya, Batalkan</button>
-                                            </form>
-                                        @elseif (in_array($sp->status, ['kandidat', 'kembali_ke_hrd'], true))
-                                            <span class="text-xs italic text-slate-400">Hanya baca</span>
-                                        @else
-                                            <span class="text-xs text-slate-400">—</span>
-                                        @endif
+                                        <a href="{{ route('hrd.suratPeringatan.show', $sp) }}"
+                                            class="inline-flex items-center gap-1 rounded-md border border-[#D5DEE3] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#146C94] transition hover:bg-[#F1F5F9]">
+                                            Detail
+                                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                        </a>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">Belum ada kandidat SP.</td>
+                                    <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
+                                        Tidak ada SP pada filter ini.
+                                        <a href="{{ route('hrd.suratPeringatan.index') }}" class="font-medium text-[#146C94] hover:underline">Hapus filter</a>
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -130,18 +130,6 @@
         </main>
     </div>
 
-    <script>
-        // Form alasan batal SP hanya tampil setelah Batalkan diklik.
-        document.querySelectorAll('.js-sp-cancel-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var form = document.getElementById(btn.dataset.target);
-                if (form) {
-                    form.classList.toggle('hidden');
-                    form.classList.toggle('flex');
-                }
-            });
-        });
-    </script>
 </body>
 
 </html>

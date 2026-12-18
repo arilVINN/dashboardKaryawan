@@ -124,6 +124,29 @@ class StatusPalette
     ];
 
     /**
+     * Surat Peringatan lifecycle statuses, kept separate from ATTENDANCE so
+     * "diterbitkan" never inherits a kehadiran label.
+     *
+     * @var array<string, array{label: string, bg: string, border: string, dot: string, text: string}>
+     */
+    public const SP_STATUSES = [
+        'kandidat' => ['label' => 'Kandidat', 'bg' => '#FEF0C3', 'border' => '#F5C85C', 'dot' => '#D97706', 'text' => '#172B36'],
+        'diteruskan_legal' => ['label' => 'Menunggu Legal', 'bg' => '#DCEEFE', 'border' => '#93C5FD', 'dot' => '#2563EB', 'text' => '#172B36'],
+        'diterbitkan' => ['label' => 'Diterbitkan', 'bg' => '#D5F3F0', 'border' => '#7DD3C8', 'dot' => '#0D9488', 'text' => '#172B36'],
+        'selesai' => ['label' => 'Selesai', 'bg' => '#D9F5E5', 'border' => '#86D9AE', 'dot' => '#059669', 'text' => '#172B36'],
+        'kembali_ke_hrd' => ['label' => 'Dikembalikan ke HRD', 'bg' => '#FDE0E0', 'border' => '#F5A3A3', 'dot' => '#DC2626', 'text' => '#172B36'],
+        'dibatalkan' => ['label' => 'Dibatalkan', 'bg' => '#F1F5F9', 'border' => '#CBD5E1', 'dot' => '#64748B', 'text' => '#172B36'],
+    ];
+
+    /**
+     * @return array{label: string, bg: string, border: string, dot: string, text: string}|null
+     */
+    public static function sp(?string $status): ?array
+    {
+        return self::SP_STATUSES[strtolower(trim((string) $status))] ?? null;
+    }
+
+    /**
      * @return array{label: string, bg: string, border: string, dot: string, text: string}|null
      */
     public static function attendance(?string $status): ?array
