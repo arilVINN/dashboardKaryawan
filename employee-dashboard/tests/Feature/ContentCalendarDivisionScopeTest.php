@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\ContentCalendar;
+use App\Models\ContentAccount;
 use App\Models\ContentEvent;
 use App\Models\ContentType;
 use App\Models\Divisi;
@@ -157,5 +158,98 @@ class ContentCalendarDivisionScopeTest extends TestCase
             ->assertSee('Promo Buku Dari Markom')
             ->call('openEvent', $jurnalEvent->id)
             ->assertSet('readOnly', true);
+    }
+
+    public function test_buku_and_jurnal_divisions_are_locked_to_their_own_content_account_only(): void
+    {
+        $silindoAccount = ContentAccount::create(['slug' => 'pt-silindo', 'name' => 'PT SILINDO', 'sort_order' => 1, 'is_active' => true]);
+        $bukuAccount = ContentAccount::create(['slug' => 'penerbit-buku', 'name' => 'Penerbit Buku', 'sort_order' => 2, 'is_active' => true]);
+        $eventAccount = ContentAccount::create(['slug' => 'academic-events', 'name' => 'Academic Events', 'sort_order' => 3, 'is_active' => true]);
+        $jurnalAccount = ContentAccount::create(['slug' => 'publikasi-jurnal', 'name' => 'Publikasi Jurnal', 'sort_order' => 4, 'is_active' => true]);
+
+        ContentEvent::create([
+            'title' => 'Agenda Silindo',
+            'event_date' => now()->toDateString(),
+            'content_type' => 'reels',
+            'content_account_id' => $silindoAccount->id,
+            'divisi_id_divisi' => $this->divMarkom->id_divisi,
+            'status' => 'plan',
+            'created_by' => $this->markomStaff->id_user,
+        ]);
+
+        ContentEvent::create([
+            'title' => 'Agenda Buku',
+            'event_date' => now()->toDateString(),
+            'content_type' => 'reels',
+            'content_account_id' => $bukuAccount->id,
+            'divisi_id_divisi' => $this->divMarkom->id_divisi,
+            'status' => 'plan',
+            'created_by' => $this->markomStaff->id_user,
+        ]);
+
+        ContentEvent::create([
+            'title' => 'Agenda Jurnal',
+            'event_date' => now()->toDateString(),
+            'content_type' => 'reels',
+            'content_account_id' => $jurnalAccount->id,
+            'divisi_id_divisi' => $this->divMarkom->id_divisi,
+            'status' => 'plan',
+            'created_by' => $this->markomStaff->id_user,
+        ]);
+
+        // Divisi Publikasi Buku hanya melihat Penerbit Buku
+        Livewire::actingAs($this->bukuKadiv)
+            ->test(ContentCalendar::class)
+            ->set('view', 'daftar')
+            ->assertSet('account', 'penerbit-buku')
+            ->assertSeeHtml('value="penerbit-buku"')
+            ->assertDontSeeHtml('value="pt-silindo"')
+            ->assertDontSeeHtml('value="academic-events"')
+            ->assertDontSeeHtml('value="publikasi-jurnal"')
+            ->assertSee('Agenda Buku')
+            ->assertDontSee('Agenda Silindo')
+            ->assertDontSee('Agenda Jurnal')
+            ->set('account', 'pt-silindo')
+            ->assertSet('account', 'penerbit-buku');
+
+        $this->actingAs($this->bukuKadiv)
+            ->get('/kalender-konten?account=pt-silindo')
+            ->assertOk()
+            ->assertSee('Kalender Konten - Penerbit Buku')
+            ->assertDontSeeHtml('value="pt-silindo"');
+
+        // Divisi Publikasi Jurnal hanya melihat Publikasi Jurnal
+        Livewire::actingAs($this->jurnalKadiv)
+            ->test(ContentCalendar::class)
+            ->set('view', 'daftar')
+            ->assertSet('account', 'publikasi-jurnal')
+            ->assertSeeHtml('value="publikasi-jurnal"')
+            ->assertDontSeeHtml('value="pt-silindo"')
+            ->assertDontSeeHtml('value="penerbit-buku"')
+            ->assertDontSeeHtml('value="academic-events"')
+            ->assertSee('Agenda Jurnal')
+            ->assertDontSee('Agenda Silindo')
+            ->assertDontSee('Agenda Buku')
+            ->set('account', 'penerbit-buku')
+            ->assertSet('account', 'publikasi-jurnal');
+
+        $this->actingAs($this->jurnalKadiv)
+            ->get('/kalender-konten?account=penerbit-buku')
+            ->assertOk()
+            ->assertSee('Kalender Konten - Publikasi Jurnal')
+            ->assertDontSeeHtml('value="penerbit-buku"');
+
+        // Divisi lain (Academic Event & Markom) tetap melihat semua akun di dropdown
+        foreach ([$this->eventKadiv, $this->markomStaff] as $unrestrictedUser) {
+            Livewire::actingAs($unrestrictedUser)
+                ->test(ContentCalendar::class)
+                ->assertSet('account', 'pt-silindo')
+                ->assertSee('PT SILINDO')
+                ->assertSee('Penerbit Buku')
+                ->assertSee('Academic Events')
+                ->assertSee('Publikasi Jurnal')
+                ->set('account', 'penerbit-buku')
+                ->assertSet('account', 'penerbit-buku');
+        }
     }
 }

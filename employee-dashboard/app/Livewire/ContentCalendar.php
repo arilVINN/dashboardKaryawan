@@ -142,16 +142,18 @@ class ContentCalendar extends Component
             $this->week = $this->defaultWeek()->toDateString();
         }
 
-        $account = ContentAccount::resolve($this->account);
+        $account = ContentCalendarAccess::resolveAccount($this->currentUser(), $this->account);
         $this->account = $account?->slug ?? '';
     }
 
     public function updatedAccount(): void
     {
-        $account = ContentAccount::resolve($this->account);
+        $account = ContentCalendarAccess::resolveAccount($this->currentUser(), $this->account);
 
         if ($account) {
             $this->account = $account->slug;
+        } else {
+            $this->account = '';
         }
 
         $this->popoverDate = null;
@@ -945,8 +947,8 @@ class ContentCalendar extends Component
             'content_url' => $links[0] ?? null,
         ];
 
-        $account = ContentAccount::resolve($this->account);
         $user = $this->currentUser();
+        $account = ContentCalendarAccess::resolveAccount($user, $this->account);
         $targetDivisiId = ContentCalendarAccess::canSeeAllDivisions($user)
             ? ($this->divisiId !== '' ? $this->divisiId : $user?->karyawan?->divisi_id_divisi)
             : $user?->karyawan?->divisi_id_divisi;
@@ -1066,7 +1068,7 @@ class ContentCalendar extends Component
                 ->all();
         }
 
-        $accounts = ContentAccount::query()->active()->ordered()->get();
+        $accounts = ContentCalendarAccess::accessibleAccounts($this->currentUser());
         $activeAccount = $accounts->firstWhere('slug', $this->account) ?? $accounts->first();
 
         $events = collect();
