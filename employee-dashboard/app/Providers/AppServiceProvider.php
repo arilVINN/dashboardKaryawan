@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Models\ContentEvent;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
+use App\Models\KPenerimaanDana;
 use App\Policies\ContentEventPolicy;
 use App\Policies\JabatanPolicy;
 use App\Policies\KaryawanPolicy;
+use App\Policies\KPenerimaanDanaPolicy;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(Karyawan::class, KaryawanPolicy::class);
+        Gate::policy(KPenerimaanDana::class, KPenerimaanDanaPolicy::class);
         Gate::policy(Jabatan::class, JabatanPolicy::class);
         Gate::policy(ContentEvent::class, ContentEventPolicy::class);
 

@@ -102,7 +102,7 @@ class ArusKas extends Component
     public function openTransactionDetail(string $type, string $id): void
     {
         if ($type === 'masuk') {
-            $item = KPemasukan::with('divisi')->find($id);
+            $item = KPemasukan::with('divisi', 'journalEntry')->find($id);
 
             if (! $item) {
                 return;
@@ -119,9 +119,16 @@ class ArusKas extends Component
                 'nominal' => (float) $item->nominal,
                 'bukti' => $item->bukti_dokumen,
                 'referensi' => null,
+                'jurnal_ref' => $item->journalEntry?->ref_code,
+                'jurnal_url' => $item->journalEntry
+                    ? route('kadiv.keuangan.jurnalUmum', [
+                        'periode' => $item->journalEntry->entry_date->format('Y-m'),
+                        'ref' => $item->journalEntry->ref_code,
+                    ])
+                    : null,
             ];
         } else {
-            $item = KPengeluaran::with('divisi', 'permintaanDana')->find($id);
+            $item = KPengeluaran::with('divisi', 'permintaanDana', 'journalEntry')->find($id);
 
             if (! $item) {
                 return;
@@ -138,6 +145,13 @@ class ArusKas extends Component
                 'nominal' => (float) $item->nominal,
                 'bukti' => $item->bukti_pencairan,
                 'referensi' => $item->permintaanDana?->nomor_pengajuan,
+                'jurnal_ref' => $item->journalEntry?->ref_code,
+                'jurnal_url' => $item->journalEntry
+                    ? route('kadiv.keuangan.jurnalUmum', [
+                        'periode' => $item->journalEntry->entry_date->format('Y-m'),
+                        'ref' => $item->journalEntry->ref_code,
+                    ])
+                    : null,
             ];
         }
 
@@ -161,7 +175,7 @@ class ArusKas extends Component
         $divisiList = Divisi::query()->unitNonFinance()->where('status_aktif', 'Aktif')->get();
         $kategoriList = KPemasukan::KATEGORI_OPTIONS;
 
-        $qMasuk = KPemasukan::with('divisi')
+        $qMasuk = KPemasukan::with('divisi', 'journalEntry')
             ->whereYear('tanggal_masuk', $tahun)
             ->whereMonth('tanggal_masuk', $bulan);
 
@@ -181,7 +195,7 @@ class ArusKas extends Component
         $totalMasuk = KPemasukan::whereYear('tanggal_masuk', $tahun)
             ->whereMonth('tanggal_masuk', $bulan)->sum('nominal');
 
-        $qKeluar = KPengeluaran::with('divisi', 'permintaanDana')
+        $qKeluar = KPengeluaran::with('divisi', 'permintaanDana', 'journalEntry')
             ->whereYear('tanggal_cair', $tahun)
             ->whereMonth('tanggal_cair', $bulan);
 

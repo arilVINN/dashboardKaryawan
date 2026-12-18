@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Finance;
 use App\Actions\NotifyFinanceUsers;
 use App\Http\Controllers\Controller;
 use App\Models\KPenerimaanDana;
+use App\Models\Notifikasi;
 use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,7 +96,9 @@ class PenerimaanDanaController extends Controller
         app(NotifyFinanceUsers::class)(
             'Penerimaan Dana Baru',
             'Penerimaan dana "'.$penerimaan->judul_penerimaan.'" ('.$penerimaan->nomor_penerimaan.') dari '
-                .$pengirim.' sebesar '.$penerimaan->nominal_formatted.' menunggu verifikasi Finance.'
+                .$pengirim.' sebesar '.$penerimaan->nominal_formatted.' menunggu verifikasi Finance.',
+            Notifikasi::RELATED_PENERIMAAN_DANA,
+            $penerimaan->id_penerimaan
         );
 
         return redirect()->route($this->penerimaanRiwayatRoute())

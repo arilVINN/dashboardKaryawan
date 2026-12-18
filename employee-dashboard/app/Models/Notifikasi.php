@@ -40,6 +40,8 @@ class Notifikasi extends Model
 
     public const RELATED_PERMINTAAN_DANA = 'permintaan_dana';
 
+    public const RELATED_PENERIMAAN_DANA = 'penerimaan_dana';
+
     public const RELATED_LAPORAN_LR = 'laporan_lr';
 
     public const RELATED_PAGU_ANGGARAN = 'pagu_anggaran';
@@ -162,6 +164,7 @@ class Notifikasi extends Model
             self::RELATED_SURAT_IZIN => $this->suratIzinUrl($role),
             self::RELATED_BOOKING => $this->bookingUrl($role),
             self::RELATED_PERMINTAAN_DANA => $this->danaUrl($user, $role, $id),
+            self::RELATED_PENERIMAAN_DANA => $this->penerimaanDanaUrl($user, $role),
             self::RELATED_LAPORAN_LR => $this->laporanUrl($user, $role),
             self::RELATED_PAGU_ANGGARAN => $this->paguUrl($user, $role),
             self::RELATED_SURAT_PERINGATAN => $this->suratPeringatanUrl($user, $role, $id),
@@ -217,6 +220,23 @@ class Notifikasi extends Model
 
         if ($role === 'kadiv') {
             return route('kadiv.pengajuanDana.riwayat');
+        }
+
+        return $this->dashboardUrl($role);
+    }
+
+    private function penerimaanDanaUrl(User2 $user, string $role): string
+    {
+        if ($role === 'direktur' || $user->isKadivFinance()) {
+            return route('kadiv.keuangan.manajemenDana', ['tab' => 'penerimaan']);
+        }
+
+        if ($user->isCindyFinanceStaff()) {
+            return route('staff.penerimaanDana.riwayat');
+        }
+
+        if ($role === 'kadiv') {
+            return route('kadiv.penerimaanDana.riwayat');
         }
 
         return $this->dashboardUrl($role);
@@ -313,6 +333,10 @@ class Notifikasi extends Model
             || str_contains($title, 'permintaan dana')
             || str_contains($title, 'pengajuan dana')) {
             return $this->danaUrl($user, $role, null);
+        }
+
+        if (str_contains($title, 'penerimaan dana')) {
+            return $this->penerimaanDanaUrl($user, $role);
         }
 
         if (str_contains($title, 'surat peringatan') || str_starts_with($title, 'sp ')) {

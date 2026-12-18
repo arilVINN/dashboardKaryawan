@@ -42,6 +42,16 @@ class JurnalEntry extends Model
         return $this->belongsTo(User2::class, 'created_by', 'id_user');
     }
 
+    /**
+     * Entri yang berasal dari transaksi kas (kas masuk, kas keluar, pencairan,
+     * atau jurnal pembalik) bersifat terkunci; koreksi dilakukan lewat
+     * transaksi sumber / jurnal pembalik, bukan edit baris langsung.
+     */
+    public function isLocked(): bool
+    {
+        return filled($this->source_type);
+    }
+
     public function getSourceUrlAttribute(): ?string
     {
         $source = $this->source;

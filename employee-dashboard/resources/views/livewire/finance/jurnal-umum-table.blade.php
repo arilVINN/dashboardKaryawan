@@ -2,6 +2,7 @@
      x-data="{}"
      x-on:keydown.escape.window="
         if ($wire.showCoaPanel) { $wire.closeCoaPanel(); }
+        else if ($wire.showMappingModal) { $wire.closeMappingModal(); }
         else if ($wire.showDivisionDialog) { $wire.closeDivisionDialog(); }
         else if ($wire.showManualModal) { $wire.closeManualModal(); }
         else if ($wire.editingLineId) { $wire.closeLineEdit(); }
@@ -44,6 +45,15 @@
                 </svg>
                 Daftar akun (COA)
             </button>
+            @can('update', \App\Models\JurnalEntry::class)
+                <button id="mappingTrigger" type="button" wire:click="openMappingModal"
+                    class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] font-medium text-[#334155] transition hover:border-[#146C94] hover:text-[#146C94] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]/30">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"></path>
+                    </svg>
+                    Mapping akun
+                </button>
+            @endcan
         </div>
     </div>
 
@@ -92,6 +102,15 @@
                 class="h-9 min-w-[200px] rounded-lg px-3 text-[13px]"
             />
         </div>
+
+        @if ($refFilter !== '')
+            <span class="inline-flex h-9 items-center gap-2 rounded-lg border border-[#D5DEE3] bg-[#F5FAFC] px-3 text-[12px] font-medium text-[#172B36]">
+                <span>Ref:</span>
+                <span class="font-mono">{{ $refFilter }}</span>
+                <button type="button" wire:click="clearRefFilter" aria-label="Hapus filter ref"
+                    class="rounded p-0.5 text-[#4B5563] transition hover:bg-white hover:text-[#172B36]">&times;</button>
+            </span>
+        @endif
 
         @if ($this->hasActiveFilter)
             <button type="button" wire:click="resetFilters"
@@ -175,15 +194,22 @@
                                     {{ $line->credit > 0 ? number_format($line->credit, 0, ',', '.') : '-' }}
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-1 text-right">
-                                    @can('update', \App\Models\JurnalEntry::class)
-                                        <button type="button" wire:click="openLineEdit({{ $line->id }})"
-                                            class="text-[12px] font-medium text-[#146C94] hover:underline">Ubah</button>
-                                    @endcan
-                                    @can('delete', \App\Models\JurnalEntry::class)
-                                        <span class="mx-1 text-[#CBD5E1]">|</span>
-                                        <button type="button" wire:click="askDeleteLine({{ $line->id }})"
-                                            class="text-[12px] font-medium text-[#B91C1C] hover:underline">Hapus</button>
-                                    @endcan
+                                    @if ($entry->isLocked())
+                                        <span class="text-[11px] font-medium text-[#6B7280]"
+                                            title="Jurnal otomatis dari transaksi kas. Koreksi melalui transaksi sumber atau jurnal pembalik.">
+                                            Terkunci
+                                        </span>
+                                    @else
+                                        @can('update', \App\Models\JurnalEntry::class)
+                                            <button type="button" wire:click="openLineEdit({{ $line->id }})"
+                                                class="text-[12px] font-medium text-[#146C94] hover:underline">Ubah</button>
+                                        @endcan
+                                        @can('delete', \App\Models\JurnalEntry::class)
+                                            <span class="mx-1 text-[#CBD5E1]">|</span>
+                                            <button type="button" wire:click="askDeleteLine({{ $line->id }})"
+                                                class="text-[12px] font-medium text-[#B91C1C] hover:underline">Hapus</button>
+                                        @endcan
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach
@@ -269,6 +295,81 @@
                 @empty
                     <p class="p-4 text-[13px] text-[#4B5563]">Akun tidak ditemukan</p>
                 @endforelse
+            </div>
+        </div>
+    @endif
+
+    {{-- ── Mapping akun kas masuk (dialog) ─────────────────────────────── --}}
+    @if ($showMappingModal)
+        <div class="modal-overlay-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(15,40,55,.45)]"
+             wire:click.self="closeMappingModal">
+            <div class="modal-panel-in flex max-h-[90vh] w-full max-w-[760px] flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                 role="dialog" aria-modal="true" aria-label="Mapping akun kas masuk">
+                <div class="flex items-center justify-between border-b border-[#E2E8EC] px-4 py-3">
+                    <div>
+                        <h2 class="text-[15px] font-semibold text-[#172B36]">Mapping akun kas masuk</h2>
+                        <p class="mt-0.5 text-[12px] text-[#4B5563]">Akun debit dan kredit yang dipakai otomatis saat menyimpan Kas Masuk per kategori.</p>
+                    </div>
+                    <button type="button" wire:click="closeMappingModal" aria-label="Tutup"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg text-[18px] text-[#4B5563] hover:bg-[#F5FAFC]">&times;</button>
+                </div>
+
+                <div class="space-y-3 overflow-y-auto px-4 py-4">
+                    <div class="overflow-hidden rounded-lg border border-[#E2E8EC]">
+                        <table class="w-full text-[12px]">
+                            <thead class="bg-[#EAF4F8] text-[#334155]">
+                                <tr>
+                                    <th scope="col" class="w-[140px] px-3 py-2 text-left font-medium">Kategori</th>
+                                    <th scope="col" class="px-3 py-2 text-left font-medium">Akun debit</th>
+                                    <th scope="col" class="px-3 py-2 text-left font-medium">Akun kredit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($mappingRows as $index => $row)
+                                    <tr class="border-t border-[#EEF2F5] align-top" wire:key="mapping-{{ $index }}">
+                                        <td class="px-3 py-2.5 font-medium text-[#172B36]">{{ $row['kategori'] }}</td>
+                                        <td class="px-3 py-2.5">
+                                            <x-finance.account-select
+                                                name="mappingRows.{{ $index }}.akun_debit_id"
+                                                :value="$row['akun_debit_id']"
+                                                :groupedAccounts="$this->activeAccounts"
+                                                placeholder="Pilih akun debit"
+                                                class="h-9 w-full rounded-lg pl-3 pr-8 text-[12px]"
+                                            />
+                                            @error('mappingRows.'.$index.'.akun_debit_id')
+                                                <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                        <td class="px-3 py-2.5">
+                                            <x-finance.account-select
+                                                name="mappingRows.{{ $index }}.akun_kredit_id"
+                                                :value="$row['akun_kredit_id']"
+                                                :groupedAccounts="$this->activeAccounts"
+                                                placeholder="Pilih akun kredit"
+                                                class="h-9 w-full rounded-lg pl-3 pr-8 text-[12px]"
+                                            />
+                                            @error('mappingRows.'.$index.'.akun_kredit_id')
+                                                <p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[11px] text-[#6B7280]">
+                        Contoh: Suntikan Modal biasanya masuk ke akun Ekuitas (mis. 3210 Setoran Modal Direktur), bukan akun Pendapatan.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-[#E2E8EC] px-4 py-3">
+                    <button type="button" wire:click="closeMappingModal"
+                        class="h-9 rounded-lg border border-[#D5DEE3] bg-white px-4 text-[13px] font-medium text-[#334155] hover:border-[#146C94]">Batal</button>
+                    <button type="button" wire:click="saveMapping" wire:loading.attr="disabled"
+                        class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#146C94] px-4 text-[13px] font-medium text-white transition hover:bg-[#105A7A] disabled:cursor-not-allowed disabled:opacity-50">
+                        Simpan mapping
+                    </button>
+                </div>
             </div>
         </div>
     @endif

@@ -138,11 +138,13 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[1040px] border-collapse text-left">
+                <table class="w-full min-w-[1200px] border-collapse text-left">
                     <thead class="bg-[#EAF4F8] text-[#334155]">
                         <tr>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-[12px] font-medium">Pengajuan</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-[12px] font-medium">Divisi / pengaju</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-[12px] font-medium">Tenggat</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-center text-[12px] font-medium">Lampiran</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-right text-[12px] font-medium">Nominal</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-[12px] font-medium">Tanggal pengajuan</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-[12px] font-medium">Status</th>
@@ -171,6 +173,26 @@
                                     <p class="mt-0.5 text-[12px] text-[#4B5563]">
                                         {{ $p->diajukanOleh?->karyawan?->nama ?? $p->diajukanOleh?->username ?? '-' }}
                                     </p>
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-2 align-middle">
+                                    @if ($p->waktu_tenggat)
+                                        <span class="text-[12px] font-medium text-[#B45309]">{{ \Carbon\Carbon::parse($p->waktu_tenggat)->locale('id')->isoFormat('D MMM Y') }}</span>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-2 text-center align-middle">
+                                    @if ($p->lampiran_proposal)
+                                        <a href="{{ \App\Support\FileStorage::url($p->lampiran_proposal) }}" target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
                                 </td>
 
                                 <td class="px-4 py-2 text-right align-middle text-[13px] font-medium tabular-nums text-[#172B36]">

@@ -166,6 +166,13 @@
                                     <div class="mt-0.5 text-[12px] text-[#4B5563]">
                                         {{ \Carbon\Carbon::parse($item->tanggal_masuk)->locale('id')->isoFormat('D MMM Y') }}
                                     </div>
+                                    @if ($item->journalEntry)
+                                        <a href="{{ route('kadiv.keuangan.jurnalUmum', ['periode' => $item->journalEntry->entry_date->format('Y-m'), 'ref' => $item->journalEntry->ref_code]) }}"
+                                            onclick="event.stopPropagation()"
+                                            class="mt-0.5 inline-block font-mono text-[11px] font-medium text-[#146C94] hover:underline">
+                                            Jurnal {{ $item->journalEntry->ref_code }}
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3">
                                     <span
@@ -291,6 +298,13 @@
                                     <div class="mt-0.5 text-[12px] text-[#4B5563]">
                                         {{ \Carbon\Carbon::parse($out->tanggal_cair)->locale('id')->isoFormat('D MMM Y') }}
                                     </div>
+                                    @if ($out->journalEntry)
+                                        <a href="{{ route('kadiv.keuangan.jurnalUmum', ['periode' => $out->journalEntry->entry_date->format('Y-m'), 'ref' => $out->journalEntry->ref_code]) }}"
+                                            onclick="event.stopPropagation()"
+                                            class="mt-0.5 inline-block font-mono text-[11px] font-medium text-[#146C94] hover:underline">
+                                            Jurnal {{ $out->journalEntry->ref_code }}
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-[12px] font-medium text-[#172B36]">
                                     {{ $out->divisi?->nama_divisi }}
@@ -430,6 +444,17 @@
                         <div class="flex justify-between gap-4 py-2">
                             <dt class="text-[#4B5563]">Referensi</dt>
                             <dd class="text-right font-medium text-[#172B36]">{{ $transactionDetail['referensi'] }}</dd>
+                        </div>
+                    @endif
+                    @if (! empty($transactionDetail['jurnal_ref']))
+                        <div class="flex justify-between gap-4 py-2">
+                            <dt class="text-[#4B5563]">Jurnal</dt>
+                            <dd class="text-right">
+                                <a href="{{ $transactionDetail['jurnal_url'] }}"
+                                    class="font-mono font-medium text-[#146C94] hover:underline">
+                                    {{ $transactionDetail['jurnal_ref'] }}
+                                </a>
+                            </dd>
                         </div>
                     @endif
                     <div class="flex justify-between gap-4 py-2">

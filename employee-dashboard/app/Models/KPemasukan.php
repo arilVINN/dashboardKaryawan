@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Helpers\FormatAkuntansi;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 
 class KPemasukan extends Model
 {
@@ -58,5 +59,11 @@ class KPemasukan extends Model
     public function getNominalFormattedAttribute(): string
     {
         return FormatAkuntansi::formatRupiah($this->nominal);
+    }
+
+    /** Jurnal Umum yang dibuat otomatis dari transaksi ini. */
+    public function journalEntry(): MorphOne
+    {
+        return $this->morphOne(JurnalEntry::class, 'source');
     }
 }

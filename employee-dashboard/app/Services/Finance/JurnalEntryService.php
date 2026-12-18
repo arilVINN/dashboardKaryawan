@@ -4,8 +4,11 @@ namespace App\Services\Finance;
 
 use App\Models\AuditLog;
 use App\Models\CoaAkun;
+use App\Models\Divisi;
+use App\Models\JurnalDivisi;
 use App\Models\JurnalEntry;
 use App\Models\JurnalLine;
+use App\Models\KeuanganAkunMapping;
 use App\Models\KPemasukan;
 use App\Models\KPengeluaran;
 use Illuminate\Support\Facades\Log;
@@ -31,6 +34,18 @@ class JurnalEntryService
     public const KODE_BEBAN = '7700';
 
     /**
+     * Peta kode divisi departemen -> kode sub-perusahaan Jurnal Umum.
+     * Divisi yang tidak terpetakan (mis. IT, HR, FIN) masuk ke PT Silindo (D01).
+     */
+    private const JURNAL_DIVISI_MAP = [
+        'PB' => 'D02',
+        'PJ' => 'D03',
+        'MARKOM' => 'D04',
+        'AE' => 'D05',
+        'KJ' => 'D09',
+    ];
+
+    /**
      * Jurnal dari kas masuk: Debit Kas / Kredit Pendapatan.
      */
     public function createFromPemasukan(KPemasukan $pemasukan): JurnalEntry
@@ -40,10 +55,7 @@ class JurnalEntryService
             return $existing;
         }
 
-        $kategori = strtolower((string) $pemasukan->kategori_pemasukan);
-        $kodeKredit = str_contains($kategori, 'lain')
-            ? self::KODE_PENDAPATAN_LAIN
-            : self::KODE_PENDAPATAN;
+        [$akunDebitId, $akunKreditId] = $this->akunPemasukan($pemasukan->kategori_pemasukan);
 
         $nominal = $this->rupiah($pemasukan->nominal);
         $keterangan = $pemasukan->keterangan ?: $pemasukan->kategori_pemasukan;
@@ -53,10 +65,11 @@ class JurnalEntryService
             'ref_code' => 'DMIN'.str_pad($this->numericPart((string) $pemasukan->id_kp), 3, '0', STR_PAD_LEFT),
             'source_type' => KPemasukan::class,
             'source_id' => (string) $pemasukan->id_kp,
+            'jurnal_divisi_id' => $this->resolveJurnalDivisiId($pemasukan->divisi_id_divisi),
             'created_by' => $pemasukan->user_id_user,
             'lines' => [
-                ['account_id' => $this->accountId(self::KODE_KAS), 'keterangan' => $keterangan, 'debit' => $nominal, 'credit' => 0],
-                ['account_id' => $this->accountId($kodeKredit), 'keterangan' => $keterangan, 'debit' => 0, 'credit' => $nominal],
+                ['account_id' => $akunDebitId, 'keterangan' => $keterangan, 'debit' => $nominal, 'credit' => 0],
+                ['account_id' => $akunKreditId, 'keterangan' => $keterangan, 'debit' => 0, 'credit' => $nominal],
             ],
         ]);
     }
@@ -79,6 +92,7 @@ class JurnalEntryService
             'ref_code' => 'DMOUT'.str_pad($this->numericPart((string) $pengeluaran->id_kpengeluaran), 2, '0', STR_PAD_LEFT),
             'source_type' => KPengeluaran::class,
             'source_id' => (string) $pengeluaran->id_kpengeluaran,
+            'jurnal_divisi_id' => $this->resolveJurnalDivisiId($pengeluaran->divisi_id_divisi),
             'created_by' => $pengeluaran->user_id_user,
             'lines' => [
                 ['account_id' => $this->accountId(self::KODE_BEBAN), 'keterangan' => $keterangan, 'debit' => $nominal, 'credit' => 0],
@@ -213,6 +227,53 @@ class JurnalEntryService
         );
 
         return $entry->load('lines.account');
+    }
+
+    /**
+     * Akun debit/kredit untuk kas masuk: pakai mapping Finance bila ada,
+     * fallback ke aturan lama (Kas / Pendapatan 4110 atau 7500).
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function akunPemasukan(string $kategori): array
+    {
+        $mapping = KeuanganAkunMapping::query()
+            ->where('jenis', KeuanganAkunMapping::JENIS_PEMASUKAN)
+            ->where('kategori', $kategori)
+            ->first();
+
+        if ($mapping) {
+            return [(int) $mapping->akun_debit_id, (int) $mapping->akun_kredit_id];
+        }
+
+        $kodeKredit = str_contains(strtolower($kategori), 'lain')
+            ? self::KODE_PENDAPATAN_LAIN
+            : self::KODE_PENDAPATAN;
+
+        return [$this->accountId(self::KODE_KAS), $this->accountId($kodeKredit)];
+    }
+
+    /**
+     * Tentukan sub-perusahaan Jurnal Umum untuk transaksi kas. Jika tabel
+     * jurnal_divisis belum berisi data, biarkan null agar penyimpanan kas
+     * tetap berhasil.
+     */
+    private function resolveJurnalDivisiId(?string $divisiId): ?int
+    {
+        $kodeJurnal = 'D01';
+
+        if (filled($divisiId)) {
+            $kodeDivisi = strtoupper((string) (Divisi::whereKey($divisiId)->value('kode_divisi') ?? ''));
+            $kodeJurnal = self::JURNAL_DIVISI_MAP[$kodeDivisi] ?? 'D01';
+        }
+
+        $id = JurnalDivisi::where('kode', $kodeJurnal)->value('id');
+
+        if ($id === null && $kodeJurnal !== 'D01') {
+            $id = JurnalDivisi::where('kode', 'D01')->value('id');
+        }
+
+        return $id !== null ? (int) $id : null;
     }
 
     private function existingForSource(string $type, string $id): ?JurnalEntry

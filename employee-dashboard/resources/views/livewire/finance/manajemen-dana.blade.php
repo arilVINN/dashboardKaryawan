@@ -19,6 +19,7 @@
     @keydown.escape.window="
         if ($wire.get('showVerifikasiModal')) { $wire.closeVerifikasi(); }
         else if ($wire.get('showReportDetail')) { $wire.closeReportDetail(); }
+        else if ($wire.get('showPenerimaanDetail')) { $wire.closePenerimaanDetail(); }
     ">
 
     <style>
@@ -75,6 +76,12 @@
                 Permintaan dana
                 <span class="text-[12px] font-normal text-[#4B5563]">{{ $jumlahMenungguPermintaan }}</span>
             </button>
+            <button type="button" wire:click="setTab('penerimaan')"
+                class="-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-3 text-[14px] font-medium transition {{ $tab === 'penerimaan' ? 'border-[#146C94] text-[#146C94]' : 'border-transparent text-[#4B5563] hover:text-[#172B36]' }}"
+                aria-selected="{{ $tab === 'penerimaan' ? 'true' : 'false' }}" role="tab">
+                Penerimaan dana
+                <span class="text-[12px] font-normal text-[#4B5563]">{{ $jumlahMenungguPenerimaan }}</span>
+            </button>
             <button type="button" wire:click="setTab('laporan')"
                 class="-mb-px inline-flex h-11 items-center gap-2 border-b-2 px-3 text-[14px] font-medium transition {{ $tab === 'laporan' ? 'border-[#146C94] text-[#146C94]' : 'border-transparent text-[#4B5563] hover:text-[#172B36]' }}"
                 aria-selected="{{ $tab === 'laporan' ? 'true' : 'false' }}" role="tab">
@@ -93,6 +100,14 @@
                     <option value="disetujui">Disetujui</option>
                     <option value="ditolak">Ditolak</option>
                     <option value="dicairkan">Dicairkan</option>
+                </select>
+            @elseif ($tab === 'penerimaan')
+                <select wire:model.live="status" aria-label="Filter status"
+                    class="h-9 rounded-lg border border-[#D5DEE3] bg-white px-3 text-[13px] font-medium text-[#172B36] focus:outline-none focus:ring-2 focus:ring-[#146C94]">
+                    <option value="">Semua status</option>
+                    <option value="menunggu">Menunggu</option>
+                    <option value="diterima">Diterima</option>
+                    <option value="ditolak">Ditolak</option>
                 </select>
             @else
                 <div class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white">
@@ -138,6 +153,8 @@
                         <tr>
                             <th scope="col" class="px-4 py-3 text-[12px] font-medium">Pengajuan</th>
                             <th scope="col" class="px-4 py-3 text-[12px] font-medium">Divisi / pengaju</th>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Tenggat</th>
+                            <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Lampiran</th>
                             <th scope="col" class="px-4 py-3 text-right text-[12px] font-medium tabular-nums">Nominal</th>
                             <th scope="col" class="px-4 py-3 text-[12px] font-medium">Status</th>
                             <th scope="col" class="w-[84px] px-4 py-3 text-right text-[12px] font-medium">Aksi</th>
@@ -167,6 +184,23 @@
                                         {{ $p->diajukanOleh?->karyawan?->nama ?? $p->diajukanOleh?->username ?? '-' }}
                                     </p>
                                 </td>
+                                <td class="whitespace-nowrap px-4 py-3 align-middle">
+                                    @if ($p->waktu_tenggat)
+                                        <span class="text-[12px] font-medium text-[#B45309]">{{ \Carbon\Carbon::parse($p->waktu_tenggat)->locale('id')->isoFormat('D MMM Y') }}</span>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-center align-middle">
+                                    @if ($p->lampiran_proposal)
+                                        <a href="{{ \App\Support\FileStorage::url($p->lampiran_proposal) }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
+                                            class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap px-4 py-3 text-right align-middle text-[13px] font-medium tabular-nums text-[#172B36]">
                                     {{ $this->rupiah($p->nominal_diajukan) }}
                                 </td>
@@ -182,7 +216,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
+                                <td colspan="7" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
                                     Tidak ada permintaan dana ditemukan.
                                 </td>
                             </tr>
@@ -197,6 +231,106 @@
                 </p>
                 @if ($permintaan->hasPages())
                     <div>{{ $permintaan->withQueryString()->links() }}</div>
+                @endif
+            </div>
+        @elseif ($tab === 'penerimaan')
+            {{-- Table: Penerimaan Dana --}}
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[1120px] border-collapse text-left">
+                    <thead class="bg-[#EAF4F8] text-[#334155]">
+                        <tr>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Penerimaan</th>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Divisi / pengaju</th>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Sumber dana</th>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Tanggal terima</th>
+                            <th scope="col" class="px-4 py-3 text-right text-[12px] font-medium tabular-nums">Nominal</th>
+                            <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Invoice</th>
+                            <th scope="col" class="px-4 py-3 text-center text-[12px] font-medium">Bukti transfer</th>
+                            <th scope="col" class="px-4 py-3 text-[12px] font-medium">Status</th>
+                            <th scope="col" class="w-[96px] px-4 py-3 text-right text-[12px] font-medium">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EEF2F5]">
+                        @forelse ($penerimaan as $p)
+                            @php
+                                $meta = $this->statusMetaPenerimaan($p->status);
+                            @endphp
+                            <tr wire:key="penerimaan-{{ $p->id_penerimaan }}"
+                                wire:click="openPenerimaanDetail('{{ $p->id_penerimaan }}')"
+                                wire:keydown.enter="openPenerimaanDetail('{{ $p->id_penerimaan }}')"
+                                tabindex="0" role="button"
+                                class="cursor-pointer transition hover:bg-[#F5FAFC]">
+                                <td class="px-4 py-3 align-middle">
+                                    <p class="max-w-[260px] truncate text-[13px] font-medium text-[#172B36]"
+                                        title="{{ $p->judul_penerimaan }}">{{ $p->judul_penerimaan }}</p>
+                                    <p class="mt-0.5 text-[12px] text-[#4B5563]">{{ $p->nomor_penerimaan }}</p>
+                                </td>
+                                <td class="px-4 py-3 align-middle">
+                                    <p class="text-[13px] text-[#172B36]">{{ $p->divisi?->nama_divisi ?? '-' }}</p>
+                                    <p class="mt-0.5 text-[12px] text-[#4B5563]">
+                                        {{ $p->createdBy?->karyawan?->nama ?? $p->createdBy?->username ?? '-' }}
+                                    </p>
+                                </td>
+                                <td class="px-4 py-3 align-middle">
+                                    <p class="max-w-[180px] truncate text-[13px] text-[#172B36]"
+                                        title="{{ $p->sumber_dana }}">{{ $p->sumber_dana }}</p>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 align-middle text-[13px] text-[#172B36]">
+                                    {{ $p->tanggal_terima?->locale('id')->isoFormat('D MMM Y') ?? '-' }}
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-right align-middle text-[13px] font-medium tabular-nums text-[#172B36]">
+                                    {{ $this->rupiah($p->nominal_diterima) }}
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-center align-middle">
+                                    @if ($p->invoice)
+                                        <a href="{{ \App\Support\FileStorage::url($p->invoice) }}" target="_blank"
+                                            rel="noopener noreferrer" onclick="event.stopPropagation()"
+                                            class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-3 text-center align-middle">
+                                    @if ($p->bukti_transfer)
+                                        <a href="{{ \App\Support\FileStorage::url($p->bukti_transfer) }}" target="_blank"
+                                            rel="noopener noreferrer" onclick="event.stopPropagation()"
+                                            class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                            Lihat
+                                        </a>
+                                    @else
+                                        <span class="text-[12px] text-[#6B7280]">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 align-middle">
+                                    <x-status-badge :status="$p->status" :label="$meta['label']" :palette="$meta" />
+                                </td>
+                                <td class="px-4 py-3 text-right align-middle">
+                                    <button type="button"
+                                        wire:click.stop="openPenerimaanDetail('{{ $p->id_penerimaan }}')"
+                                        class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
+                                        Detail
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="9" class="px-4 py-10 text-center text-[12px] text-[#4B5563]">
+                                    Belum ada penerimaan dana yang masuk.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-col gap-2 border-t border-[#E2E8EC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-[12px] text-[#4B5563]">
+                    Menampilkan {{ $penerimaan->firstItem() ?? 0 }}-{{ $penerimaan->lastItem() ?? 0 }} dari {{ $penerimaan->total() }} penerimaan
+                </p>
+                @if ($penerimaan->hasPages())
+                    <div>{{ $penerimaan->withQueryString()->links() }}</div>
                 @endif
             </div>
         @else
@@ -432,6 +566,98 @@
                         class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
                         Tutup
                     </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Dialog detail penerimaan dana --}}
+    @if ($showPenerimaanDetail && $penerimaanDetail)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style="background-color: rgba(15, 40, 55, 0.45);" wire:click.self="closePenerimaanDetail"
+            x-init="$nextTick(() => $refs.penerimaanClose?.focus())">
+            <div class="w-full max-w-[520px] rounded-xl bg-white p-5 shadow-xl" role="dialog" aria-modal="true"
+                aria-labelledby="penerimaan-detail-title">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h3 id="penerimaan-detail-title" class="text-[16px] font-semibold text-[#172B36]">
+                            Detail penerimaan {{ $penerimaanDetail['nomor'] }}
+                        </h3>
+                        <p class="mt-1 text-[12px] text-[#4B5563]">{{ $penerimaanDetail['judul'] }}</p>
+                    </div>
+                    <button x-ref="penerimaanClose" type="button" wire:click="closePenerimaanDetail"
+                        aria-label="Tutup dialog"
+                        class="rounded-lg p-1 text-[#4B5563] transition hover:bg-[#F5FAFC] hover:text-[#172B36] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
+                            aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <dl class="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-[#E2E8EC] bg-[#F8FAFB] p-3">
+                    <div>
+                        <dt class="text-[12px] text-[#4B5563]">Divisi / pengaju</dt>
+                        <dd class="mt-1 text-[13px] font-medium text-[#172B36]">{{ $penerimaanDetail['divisi'] }}</dd>
+                        <dd class="mt-0.5 text-[12px] text-[#4B5563]">{{ $penerimaanDetail['pengaju'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[12px] text-[#4B5563]">Sumber dana</dt>
+                        <dd class="mt-1 text-[13px] font-medium text-[#172B36]">{{ $penerimaanDetail['sumber'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[12px] text-[#4B5563]">Nominal</dt>
+                        <dd class="mt-1 text-[14px] font-semibold tabular-nums text-[#172B36]">{{ $penerimaanDetail['nominal'] }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-[12px] text-[#4B5563]">Tanggal terima</dt>
+                        <dd class="mt-1 text-[13px] font-medium text-[#172B36]">{{ $penerimaanDetail['tanggal'] }}</dd>
+                    </div>
+                </dl>
+
+                @if ($penerimaanDetail['keterangan'])
+                    <div class="mt-3">
+                        <p class="text-[12px] text-[#4B5563]">Keterangan</p>
+                        <p class="mt-0.5 text-[13px] text-[#172B36]">{{ $penerimaanDetail['keterangan'] }}</p>
+                    </div>
+                @endif
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <x-status-badge :status="$penerimaanDetail['status']" :label="$penerimaanDetail['status_meta']['label']"
+                        :palette="$penerimaanDetail['status_meta']" />
+                    <div class="flex items-center gap-2">
+                        @if ($penerimaanDetail['invoice'])
+                            <a href="{{ \App\Support\FileStorage::url($penerimaanDetail['invoice']) }}" target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                Invoice
+                            </a>
+                        @endif
+                        @if ($penerimaanDetail['bukti_transfer'])
+                            <a href="{{ \App\Support\FileStorage::url($penerimaanDetail['bukti_transfer']) }}" target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex h-8 items-center rounded-lg border border-[#D5DEE3] bg-white px-3 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC]">
+                                Bukti transfer
+                            </a>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="mt-5 flex items-center justify-end gap-2">
+                    <button type="button" wire:click="closePenerimaanDetail"
+                        class="inline-flex h-9 items-center rounded-lg border border-[#D5DEE3] bg-white px-4 text-[12px] font-medium text-[#172B36] transition hover:bg-[#F5FAFC] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#146C94]">
+                        Tutup
+                    </button>
+                    @if ($penerimaanDetail['bisa_diproses'])
+                        <button type="button" wire:click="tolakPenerimaan('{{ $penerimaanDetail['id'] }}')"
+                            class="inline-flex h-9 items-center rounded-lg border border-[#FCA5A5] bg-white px-4 text-[12px] font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B91C1C]">
+                            Tolak
+                        </button>
+                        <button type="button" wire:click="terimaPenerimaan('{{ $penerimaanDetail['id'] }}')"
+                            class="inline-flex h-9 items-center rounded-lg bg-[#047857] px-4 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#036847] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#047857]">
+                            Terima
+                        </button>
+                    @endif
                 </div>
             </div>
         </div>

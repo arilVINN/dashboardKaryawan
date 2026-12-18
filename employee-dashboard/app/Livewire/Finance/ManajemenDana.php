@@ -3,13 +3,17 @@
 namespace App\Livewire\Finance;
 
 use App\Exceptions\LaporanSudahDiverifikasiException;
+use App\Exceptions\PermintaanSudahDiprosesException;
 use App\Helpers\FormatAkuntansi;
 use App\Models\Divisi;
 use App\Models\KLabaRugi;
+use App\Models\KPenerimaanDana;
 use App\Models\KPermintDana;
+use App\Services\Finance\PenerimaanDanaService;
 use App\Services\Finance\VerifikasiLaporanService;
 use App\Support\StatusPalette;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -48,6 +52,11 @@ class ManajemenDana extends Component
 
     /** @var array<string, mixed>|null */
     public ?array $reportDetail = null;
+
+    public bool $showPenerimaanDetail = false;
+
+    /** @var array<string, mixed>|null */
+    public ?array $penerimaanDetail = null;
 
     private const BULAN = [
         1 => 'Januari',
@@ -207,6 +216,55 @@ class ManajemenDana extends Component
         $this->reportDetail = null;
     }
 
+    public function openPenerimaanDetail(string $id): void
+    {
+        $this->ensureFinanceAccess();
+
+        $penerimaan = KPenerimaanDana::with(['divisi', 'createdBy.karyawan'])->findOrFail($id);
+        $this->penerimaanDetail = $this->penerimaanDetailData($penerimaan);
+        $this->showPenerimaanDetail = true;
+    }
+
+    public function closePenerimaanDetail(): void
+    {
+        $this->showPenerimaanDetail = false;
+        $this->penerimaanDetail = null;
+    }
+
+    public function terimaPenerimaan(string $id): void
+    {
+        $this->ensureFinanceAccess();
+
+        try {
+            app(PenerimaanDanaService::class)->terima($id, auth()->user());
+        } catch (PermintaanSudahDiprosesException $e) {
+            $this->closePenerimaanDetail();
+            $this->dispatch('laporan-toast', message: $e->getMessage(), type: 'error');
+
+            return;
+        }
+
+        $this->closePenerimaanDetail();
+        $this->dispatch('laporan-toast', message: 'Penerimaan dana diterima', type: 'success');
+    }
+
+    public function tolakPenerimaan(string $id): void
+    {
+        $this->ensureFinanceAccess();
+
+        try {
+            app(PenerimaanDanaService::class)->tolak($id, auth()->user());
+        } catch (PermintaanSudahDiprosesException $e) {
+            $this->closePenerimaanDetail();
+            $this->dispatch('laporan-toast', message: $e->getMessage(), type: 'error');
+
+            return;
+        }
+
+        $this->closePenerimaanDetail();
+        $this->dispatch('laporan-toast', message: 'Penerimaan dana ditolak', type: 'success');
+    }
+
     public function periodeLabel(): string
     {
         [$tahun, $bulan] = explode('-', $this->periode);
@@ -251,6 +309,18 @@ class ManajemenDana extends Component
     /**
      * @return array{label: string, bg: string, border: string, dot: string, text: string}
      */
+    public function statusMetaPenerimaan(?string $status): array
+    {
+        return match ($status) {
+            KPenerimaanDana::STATUS_DITERIMA => StatusPalette::pill('disetujui', 'Diterima'),
+            KPenerimaanDana::STATUS_DITOLAK => StatusPalette::pill('ditolak', 'Ditolak'),
+            default => StatusPalette::pill('menunggu', 'Menunggu'),
+        };
+    }
+
+    /**
+     * @return array{label: string, bg: string, border: string, dot: string, text: string}
+     */
     public function statusMetaLaporan(?string $status): array
     {
         return match ($status) {
@@ -270,6 +340,7 @@ class ManajemenDana extends Component
             ->get();
 
         $permintaan = null;
+        $penerimaan = null;
         $laporan = null;
 
         if ($this->tab === 'permintaan') {
@@ -279,6 +350,14 @@ class ManajemenDana extends Component
                 ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [KPermintDana::STATUS_MENUNGGU])
                 ->orderByRaw('CASE WHEN status = ? THEN created_at END ASC', [KPermintDana::STATUS_MENUNGGU])
                 ->orderByRaw('CASE WHEN status <> ? THEN created_at END DESC', [KPermintDana::STATUS_MENUNGGU])
+                ->paginate(15);
+        } elseif ($this->tab === 'penerimaan') {
+            $penerimaan = KPenerimaanDana::with(['divisi', 'createdBy.karyawan'])
+                ->when($this->status !== '', fn ($query) => $query->where('status', $this->status))
+                ->when($this->divisiId !== '', fn ($query) => $query->where('divisi_id_divisi', $this->divisiId))
+                ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [KPenerimaanDana::STATUS_MENUNGGU])
+                ->orderByRaw('CASE WHEN status = ? THEN created_at END ASC', [KPenerimaanDana::STATUS_MENUNGGU])
+                ->orderByRaw('CASE WHEN status <> ? THEN created_at END DESC', [KPenerimaanDana::STATUS_MENUNGGU])
                 ->paginate(15);
         } else {
             $laporan = KLabaRugi::with(['divisi', 'pengirim.karyawan', 'diverifikasiOleh.karyawan'])
@@ -293,9 +372,11 @@ class ManajemenDana extends Component
 
         return view('livewire.finance.manajemen-dana', [
             'permintaan' => $permintaan,
+            'penerimaan' => $penerimaan,
             'laporan' => $laporan,
             'divisiList' => $divisiList,
             'jumlahMenungguPermintaan' => KPermintDana::where('status', KPermintDana::STATUS_MENUNGGU)->count(),
+            'jumlahMenungguPenerimaan' => KPenerimaanDana::where('status', KPenerimaanDana::STATUS_MENUNGGU)->count(),
             'jumlahMenungguLaporan' => KLabaRugi::where('status_verifikasi', KLabaRugi::STATUS_MENUNGGU)->count(),
             'hasActiveFilter' => $this->hasActiveFilter(),
         ]);
@@ -303,7 +384,7 @@ class ManajemenDana extends Component
 
     private function hasActiveFilter(): bool
     {
-        if ($this->tab === 'permintaan') {
+        if ($this->tab !== 'laporan') {
             return $this->status !== '' || $this->divisiId !== '';
         }
 
@@ -381,7 +462,7 @@ class ManajemenDana extends Component
 
     private function normalizeTab(string $tab): string
     {
-        return in_array($tab, ['permintaan', 'laporan'], true) ? $tab : 'permintaan';
+        return in_array($tab, ['permintaan', 'penerimaan', 'laporan'], true) ? $tab : 'permintaan';
     }
 
     private function normalizePeriode(string $periode): string
@@ -397,16 +478,46 @@ class ManajemenDana extends Component
     {
         $status = strtolower(trim($status));
 
-        $allowed = $tab === 'laporan'
-            ? [KLabaRugi::STATUS_MENUNGGU, KLabaRugi::STATUS_DISETUJUI, KLabaRugi::STATUS_PERLU_REVISI]
-            : [
+        $allowed = match ($tab) {
+            'laporan' => [KLabaRugi::STATUS_MENUNGGU, KLabaRugi::STATUS_DISETUJUI, KLabaRugi::STATUS_PERLU_REVISI],
+            'penerimaan' => [
+                KPenerimaanDana::STATUS_MENUNGGU,
+                KPenerimaanDana::STATUS_DITERIMA,
+                KPenerimaanDana::STATUS_DITOLAK,
+            ],
+            default => [
                 KPermintDana::STATUS_MENUNGGU,
                 KPermintDana::STATUS_DISETUJUI,
                 KPermintDana::STATUS_DITOLAK,
                 KPermintDana::STATUS_DICAIRKAN,
-            ];
+            ],
+        };
 
         return in_array($status, $allowed, true) ? $status : '';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function penerimaanDetailData(KPenerimaanDana $penerimaan): array
+    {
+        return [
+            'id' => $penerimaan->id_penerimaan,
+            'nomor' => $penerimaan->nomor_penerimaan,
+            'judul' => $penerimaan->judul_penerimaan,
+            'sumber' => $penerimaan->sumber_dana,
+            'nominal' => FormatAkuntansi::formatRupiah($penerimaan->nominal_diterima),
+            'tanggal' => $penerimaan->tanggal_terima?->locale('id')->isoFormat('D MMM Y') ?? '-',
+            'keterangan' => $penerimaan->keterangan,
+            'divisi' => $penerimaan->divisi?->nama_divisi ?? '-',
+            'pengaju' => $penerimaan->createdBy?->karyawan?->nama ?? $penerimaan->createdBy?->username ?? '-',
+            'invoice' => $penerimaan->invoice,
+            'bukti_transfer' => $penerimaan->bukti_transfer,
+            'status' => $penerimaan->status,
+            'status_meta' => $this->statusMetaPenerimaan($penerimaan->status),
+            'bisa_diproses' => $penerimaan->status === KPenerimaanDana::STATUS_MENUNGGU
+                && Gate::forUser(auth()->user())->allows('decide', $penerimaan),
+        ];
     }
 
     private function ensureFinanceAccess(): void

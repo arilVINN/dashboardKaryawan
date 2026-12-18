@@ -8,11 +8,14 @@ use App\Models\CoaAkun;
 use App\Models\JurnalDivisi;
 use App\Models\JurnalEntry;
 use App\Models\JurnalLine;
+use App\Models\KeuanganAkunMapping;
+use App\Models\KPemasukan;
 use App\Services\Finance\JurnalEntryService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -28,7 +31,15 @@ class JurnalUmumTable extends Component
 
     public string $divisiFilter = '';
 
+    /** Filter ref_code dari tautan "Jurnal ..." di halaman kas masuk/keluar. */
+    public string $refFilter = '';
+
     public bool $showCoaPanel = false;
+
+    public bool $showMappingModal = false;
+
+    /** @var array<int, array{kategori: string, akun_debit_id: string, akun_kredit_id: string}> */
+    public array $mappingRows = [];
 
     public bool $showDivisionDialog = false;
 
@@ -64,7 +75,15 @@ class JurnalUmumTable extends Component
     public function mount(): void
     {
         $this->authorizeAccess();
-        $this->periode = now()->format('Y-m');
+
+        $periode = request()->query('periode');
+        $this->periode = (is_string($periode) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periode) === 1)
+            ? $periode
+            : now()->format('Y-m');
+
+        $ref = request()->query('ref');
+        $this->refFilter = is_string($ref) ? trim($ref) : '';
+
         $this->manualTanggal = now()->toDateString();
         $this->resetLines();
     }
@@ -108,13 +127,23 @@ class JurnalUmumTable extends Component
     {
         $this->periode = now()->format('Y-m');
         $this->divisiFilter = '';
+        $this->refFilter = '';
+        $this->resetPage();
+        $this->resetFeedback();
+    }
+
+    public function clearRefFilter(): void
+    {
+        $this->refFilter = '';
         $this->resetPage();
         $this->resetFeedback();
     }
 
     public function getHasActiveFilterProperty(): bool
     {
-        return $this->periode !== now()->format('Y-m') || filled($this->divisiFilter);
+        return $this->periode !== now()->format('Y-m')
+            || filled($this->divisiFilter)
+            || filled($this->refFilter);
     }
 
     public function getPeriodeLabelProperty(): string
@@ -407,13 +436,119 @@ class JurnalUmumTable extends Component
         }
     }
 
+    // ── Mapping akun kas masuk ───────────────────────────────────────────
+
+    public function openMappingModal(): void
+    {
+        $this->authorizeAbility('update');
+
+        KeuanganAkunMapping::ensurePemasukanDefaults();
+        $mappings = KeuanganAkunMapping::pemasukan()->get()->keyBy('kategori');
+
+        $this->mappingRows = collect(KPemasukan::KATEGORI_OPTIONS)
+            ->map(function (string $kategori) use ($mappings) {
+                $row = $mappings->get($kategori);
+
+                return [
+                    'kategori' => $kategori,
+                    'akun_debit_id' => (string) ($row?->akun_debit_id ?? ''),
+                    'akun_kredit_id' => (string) ($row?->akun_kredit_id ?? ''),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $this->resetValidation();
+        $this->resetFeedback();
+        $this->showMappingModal = true;
+    }
+
+    public function closeMappingModal(): void
+    {
+        $this->showMappingModal = false;
+        $this->mappingRows = [];
+        $this->resetValidation();
+    }
+
+    public function saveMapping(): void
+    {
+        $this->authorizeAbility('update');
+
+        $this->validate([
+            'mappingRows' => ['required', 'array', 'min:1'],
+            'mappingRows.*.kategori' => ['required', 'string', 'max:100', Rule::in(KPemasukan::KATEGORI_OPTIONS)],
+            'mappingRows.*.akun_debit_id' => ['required', 'integer', 'exists:coa_akuns,id'],
+            'mappingRows.*.akun_kredit_id' => ['required', 'integer', 'exists:coa_akuns,id'],
+        ], [
+            'mappingRows.*.akun_debit_id.required' => 'Akun debit wajib dipilih.',
+            'mappingRows.*.akun_kredit_id.required' => 'Akun kredit wajib dipilih.',
+        ]);
+
+        foreach ($this->mappingRows as $index => $row) {
+            if ((int) $row['akun_debit_id'] === (int) $row['akun_kredit_id']) {
+                $this->addError('mappingRows.'.$index.'.akun_kredit_id', 'Akun debit dan kredit tidak boleh sama.');
+                $this->feedbackMessage = 'Akun debit dan kredit tidak boleh sama.';
+                $this->feedbackType = 'error';
+
+                return;
+            }
+        }
+
+        $akunIds = collect($this->mappingRows)
+            ->flatMap(fn ($row) => [(int) $row['akun_debit_id'], (int) $row['akun_kredit_id']])
+            ->unique();
+
+        if (CoaAkun::whereIn('id', $akunIds)->where('aktif', false)->exists()) {
+            $this->feedbackMessage = 'Akun yang dipilih harus aktif.';
+            $this->feedbackType = 'error';
+
+            return;
+        }
+
+        DB::transaction(function () {
+            foreach ($this->mappingRows as $row) {
+                KeuanganAkunMapping::updateOrCreate(
+                    [
+                        'jenis' => KeuanganAkunMapping::JENIS_PEMASUKAN,
+                        'kategori' => $row['kategori'],
+                    ],
+                    [
+                        'akun_debit_id' => (int) $row['akun_debit_id'],
+                        'akun_kredit_id' => (int) $row['akun_kredit_id'],
+                    ]
+                );
+            }
+
+            AuditLog::catat(auth()->id(), 'mapping_akun_kas_masuk_diubah', 'keuangan_akun_mapping', 'pemasukan', [
+                'mapping' => collect($this->mappingRows)->mapWithKeys(fn ($row) => [
+                    $row['kategori'] => [
+                        'akun_debit_id' => (int) $row['akun_debit_id'],
+                        'akun_kredit_id' => (int) $row['akun_kredit_id'],
+                    ],
+                ])->all(),
+            ]);
+        });
+
+        $this->closeMappingModal();
+        $this->feedbackMessage = 'Mapping akun kas masuk berhasil disimpan.';
+        $this->feedbackType = 'success';
+    }
+
     // ── Edit / hapus baris jurnal ─────────────────────────────────────────
 
     public function openLineEdit(int $lineId): void
     {
         $this->authorizeAbility('update');
 
-        $line = JurnalLine::with('account')->findOrFail($lineId);
+        $line = JurnalLine::with(['account', 'entry'])->findOrFail($lineId);
+
+        if ($line->entry?->isLocked()) {
+            $this->feedbackMessage = 'Jurnal otomatis dari transaksi kas tidak dapat diubah. Gunakan transaksi sumber atau jurnal pembalik.';
+            $this->feedbackType = 'error';
+
+            return;
+        }
+
         $this->editingLineId = $line->id;
         $this->editAccountId = (string) $line->account_id;
         $this->editKeterangan = (string) ($line->keterangan ?? '');
@@ -466,8 +601,16 @@ class JurnalUmumTable extends Component
             return;
         }
 
-        $line = JurnalLine::find($this->editingLineId);
+        $line = JurnalLine::with('entry')->find($this->editingLineId);
         if (! $line) {
+            $this->closeLineEdit();
+
+            return;
+        }
+
+        if ($line->entry?->isLocked()) {
+            $this->feedbackMessage = 'Jurnal otomatis dari transaksi kas tidak dapat diubah. Gunakan transaksi sumber atau jurnal pembalik.';
+            $this->feedbackType = 'error';
             $this->closeLineEdit();
 
             return;
@@ -507,6 +650,16 @@ class JurnalUmumTable extends Component
     public function askDeleteLine(int $lineId): void
     {
         $this->authorizeAbility('delete');
+
+        $line = JurnalLine::with('entry')->find($lineId);
+
+        if ($line?->entry?->isLocked()) {
+            $this->feedbackMessage = 'Jurnal otomatis dari transaksi kas tidak dapat dihapus. Gunakan transaksi sumber atau jurnal pembalik.';
+            $this->feedbackType = 'error';
+
+            return;
+        }
+
         $this->deletingLineId = $lineId;
         $this->resetValidation();
         $this->resetFeedback();
@@ -521,8 +674,16 @@ class JurnalUmumTable extends Component
     {
         $this->authorizeAbility('delete');
 
-        $line = JurnalLine::find($this->deletingLineId);
+        $line = JurnalLine::with('entry')->find($this->deletingLineId);
         if (! $line) {
+            $this->deletingLineId = null;
+
+            return;
+        }
+
+        if ($line->entry?->isLocked()) {
+            $this->feedbackMessage = 'Jurnal otomatis dari transaksi kas tidak dapat dihapus. Gunakan transaksi sumber atau jurnal pembalik.';
+            $this->feedbackType = 'error';
             $this->deletingLineId = null;
 
             return;
@@ -581,6 +742,10 @@ class JurnalUmumTable extends Component
             $query->where('jurnal_divisi_id', (int) $this->divisiFilter);
         }
 
+        if ($this->refFilter !== '') {
+            $query->where('ref_code', $this->refFilter);
+        }
+
         $entries = (clone $query)
             ->orderByDesc('entry_date')
             ->orderByDesc('id')
@@ -593,6 +758,10 @@ class JurnalUmumTable extends Component
 
         if ($this->divisiFilter !== '') {
             $totalsQuery->where('jurnal_entries.jurnal_divisi_id', (int) $this->divisiFilter);
+        }
+
+        if ($this->refFilter !== '') {
+            $totalsQuery->where('jurnal_entries.ref_code', $this->refFilter);
         }
 
         $totals = [

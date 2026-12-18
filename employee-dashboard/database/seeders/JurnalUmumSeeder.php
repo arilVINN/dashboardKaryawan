@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\JurnalDivisi;
 use App\Models\JurnalEntry;
+use App\Models\KeuanganAkunMapping;
 use App\Models\KPemasukan;
 use App\Models\KPengeluaran;
 use App\Services\Finance\JurnalEntryService;
@@ -36,6 +37,8 @@ class JurnalUmumSeeder extends Seeder
         foreach ($divisi as $row) {
             JurnalDivisi::firstOrCreate(['kode' => $row['kode']], $row);
         }
+
+        KeuanganAkunMapping::ensurePemasukanDefaults();
 
         // Isi awal: jurnal untuk transaksi yang sudah ada sebelumnya.
         // Dijalankan sekali per sumber; aman diulang.
