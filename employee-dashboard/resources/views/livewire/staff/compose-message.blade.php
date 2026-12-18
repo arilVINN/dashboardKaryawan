@@ -107,7 +107,7 @@
                                   class="block w-full resize-none overflow-hidden rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
                         @error('isi') <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p> @enderror
                         <div class="mt-1.5 flex items-center justify-between gap-3 text-[12px] text-[#4B5563]">
-                            <span>Ctrl + Enter untuk mengirim</span>
+                            <span>Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                             <span class="tabular-nums {{ strlen($isi) >= 5000 ? 'text-[#B91C1C]' : '' }}">{{ strlen($isi) }} / 5000</span>
                         </div>
                     </div>
@@ -199,7 +199,7 @@
                     else document.getElementById('composeCloseBtn')?.click();
                     return;
                 }
-                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                if (!event.shiftKey && event.key === 'Enter' && document.activeElement?.id === 'composeIsi') {
                     event.preventDefault();
                     document.getElementById('composeSendBtn')?.click();
                     return;

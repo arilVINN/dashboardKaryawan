@@ -210,6 +210,51 @@ class LegalAttendanceAccessTest extends TestCase
             ->assertRedirect();
     }
 
+    public function test_sp_queue_filters_by_status_and_name(): void
+    {
+        $sp = $this->makeForwardedSp('KRY-A');           // diteruskan_legal, Andi
+        $other = $this->makeForwardedSp('KRY-B');        // diteruskan_legal, Budi
+
+        // Filter by status.
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.index', ['status' => 'diteruskan_legal']))
+            ->assertOk()
+            ->assertSee('Andi')
+            ->assertSee('Budi');
+
+        // Search narrows to one employee.
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.index', ['q' => 'andi']))
+            ->assertOk()
+            ->assertSee('Andi')
+            ->assertDontSee('Budi');
+
+        // Level renders as a neutral chip, status as a badge label.
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('SP1')
+            ->assertSee('Menunggu Legal')
+            ->assertSee('Detail');
+    }
+
+    public function test_sp_detail_shows_status_badge_timeline_and_confirm_modal(): void
+    {
+        $sp = $this->makeForwardedSp('KRY-A');
+
+        $this->actingAs($this->legal)
+            ->get(route('legal.suratPeringatan.show', $sp))
+            ->assertOk()
+            ->assertSee('Menunggu Legal')
+            ->assertSee('Diteruskan ke Legal')
+            ->assertSee('Diterbitkan')
+            ->assertSee('Selesai')
+            ->assertSee('alpha terkonfirmasi HRD')
+            ->assertSee('modalKonfirmasiKembalikan', false)
+            ->assertSee('confirmReturnButton', false)
+            ->assertSee('Hanya PDF, maksimal 10 MB');
+    }
+
     public function test_legal_cannot_reach_hrd_attendance_page(): void
     {
         $this->actingAs($this->legal)
@@ -330,8 +375,14 @@ class LegalAttendanceAccessTest extends TestCase
             ->get(route('hrd.suratPeringatan.index'))
             ->assertOk()
             ->assertSee('Dikembalikan ke HRD')
+            ->assertSee('bukti kurang lengkap');
+
+        // Decisions moved to the detail page (with a confirm modal).
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.show', $sp))
+            ->assertOk()
             ->assertSee(route('hrd.suratPeringatan.cancel', $sp), false)
-            ->assertSee('Batalkan');
+            ->assertSee('modalKonfirmasiBatalkan', false);
 
         $this->actingAs($this->hrd)
             ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'tidak dilanjutkan'])

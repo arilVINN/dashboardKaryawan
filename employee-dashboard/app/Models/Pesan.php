@@ -29,6 +29,7 @@ class Pesan extends Model
         'pengirim_id_user',
         'penerima_id_user',
         'balasan_dari_id_pesan',
+        'channel_code',
     ];
 
     public function tugas()

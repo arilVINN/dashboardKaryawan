@@ -10,6 +10,7 @@ use App\Models\SuratPeringatan;
 use App\Queries\HrdAttendanceQuery;
 use App\Services\AttendanceReconciler;
 use App\Services\SuratPeringatanService;
+use App\Support\StatusPalette;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -42,16 +43,41 @@ class LegalAttendanceController extends Controller
             ->with(['sidebarView' => 'component.sidebar']);
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $status = $request->query('status');
+        $search = trim((string) $request->query('q'));
+
+        // Cancelled SPs never reach Legal, so they're not filterable here.
+        $statusOptions = collect(StatusPalette::SP_STATUSES)
+            ->except([SuratPeringatan::STATUS_DIBATALKAN])
+            ->all();
+
         $suratPeringatans = $this->assignedQuery()
+            ->when(array_key_exists((string) $status, $statusOptions),
+                fn ($q) => $q->where('status', $status))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->whereHas('karyawan', fn ($k) => $k->whereRaw('LOWER(nama) LIKE ?', ['%'.mb_strtolower($search).'%']));
+            })
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        // Full-table count, not just the current page.
-        $pendingCount = $this->assignedPendingQuery()->count();
+        // Counts over the whole assigned set (unfiltered) so badges are stable.
+        $statusCounts = $this->assignedQuery()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
 
-        return view('legal.suratPeringatan', compact('suratPeringatans', 'pendingCount'));
+        return view('legal.suratPeringatan', [
+            'suratPeringatans' => $suratPeringatans,
+            'pendingCount' => $statusCounts['diteruskan_legal'] ?? 0,
+            'statusCounts' => $statusCounts,
+            'filters' => ['status' => $status, 'q' => $search],
+            'statusOptions' => $statusOptions,
+        ]);
     }
 
     public function show(SuratPeringatan $suratPeringatan)

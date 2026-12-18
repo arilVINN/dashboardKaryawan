@@ -71,7 +71,7 @@ class MessageConversationUiTest extends TestCase
             ->assertSee('Baris pertama')
             ->assertSee('Baik, saya siapkan.')
             ->assertSee('Kirim balasan')
-            ->assertSee('Ctrl + Enter untuk mengirim')
+            ->assertSee('Enter untuk mengirim · Shift + Enter untuk baris baru')
             ->assertDontSee('Detail Pesan', false)
             ->getContent();
 

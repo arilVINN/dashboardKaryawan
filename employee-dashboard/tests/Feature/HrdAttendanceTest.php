@@ -591,10 +591,12 @@ class HrdAttendanceTest extends TestCase
             ->assertOk()
             ->assertSee('Rekap Kehadiran Bulanan')
             ->assertSee('Andi Wijaya')
-            // Month filter shows the Indonesian month name, submits ISO month.
-            ->assertSee('value="Des 2026"', false)
-            ->assertSee('name="month"', false)
-            ->assertDontSee('type="month"', false)
+            // Month filter is the native picker under an Indonesian overlay.
+            ->assertSee('type="month"', false)
+            ->assertSee('lang="id-ID"', false)
+            ->assertSee('value="2026-12"', false)
+            ->assertSee('>Des 2026<', false)
+            ->assertSee('js-native-month-display', false)
             ->assertViewHas('matrix', function (array $matrix): bool {
                 $row = collect($matrix)->first(fn ($r) => $r['employee']->id_karyawan === 'KRY-A');
 
@@ -603,6 +605,97 @@ class HrdAttendanceTest extends TestCase
                     && $row['totals']['alpha'] === 1
                     && $row['percentage'] === 25; // 2 hadir / 8 hari kerja s.d. 9 Des
             });
+    }
+
+    public function test_hrd_sp_detail_shows_evidence_and_actions(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'), Carbon::parse('2026-12-09'), ['KRY-A']
+        );
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09'] as $d) {
+            Attendance::where('karyawan_id_karyawan', 'KRY-A')->whereDate('date', $d)
+                ->update(['is_confirmed' => true, 'confirmed_by' => 'USR-HRD', 'confirmed_at' => now()]);
+        }
+        app(AttendanceReconciler::class)->detectSpCandidates();
+        $sp = SuratPeringatan::sole();
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.show', $sp))
+            ->assertOk()
+            ->assertSee('Detail Surat Peringatan')
+            ->assertSee('Kandidat')
+            ->assertSee('Bukti Kehadiran Periode Alpha')
+            ->assertSee('alpha terkonfirmasi HRD')
+            ->assertSee('Teruskan ke Legal')
+            ->assertSee('Batalkan SP')
+            ->assertSee('modalKonfirmasiBatalkan', false)
+            ->assertSee('confirmCancelSpButton', false);
+    }
+
+    public function test_hrd_can_forward_and_cancel_from_detail_page(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'), Carbon::parse('2026-12-09')
+        );
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09'] as $d) {
+            Attendance::where('karyawan_id_karyawan', 'KRY-A')->whereDate('date', $d)
+                ->update(['is_confirmed' => true, 'confirmed_by' => 'USR-HRD', 'confirmed_at' => now()]);
+        }
+        app(AttendanceReconciler::class)->detectSpCandidates();
+        $sp = SuratPeringatan::sole();
+
+        // Forwarding assigns an active Legal-position employee.
+        Karyawan::create([
+            'id_karyawan' => 'KRY-LGL', 'nama' => 'Kevin Legal', 'jenis_kelamin' => 'Laki-laki',
+            'tanggal_lahir' => '1990-01-01', 'tanggal_masuk' => '2020-01-01', 'aktif' => true,
+            'no_telepon' => '0812', 'jabatan' => 'Legal', 'divisi_id_divisi' => 'DIV-IT',
+        ]);
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.forward', $sp))
+            ->assertRedirect();
+        $this->assertSame(SuratPeringatan::STATUS_DITERUSKAN_LEGAL, $sp->fresh()->status);
+
+        // A returned SP is decidable again; cancel via the detail form.
+        $sp->fresh()->update(['status' => SuratPeringatan::STATUS_KEMBALI_KE_HRD]);
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.show', $sp))
+            ->assertOk()
+            ->assertSee('Teruskan Lagi ke Legal');
+
+        $this->actingAs($this->hrd)
+            ->post(route('hrd.suratPeringatan.cancel', $sp), ['catatan' => 'salah deteksi'])
+            ->assertRedirect();
+        $this->assertSame(SuratPeringatan::STATUS_DIBATALKAN, $sp->fresh()->status);
+    }
+
+    public function test_hrd_sp_queue_uses_badges_filters_and_detail_links(): void
+    {
+        app(AttendanceReconciler::class)->reconcileRange(
+            Carbon::parse('2026-12-07'), Carbon::parse('2026-12-09'), ['KRY-A']
+        );
+        foreach (['2026-12-07', '2026-12-08', '2026-12-09'] as $d) {
+            Attendance::where('karyawan_id_karyawan', 'KRY-A')->whereDate('date', $d)
+                ->update(['is_confirmed' => true, 'confirmed_by' => 'USR-HRD', 'confirmed_at' => now()]);
+        }
+        app(AttendanceReconciler::class)->detectSpCandidates();
+        $sp = SuratPeringatan::sole();
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.index'))
+            ->assertOk()
+            ->assertSee('Daftar Surat Peringatan')
+            ->assertSee('Kandidat')
+            ->assertSee('SP1')
+            ->assertSee('Semua status')
+            ->assertSee(route('hrd.suratPeringatan.show', $sp), false)
+            // Inline cancel form is gone: decisions live on the detail page.
+            ->assertDontSee('js-sp-cancel-btn', false);
+
+        $this->actingAs($this->hrd)
+            ->get(route('hrd.suratPeringatan.index', ['q' => 'tidak-ada-nama-ini']))
+            ->assertOk()
+            ->assertSee('Tidak ada SP pada filter ini');
     }
 
     public function test_kehadiran_hub_renders_cards_and_no_sidebar_sp_link(): void
@@ -820,10 +913,12 @@ class HrdAttendanceTest extends TestCase
         $this->assertSame('sakit', $this->statusOn('2026-12-08'));
         $this->assertSame(SuratPeringatan::STATUS_KEMBALI_KE_HRD, $sp->fresh()->status);
 
+        // The list is a plain index now; the invalid-evidence notice lives on
+        // the detail page and the forward button is replaced by that warning.
         $this->actingAs($this->hrd)
-            ->get(route('hrd.suratPeringatan.index'))
+            ->get(route('hrd.suratPeringatan.show', $sp))
             ->assertOk()
-            ->assertSee('Bukti alpha tidak valid')
+            ->assertSee('Penerusan dikunci karena bukti alpha tidak lagi valid')
             ->assertDontSee(route('hrd.suratPeringatan.forward', $sp), false);
 
         $this->actingAs($this->hrd)

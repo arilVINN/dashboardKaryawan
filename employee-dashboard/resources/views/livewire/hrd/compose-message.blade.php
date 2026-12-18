@@ -142,7 +142,7 @@
                             <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
                         @enderror
                         <div class="mt-1.5 flex items-center justify-between gap-3 text-[12px] text-[#4B5563]">
-                            <span>Ctrl + Enter untuk mengirim</span>
+                            <span>Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                             <span class="tabular-nums {{ strlen($isi) >= 2000 ? 'text-[#B91C1C]' : '' }}">{{ strlen($isi) }} / 2000</span>
                         </div>
                     </div>

@@ -37,7 +37,7 @@
 
             <div class="min-h-0 flex-1 overflow-y-auto">
                 @forelse ($conversations as $conversation)
-                    <a href="{{ route($showRoute, $conversation['anchor_message_id']) }}"
+                    <a href="{{ $conversation['anchor_message_id'] ? route($showRoute, $conversation['anchor_message_id']) : $inboxUrl }}"
                         data-no-loader
                         wire:key="conversation-{{ str_replace('|', '-', $conversation['key']) }}"
                         wire:click.prevent="selectConversation(@js($conversation['key']))"
@@ -137,6 +137,9 @@
                         <div class="flex {{ $message['is_mine'] ? 'justify-end' : 'justify-start' }}"
                             data-message-id="{{ $message['id_pesan'] }}">
                             <div class="max-w-[82%] rounded-xl px-3 py-2 text-[13px] leading-[1.55] shadow-sm sm:max-w-[72%] {{ $message['is_mine'] ? 'rounded-tr-sm bg-[#146C94] text-white' : 'rounded-tl-sm border border-[#E2E8EC] bg-white text-[#172B36]' }} {{ $focusedMessageId === $message['id_pesan'] ? 'ring-2 ring-[#F59E0B] ring-offset-1' : '' }}">
+                                <p class="mb-1 text-[11px] font-semibold {{ $message['is_mine'] ? 'text-white/90' : 'text-[#146C94]' }}">
+                                    {{ $message['sender_name'] ?? ($message['is_mine'] ? 'Anda' : 'Pengguna') }}
+                                </p>
                                 @if (trim($message['body']) !== '')
                                     <p class="whitespace-pre-wrap break-words">{!! nl2br(e($message['body'])) !!}</p>
                                 @endif
@@ -192,12 +195,12 @@
                                 <label for="conversationReplyInput" class="sr-only">Tulis pesan</label>
                                 <textarea id="conversationReplyInput" rows="1" maxlength="10000"
                                     wire:model.live="body"
-                                    wire:keydown.ctrl.enter.prevent="sendReply"
                                     x-data
-                                    x-init="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
-                                    x-on:input="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 132) + 'px'"
+                                    x-init="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, window.innerHeight * 0.4) + 'px'"
+                                    x-on:input="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, window.innerHeight * 0.4) + 'px'"
+                                    x-on:keydown.enter="$event.shiftKey ? null : ($event.preventDefault(), $wire.sendReply())"
                                     placeholder="Tulis pesan..."
-                                    class="block max-h-[132px] min-h-[40px] w-full resize-none overflow-y-auto rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
+                                    class="block max-h-[40vh] min-h-[40px] w-full resize-none overflow-y-auto rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
 
                                 @if ($replyAttachment)
                                     <div class="mt-1.5 flex items-center gap-2 rounded-md border border-[#E2E8EC] bg-[#F8FAFC] px-2 py-1">
@@ -232,7 +235,7 @@
                         </form>
 
                         <div class="mt-1 flex items-center justify-between gap-2">
-                            <span class="text-[11px] text-[#64748B]">Ctrl + Enter untuk mengirim</span>
+                            <span class="text-[11px] text-[#64748B]">Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                             @error('body')
                                 <span class="text-[11px] text-[#B91C1C]" role="alert">{{ $message }}</span>
                             @enderror
@@ -383,7 +386,7 @@
                             <label for="composeIsiWorkspace" class="mb-1.5 block text-[13px] font-medium text-[#172B36]">Pesan</label>
                             <textarea id="composeIsiWorkspace" rows="4" maxlength="{{ $mode === 'hrd' ? 2000 : 5000 }}"
                                 wire:model.live="composeIsi"
-                                wire:keydown.ctrl.enter.prevent="sendCompose"
+                                x-on:keydown.enter="$event.shiftKey ? null : ($event.preventDefault(), $wire.sendCompose())"
                                 placeholder="Tulis pesan Anda..."
                                 class="block w-full resize-none rounded-lg border border-[#D5DEE3] bg-white px-3 py-2 text-[13px] leading-[22px] text-[#172B36] outline-none placeholder:text-[#94A3B8] focus:border-[#146C94] focus:ring-2 focus:ring-[#146C94]"></textarea>
                             @error('composeIsi')
@@ -422,7 +425,7 @@
                             @error('composeAttachment')
                                 <p class="mt-1 text-[12px] text-[#B91C1C]">{{ $message }}</p>
                             @enderror
-                            <p class="mt-1 text-[11px] text-[#64748B]">Ctrl + Enter untuk mengirim</p>
+                            <p class="mt-1 text-[11px] text-[#64748B]">Enter untuk mengirim · Shift + Enter untuk baris baru</p>
                         </div>
                     </div>
 

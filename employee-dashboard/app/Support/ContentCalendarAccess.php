@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\ContentAccount;
 use App\Models\ContentEvent;
 use App\Models\Divisi;
 use App\Models\User2;
+use Illuminate\Database\Eloquent\Collection;
 
 class ContentCalendarAccess
 {
@@ -136,6 +138,76 @@ class ContentCalendarAccess
     public static function canViewEvent(?User2 $user, ContentEvent $event): bool
     {
         return self::allows($user);
+    }
+
+    /**
+     * Divisions that are locked to a single content account.
+     * Only Publikasi Buku and Publikasi Jurnal are scoped; other divisions keep full access.
+     */
+    public static function restrictedAccountSlug(?User2 $user): ?string
+    {
+        if (! $user || $user->isDirektur()) {
+            return null;
+        }
+
+        $divisionId = $user->karyawan?->divisi_id_divisi;
+        if (! $divisionId) {
+            return null;
+        }
+
+        $division = $user->karyawan?->divisi
+            ?? Divisi::query()->find($divisionId, ['kode_divisi', 'nama_divisi']);
+
+        if ($division === null) {
+            return null;
+        }
+
+        $code = strtoupper(trim((string) $division->kode_divisi));
+        $name = mb_strtolower(trim((string) $division->nama_divisi));
+
+        if ($code === 'PB' || str_contains($name, 'publikasi buku') || str_contains($name, 'penerbit buku')) {
+            return 'penerbit-buku';
+        }
+
+        if ($code === 'PJ' || str_contains($name, 'publikasi jurnal')) {
+            return 'publikasi-jurnal';
+        }
+
+        return null;
+    }
+
+    /**
+     * Active content accounts visible to the given user.
+     *
+     * @return Collection<int, ContentAccount>
+     */
+    public static function accessibleAccounts(?User2 $user): Collection
+    {
+        $query = ContentAccount::query()->active()->ordered();
+        $restrictedSlug = self::restrictedAccountSlug($user);
+
+        if ($restrictedSlug !== null) {
+            $query->where('slug', $restrictedSlug);
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Resolve the active content account for the given user, enforcing division lock when applicable.
+     */
+    public static function resolveAccount(?User2 $user, ?string $slug): ?ContentAccount
+    {
+        $restrictedSlug = self::restrictedAccountSlug($user);
+
+        if ($restrictedSlug !== null) {
+            return ContentAccount::query()
+                ->active()
+                ->where('slug', $restrictedSlug)
+                ->first();
+        }
+
+        return ContentAccount::resolve($slug);
     }
 
     /**

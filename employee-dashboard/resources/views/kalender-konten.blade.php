@@ -13,7 +13,7 @@
         default => url('/'),
     };
 
-    $activeAccount = \App\Models\ContentAccount::resolve(request()->query('account'));
+    $activeAccount = \App\Support\ContentCalendarAccess::resolveAccount(auth()->user(), request()->query('account'));
     $pageTitle = $activeAccount ? 'Kalender Konten - '.$activeAccount->name : 'Kalender Konten';
 @endphp
 

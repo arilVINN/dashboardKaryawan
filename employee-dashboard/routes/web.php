@@ -544,6 +544,8 @@ Route::middleware(['auth', 'role:hrd', 'throttle:umum'])->prefix('hrd')->group(f
     Route::get('/surat-peringatan', [HrdAttendanceController::class, 'suratPeringatanPage'])
         ->middleware('throttle:pencarian')
         ->name('hrd.suratPeringatan.index');
+    Route::get('/surat-peringatan/{suratPeringatan}', [HrdAttendanceController::class, 'showSuratPeringatan'])
+        ->name('hrd.suratPeringatan.show');
     Route::post('/surat-peringatan/{suratPeringatan}/teruskan-legal', [HrdAttendanceController::class, 'forwardToLegal'])
         ->middleware(['throttle:submit-form', 'deny.superadmin'])
         ->name('hrd.suratPeringatan.forward');

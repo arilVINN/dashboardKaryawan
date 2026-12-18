@@ -65,6 +65,8 @@ class ConversationWorkspace extends Component
 
         if ($messageId !== null && $messageId !== '') {
             $this->openMessage($messageId);
+        } elseif (ConversationQuery::CHANNEL_KEY !== '') {
+            $this->activeKey = ConversationQuery::CHANNEL_KEY;
         }
     }
 
@@ -164,6 +166,38 @@ class ConversationWorkspace extends Component
             $this->composerError = 'Percakapan ini tidak dapat dibalas.';
 
             return;
+        }
+
+        if ($this->activeKey === ConversationQuery::CHANNEL_KEY) {
+            if ($this->tooManyMessages($viewer)) {
+                $this->composerError = 'Terlalu banyak pesan dikirim. Tunggu sebentar sebelum mencoba lagi.';
+
+                return;
+            }
+
+            try {
+                RateLimiter::hit($this->rateKey($viewer), 60);
+                $root = Pesan::query()
+                    ->where('channel_code', ConversationQuery::CHANNEL_CODE)
+                    ->whereNull('balasan_dari_id_pesan')
+                    ->orderBy('created_at')
+                    ->first();
+
+                $send->channel($viewer, $root, (string) ($validated['body'] ?? ''), $this->replyAttachment);
+
+                $this->body = '';
+                $this->replyAttachment = null;
+                $this->dispatch('app-toast', message: 'Pesan terkirim', type: 'success');
+                $this->dispatch('chat-scroll');
+                $this->dispatchConversationUrl();
+
+                return;
+            } catch (\Throwable $exception) {
+                report($exception);
+                $this->composerError = 'Pesan gagal dikirim. Periksa kembali lalu coba lagi.';
+
+                return;
+            }
         }
 
         if ($this->tooManyMessages($viewer)) {
