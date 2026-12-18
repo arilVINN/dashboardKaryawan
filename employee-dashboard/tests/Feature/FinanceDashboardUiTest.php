@@ -330,4 +330,17 @@ class FinanceDashboardUiTest extends TestCase
         $this->assertEquals(3000000, $pencairan->detail['nilai_baru']['nominal']);
         $this->assertSame('Information Technology', $pencairan->detail['divisi_nama']);
     }
+
+    public function test_kadiv_finance_sidebar_does_not_double_bind_group_toggles(): void
+    {
+        $this->seedPeriodeData();
+
+        $this->actingAs($this->finance)
+            ->get('/kadiv/keuangan?periode=2026-11')
+            ->assertOk()
+            ->assertSee('data-finance-managed="true"', false)
+            ->assertSee("sidebar.dataset.financeManaged === 'true'", false)
+            ->assertSee('data-finance-target="finance-ringkasan-menu"', false)
+            ->assertSee('data-finance-target="finance-anggaran-menu"', false);
+    }
 }

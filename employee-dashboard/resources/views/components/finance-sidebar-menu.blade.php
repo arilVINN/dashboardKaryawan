@@ -86,6 +86,11 @@
 
 <script>
 (function () {
+    // The Kadiv sidebar attaches its own collapse-aware finance handlers;
+    // binding here too would toggle a group twice on one click.
+    const sidebar = document.getElementById('sidebar');
+    if (sidebar && sidebar.dataset.financeManaged === 'true') return;
+
     document.querySelectorAll('[data-finance-group]').forEach(function (button) {
         if (button.dataset.financeBound) return;
         button.dataset.financeBound = '1';

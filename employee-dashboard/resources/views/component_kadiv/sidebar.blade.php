@@ -8,7 +8,7 @@
     $hasPesanBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewPesan($sidebarUser) : false;
     $hasTugasBaru = $sidebarUser ? \App\Support\UnreadBadge::hasNewTugas($sidebarUser) : false;
 @endphp
-<aside id="sidebar"
+<aside id="sidebar" data-finance-managed="true"
     class="w-64 flex flex-col h-screen shrink-0 bg-gradient-to-b from-[#044564] from-50% to-[#19A7CE] transition-all duration-150 ease-in-out">
 
     <div
